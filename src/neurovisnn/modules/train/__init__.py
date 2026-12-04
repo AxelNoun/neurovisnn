@@ -1,18 +1,39 @@
 """Module ``train``: is the network training properly?
 
-Nothing is computed here yet. The three indicators below exist in the earlier
-``neurovis3d`` project and are to be ported together with their oracle tests;
-their exact definitions and units are taken from there when they are ported,
-not restated from memory here. Until a test checks an indicator against a case
-whose answer is known by construction, its ``validated`` flag stays false and
-every rendering says so.
+Three indicators, ported from the earlier ``neurovis3d`` project with their
+definitions (see :mod:`neurovisnn.modules.train.indicators`). Each one has an
+oracle in ``tests/test_train_indicators.py``: a case whose answer is known by
+construction. The functions take arrays and return arrays or plain values;
+reading a training log and drawing the indicators on the diagram are not
+written yet, which is why the module is experimental.
 """
 
 from neurovisnn.core.registry import ModuleSpec, Quantity
+from neurovisnn.modules.train.indicators import (
+    GradientSignature,
+    dead_mask,
+    dead_neuron_ratio,
+    layer_sparsity,
+    saturation_alert,
+    sparsity_rolling_mean,
+    spike_fraction,
+    temporal_gradient_signature,
+)
 
-__all__ = ["MODULE"]
+__all__ = [
+    "MODULE",
+    "GradientSignature",
+    "dead_mask",
+    "dead_neuron_ratio",
+    "layer_sparsity",
+    "saturation_alert",
+    "sparsity_rolling_mean",
+    "spike_fraction",
+    "temporal_gradient_signature",
+]
 
-_TO_PORT = "To be ported from neurovis3d, with its definition and its oracle."
+_SOURCE = "neurovis3d charter (docs/notes/00_CHARTE.md at commit 8a1048f), section "
+_ORACLE = "; oracle in tests/test_train_indicators.py."
 
 MODULE = ModuleSpec(
     name="train",
@@ -21,24 +42,37 @@ MODULE = ModuleSpec(
     quantities=(
         Quantity(
             name="dead_neuron_ratio",
-            unit="to be set when ported",
-            description="Indicator of units that stay silent.",
-            reference=_TO_PORT,
+            unit="fraction of units (0 to 1)",
+            description=(
+                "Share of the units of a layer that spike in less than 1 % of the time steps "
+                "of an evaluation set (threshold tau_dead, strict)."
+            ),
+            reference=_SOURCE + "7.1" + _ORACLE,
+            validated=True,
         ),
         Quantity(
             name="layer_sparsity",
-            unit="to be set when ported",
-            description="Indicator of how sparse the activity of a layer is.",
-            reference=_TO_PORT,
+            unit="fraction of silent units (0 to 1)",
+            description=(
+                "One minus the share of the units of a layer that spike at a time step, "
+                "trial by trial; 1 means a silent layer."
+            ),
+            reference=_SOURCE + "7.2" + _ORACLE,
+            validated=True,
         ),
         Quantity(
             name="temporal_gradient_signature",
-            unit="to be set when ported",
-            description="Indicator of how the gradient behaves across time steps.",
-            reference=_TO_PORT,
+            unit="log per time step",
+            description=(
+                "Slope of the regression of the log of the gradient norm at the membrane "
+                "potential on the time step, over the last half of the backward pass; "
+                "positive when the gradient explodes, negative when it vanishes."
+            ),
+            reference=_SOURCE + "7.3" + _ORACLE,
+            validated=True,
         ),
     ),
     narratives=("R5",),
-    status="planned",
+    status="experimental",
     summary="Health indicators of a training run, epoch by epoch, on the same diagram.",
 )

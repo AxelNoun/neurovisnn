@@ -91,8 +91,14 @@ def test_spec_problems() -> None:
 
 def test_builtin_specs_are_honest_about_validation() -> None:
     modules, _ = registry.discover()
-    assert modules["train"].status == "planned"
-    assert not any(q.validated for q in modules["train"].quantities)
+    # Each indicator of the train module has its oracle in tests/test_train_indicators.py.
+    assert modules["train"].status == "experimental"
+    assert {q.name for q in modules["train"].quantities if q.validated} == {
+        "dead_neuron_ratio",
+        "layer_sparsity",
+        "temporal_gradient_signature",
+    }
+    assert all("to be set" not in q.unit for q in modules["train"].quantities)
     validated = {q.name for q in modules["circuit"].quantities if q.validated}
     assert validated == {"population_rate"}
 

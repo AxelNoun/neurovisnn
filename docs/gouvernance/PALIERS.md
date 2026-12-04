@@ -38,7 +38,7 @@ Critère de sortie : `neurovisnn inspect` donne un schéma correct pour les troi
 ## Palier 2. Réseau de référence 1 et première vidéo
 
 - script d'entraînement du réseau récurrent sur SHD, dans `references/shd`
-- module `train` : les trois indicateurs portés depuis neurovis3d, chacun avec son oracle
+- module `train` : les trois indicateurs portés depuis neurovis3d, chacun avec son oracle (fait le 4 décembre 2026)
 - première vidéo sur données réelles, avec son fichier de chiffres
 - récit R5 (au fil de l'entraînement)
 

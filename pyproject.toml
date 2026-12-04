@@ -37,7 +37,7 @@ dependencies = ["numpy>=1.26"]
 video = ["resvg_py>=0.5", "imageio-ffmpeg>=0.5"]
 # NIR graphs and NIRData recordings.
 nir = ["nir>=1.0", "h5py>=3.10"]
-# Training diagnostics on snnTorch models (module "train", not ported yet).
+# Training runs on snnTorch models. The indicators of the module "train" need NumPy only.
 train = ["torch>=2.2", "snntorch>=0.9.4"]
 dev = ["pytest>=8", "ruff>=0.6", "build>=1.2"]
 all = ["neurovisnn[video,nir]"]

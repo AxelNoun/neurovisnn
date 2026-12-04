@@ -6,6 +6,7 @@ All notable changes are listed here. The format follows [Keep a Changelog](https
 
 ### Added
 
+- `train` module: dead neuron ratio, layer sparsity and temporal gradient signature, ported from neurovis3d as pure NumPy functions (`neurovisnn.modules.train.indicators`). Each has an oracle test; the port is also compared with the outputs of neurovis3d on seeded inputs (`tests/fixtures/train_reference/`). The module moves from `planned` to `experimental`.
 - The NIR adapter reads nested graphs: a nested graph is inlined, its nodes are named `<graph>.<node>`, and its own `Input` and `Output` nodes are crossed like wires.
 - Conformance tests on the graphs of the NIR article (Pedersen et al. 2024): a single LIF neuron, the spiking convolutional network and both variants of the spiking recurrent network. The four files are in `tests/fixtures/nir_paper/`, copied unmodified from the NIR repository (BSD-3-Clause).
 
@@ -23,6 +24,8 @@ All notable changes are listed here. The format follows [Keep a Changelog](https
 
 ### Known limits
 
+- `train` module: the indicators are functions on arrays. Nothing reads a training run or draws them yet; the sliding-window dead neuron ratio and the alerts over several epochs of neurovis3d are not ported.
+- `train` module: trials are never merged, whereas neurovis3d merges the samples of a batch with a logical OR; the two agree only with one sample per batch.
 - The nested versions of the recurrent graphs published in `paper/03_rnn/extras/` of the NIR repository cannot be read by `nir` 1.0.8 (an inner edge names a node that does not exist); nested graphs are tested on a graph built from the flat file.
 - 297 of the 10,420 Spiking Heidelberg Digits recordings have spikes after 1 s, which the default window of `read_shd` drops.
 

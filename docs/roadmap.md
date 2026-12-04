@@ -25,7 +25,7 @@ Exit criteria:
 ## 2. First reference network: recurrent network on Spiking Heidelberg Digits
 
 - training script kept outside the package, in `references/shd`
-- `train` module: the three indicators ported from neurovis3d, each with its oracle
+- `train` module: the three indicators ported from neurovis3d, each with its oracle: done on 4 December 2026
 - first video from real data, with its numbers file
 - narrative R5 (over the course of training)
 
