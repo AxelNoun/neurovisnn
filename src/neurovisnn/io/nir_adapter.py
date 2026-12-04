@@ -15,10 +15,15 @@ NIR does not say whether a population is excitatory or inhibitory. With
 positive is drawn as excitatory, and as inhibitory when they are all negative,
 the convention NEST Desktop also uses for its diagrams.
 
-Limits, on purpose and for now: nested graphs are refused; every projection is
-additive and deterministic, because NIR has no modulated or probabilistic
-connection; the sign of a projection that crosses several weighted transforms
-is left generic.
+A nested graph is inlined: its nodes are named ``<graph>.<node>``, the way
+snnTorch names them when it exports a flat graph, and its own ``Input`` and
+``Output`` nodes are crossed like wires instead of becoming devices.
+
+Limits, on purpose and for now: every projection is additive and deterministic,
+because NIR has no modulated or probabilistic connection; the sign of a
+projection that crosses several weighted transforms is left generic; an edge to
+or from a nested graph reaches all of its ``Input`` or ``Output`` nodes, because
+a NIR edge does not name a port.
 
 Requires the optional dependency: ``pip install "neurovisnn[nir]"``.
 """
@@ -66,28 +71,73 @@ def _summarise(weights: list[np.ndarray]) -> tuple[Sign, float | None]:
     return "generic", mean_abs
 
 
+def _flatten(
+    graph: Any, nir: Any, prefix: str = ""
+) -> tuple[dict[str, Any], list[tuple[str, str]], set[str]]:
+    """Nodes and edges of ``graph`` with every nested graph inlined.
+
+    Also returns the names of the ``Input`` and ``Output`` nodes of the nested
+    graphs: they are the ports of a block, not devices of the network.
+    """
+    nodes: dict[str, Any] = {}
+    edges: list[tuple[str, str]] = []
+    ports: set[str] = set()
+    entries: dict[str, list[str]] = {}
+    exits: dict[str, list[str]] = {}
+    for node_name, node in graph.nodes.items():
+        full = prefix + node_name
+        if not isinstance(node, nir.NIRGraph):
+            inner_nodes: dict[str, Any] = {full: node}
+        else:
+            inner_nodes, inner_edges, inner_ports = _flatten(node, nir, full + ".")
+            edges.extend(inner_edges)
+            ports |= inner_ports
+            entries[full] = [
+                f"{full}.{n}" for n, m in node.nodes.items() if isinstance(m, nir.Input)
+            ]
+            exits[full] = [
+                f"{full}.{n}" for n, m in node.nodes.items() if isinstance(m, nir.Output)
+            ]
+            if not entries[full] or not exits[full]:
+                raise ValueError(
+                    f"nested graph '{full}' needs an Input and an Output node to be connected; "
+                    "add them or remove the nested graph"
+                )
+            ports.update(entries[full], exits[full])
+        clash = sorted(set(inner_nodes) & set(nodes))
+        if clash:
+            raise ValueError(
+                f"node name '{clash[0]}' is used twice once nested graphs are inlined; "
+                "rename one of the two nodes"
+            )
+        nodes.update(inner_nodes)
+    for src, tgt in graph.edges:
+        sources = exits.get(prefix + src, [prefix + src])
+        targets = entries.get(prefix + tgt, [prefix + tgt])
+        edges.extend((s, t) for s in sources for t in targets)
+    return nodes, edges, ports
+
+
 def from_nir(graph: Any, *, name: str = "nir-graph", refine_kinds: bool = True) -> Network:
     """Convert a ``nir.NIRGraph`` into a :class:`Network`."""
     nir = _nir()
     neuron_types = (nir.LIF, nir.CubaLIF, nir.IF, nir.LI, nir.CubaLI, nir.I)
-    nodes: dict[str, Any] = dict(graph.nodes)
-    for node_name, node in nodes.items():
-        if isinstance(node, nir.NIRGraph):
-            raise NotImplementedError(
-                f"node '{node_name}' is a nested graph: flatten the graph before loading it"
-            )
+    nodes, edges, ports = _flatten(graph, nir)
 
-    def kind_of(node: Any) -> PopulationKind | None:
+    def kind_of(node_name: str) -> PopulationKind | None:
+        node = nodes[node_name]
+        if node_name in ports:
+            return None
         if isinstance(node, nir.Input):
             return "stimulator"
         if isinstance(node, nir.Output):
             return "recorder"
         return "generic" if isinstance(node, neuron_types) else None
 
-    kinds = {n: kind_of(node) for n, node in nodes.items()}
+    kinds = {n: kind_of(n) for n in nodes}
     pop_names = [n for n in nodes if kinds[n] is not None]
     successors: dict[str, list[str]] = {n: [] for n in nodes}
-    for src, tgt in graph.edges:
+    for src, tgt in edges:
         successors[src].append(tgt)
 
     projections: dict[tuple[str, str], Projection] = {}
@@ -105,7 +155,7 @@ def from_nir(graph: Any, *, name: str = "nir-graph", refine_kinds: bool = True) 
                     nodes[t].weight for t in chain if getattr(nodes[t], "weight", None) is not None
                 ]
                 sign, mean_abs = _summarise(weights)
-                via = ", ".join(f"{t}:{type(nodes[t]).__name__}" for t in chain)
+                via = ", ".join(f"{t}:{type(nodes[t]).__name__}" for t in chain if t not in ports)
                 key = (start, current)
                 if key in projections:  # two parallel chains: keep one, drop the sign
                     sign, mean_abs = "generic", None

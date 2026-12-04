@@ -80,8 +80,56 @@ def test_recurrent_connections_are_kept() -> None:
     assert net.populations["hidden"].kind == "generic"
 
 
-def test_nested_graphs_are_refused_with_a_clear_message() -> None:
+def _wrap(inner, n: int):
+    """A graph that holds ``inner`` as its only block."""
+    return nir.NIRGraph(
+        nodes={
+            "input": nir.Input(input_type={"input": np.array([n])}),
+            "block": inner,
+            "output": nir.Output(output_type={"output": np.array([n])}),
+        },
+        edges=[("input", "block"), ("block", "output")],
+    )
+
+
+def test_nested_graphs_are_inlined() -> None:
+    w1, w2 = np.full((2, 2), 0.5), -np.ones((2, 2))
+    net = nir_adapter.from_nir(_wrap(_feedforward(w1, w2), 2))
+    # The Input and Output nodes of the block are wires, not devices.
+    assert {pid: (p.size, p.kind) for pid, p in net.populations.items()} == {
+        "input": (2, "stimulator"),
+        "block.hidden": (2, "inhibitory"),
+        "block.readout": (2, "generic"),
+        "output": (2, "recorder"),
+    }
+    assert {p.key: (p.sign, p.weight, p.annotation) for p in net.projections} == {
+        ("input", "block.hidden"): ("excitatory", pytest.approx(0.5), "block.fc1:Affine"),
+        ("block.hidden", "block.readout"): ("inhibitory", pytest.approx(1.0), "block.fc2:Linear"),
+        ("block.readout", "output"): ("generic", None, None),
+    }
+
+
+def test_graphs_nested_twice_are_inlined() -> None:
     inner = _feedforward(np.ones((2, 2)), np.ones((2, 2)))
+    net = nir_adapter.from_nir(_wrap(_wrap(inner, 2), 2))
+    assert [p.key for p in net.projections] == [
+        ("input", "block.block.hidden"),
+        ("block.block.hidden", "block.block.readout"),
+        ("block.block.readout", "output"),
+    ]
+
+
+def test_a_name_used_twice_after_inlining_is_reported() -> None:
+    outer = _wrap(_feedforward(np.ones((2, 2)), np.ones((2, 2))), 2)
+    nodes = dict(outer.nodes)
+    nodes["block.hidden"] = _lif(2)
+    clash = nir.NIRGraph(nodes=nodes, edges=outer.edges, type_check=False)
+    with pytest.raises(ValueError, match=r"'block.hidden' is used twice"):
+        nir_adapter.from_nir(clash)
+
+
+def test_a_nested_graph_without_ports_is_reported() -> None:
+    inner = nir.NIRGraph(nodes={"lif": _lif(2)}, edges=[], type_check=False)
     outer = nir.NIRGraph(
         nodes={
             "input": nir.Input(input_type={"input": np.array([2])}),
@@ -89,8 +137,9 @@ def test_nested_graphs_are_refused_with_a_clear_message() -> None:
             "output": nir.Output(output_type={"output": np.array([2])}),
         },
         edges=[("input", "block"), ("block", "output")],
+        type_check=False,
     )
-    with pytest.raises(NotImplementedError, match="nested graph"):
+    with pytest.raises(ValueError, match="nested graph 'block' needs an Input and an Output"):
         nir_adapter.from_nir(outer)
 
 
