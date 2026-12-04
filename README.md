@@ -116,9 +116,9 @@ Two complete examples are in [`examples/`](examples): describing a network in Py
 | Notation and legend after Senk et al. (2022) | works; to be checked once more against the original figure |
 | Diagram drawing, `flow` layout | works; crossings are not minimised, large recurrent networks are unreadable |
 | Firing rates, with an independent recount before rendering | works, tested against cases with a known answer |
-| Video (SVG, resvg, ffmpeg), stills, numbers file | works on Linux; **not yet run on Windows or macOS** |
+| Video (SVG, resvg, ffmpeg), stills, numbers file | works on Linux and Windows, with the same legend raster hash; **not yet run on macOS** |
 | NIR adapter: flat graphs, time-gridded spikes | experimental |
-| Reader for the Spiking Heidelberg Digits files | experimental, tested on a small file of the same structure |
+| Reader for the Spiking Heidelberg Digits files | experimental, tested on a small file of the same structure; the real test file was read once by hand (8 recordings) |
 | Module plug-in mechanism | works, tested with a third-party module |
 | `train` module: the three indicators | **not ported yet** |
 | `circuit` module: drive of a projection | proxy only, **not a synaptic current** |

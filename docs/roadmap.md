@@ -12,7 +12,7 @@ Exit criteria:
 - [x] the demo renders a video whose rates pass the independent recount
 - [x] two runs on one machine give identical frames and an identical video file
 - [ ] tests and demo pass on Windows and macOS in continuous integration
-- [ ] the raster hash printed by `neurovisnn doctor` is compared between Linux and Windows, and the result written down
+- [x] the raster hash printed by `neurovisnn doctor` is compared between Linux and Windows, and the result written down (identical, 4 December 2026)
 
 ## 1. NIR and notation
 

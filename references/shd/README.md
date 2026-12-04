@@ -14,7 +14,9 @@ python references/shd/fetch_shd.py
 
 Downloads `shd_train.h5.gz` and `shd_test.h5.gz` from `https://zenkelab.org/datasets/`, checks them against the published MD5 sums, and unpacks them into `references/shd/data/` (ignored by git). Standard library only.
 
-> This script has been written but **not run yet**: the environment in which the repository was prepared could not reach that server. Run it once and fix it if needed.
+Run once on 4 December 2026 (Windows): both files downloaded, MD5 sums matched, 8,156 and 2,264 recordings found. The unpacked files take about 350 MB.
+
+> 297 recordings (275 training, 22 test) have spikes after 1 s, up to 1.37 s. `read_shd` drops those late spikes with its default `duration_ms=1000`: pass a longer window to keep them.
 
 ## Read the data
 

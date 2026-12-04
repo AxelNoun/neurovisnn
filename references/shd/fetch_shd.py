@@ -6,9 +6,10 @@ Standard library only. Files go to references/shd/data/, which git ignores.
 The data are distributed under CC BY 4.0; cite Cramer et al. (2022),
 doi:10.1109/TNNLS.2020.3044364.
 
-NOT RUN YET: written from the description at
+Written from the description at
 https://zenkelab.org/resources/spiking-heidelberg-datasets-shd/ (file names and
-the md5sums.txt file), in an environment that could not reach the server.
+the md5sums.txt file). Run once on 4 December 2026: both files downloaded and
+their MD5 sums matched.
 """
 
 from __future__ import annotations

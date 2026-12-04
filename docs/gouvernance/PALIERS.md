@@ -18,12 +18,12 @@ Livré dans le squelette de départ :
 
 Critères de sortie restants :
 
-- [ ] `scripts\bootstrap.ps1` passe sur la machine d'Axel (Windows)
+- [x] `scripts\bootstrap.ps1` passe sur la machine d'Axel (Windows) : 4 décembre 2026, sans correction
 - [ ] l'intégration continue est verte sur les trois systèmes
-- [ ] l'empreinte de `neurovisnn doctor` est comparée entre Linux et Windows, et le résultat noté dans `DECISIONS.md` (T004)
-- [ ] `references/shd/fetch_shd.py` a été lancé une fois
+- [x] l'empreinte de `neurovisnn doctor` est comparée entre Linux et Windows, et le résultat noté dans `DECISIONS.md` (T004) : identique
+- [x] `references/shd/fetch_shd.py` a été lancé une fois : 4 décembre 2026, sans correction, sommes MD5 conformes
 - [ ] la charte est relue et signée ; les décisions D012 à D024 sont confirmées ou renversées
-- [ ] premier commit, dépôt GitHub créé
+- [ ] premier commit, dépôt GitHub créé : premier commit fait le 4 décembre 2026 ; dépôt GitHub à créer
 
 ## Palier 1. NIR et notation
 

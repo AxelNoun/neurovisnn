@@ -6,7 +6,7 @@ Data and simulation outputs are never committed (see `.gitignore`). Each subdire
 
 | Directory | Network | Module it exercises | State |
 |---|---|---|---|
-| `shd/` | recurrent spiking network trained on Spiking Heidelberg Digits | `train` | download script written, not yet run; training script to write (milestone 2) |
+| `shd/` | recurrent spiking network trained on Spiking Heidelberg Digits | `train` | download script run once (4 December 2026); training script to write (milestone 2) |
 | `pd14/` | cortical microcircuit of Potjans and Diesmann (2014) | `circuit` | notes only (milestone 4) |
 
 A third reference network is planned for milestone 6.
