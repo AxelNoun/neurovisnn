@@ -4,8 +4,14 @@ All notable changes are listed here. The format follows [Keep a Changelog](https
 
 ## [Unreleased]
 
+### Added
+
+- The NIR adapter reads nested graphs: a nested graph is inlined, its nodes are named `<graph>.<node>`, and its own `Input` and `Output` nodes are crossed like wires.
+- Conformance tests on the graphs of the NIR article (Pedersen et al. 2024): a single LIF neuron, the spiking convolutional network and both variants of the spiking recurrent network. The four files are in `tests/fixtures/nir_paper/`, copied unmodified from the NIR repository (BSD-3-Clause).
+
 ### Changed
 
+- `from_nir` no longer raises `NotImplementedError` on a nested graph. It raises `ValueError` when a nested graph has no `Input` or no `Output` node, or when two nodes get the same name once nested graphs are inlined.
 - The legend uses the terms of Senk et al. (2022), Fig 8 (node type, node class, determinism, edge type), shows directionality and lists the annotation symbols. Its raster hash printed by `neurovisnn doctor` changes accordingly.
 - `docs/notation.md` has the full table of annotations and the comparison with the article; the warning that the notation was unchecked is removed.
 
@@ -17,6 +23,7 @@ All notable changes are listed here. The format follows [Keep a Changelog](https
 
 ### Known limits
 
+- The nested versions of the recurrent graphs published in `paper/03_rnn/extras/` of the NIR repository cannot be read by `nir` 1.0.8 (an inner edge names a node that does not exist); nested graphs are tested on a graph built from the flat file.
 - 297 of the 10,420 Spiking Heidelberg Digits recordings have spikes after 1 s, which the default window of `read_shd` drops.
 
 ## [0.0.1] - 2026-12-03

@@ -27,6 +27,10 @@ They are bundled so that text is rendered with the same glyphs on every machine,
 
 The graphical notation follows Senk et al. (2022), PLoS Comput Biol 18(9): e1010086, published under CC BY 4.0. No figure from the article is reproduced; the shapes are redrawn by this package.
 
+## Test fixtures, not part of the package
+
+`tests/fixtures/nir_paper/` holds four NIR graphs copied unmodified from the `paper/` directory of the [NIR repository](https://github.com/neuromorphs/NIR), (c) 2023 NIR Team, BSD-3-Clause. The licence text is in `tests/fixtures/nir_paper/LICENSE`; origin and hashes are in the README of that directory. They are in the source distribution and in the repository, not in the wheel.
+
 ## Reference material kept outside the package
 
 `references/` holds scripts that download or run third-party data and models under their own licences (see `references/README.md`). Nothing in that directory is part of the installed package.

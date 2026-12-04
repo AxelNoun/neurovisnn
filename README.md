@@ -117,7 +117,7 @@ Two complete examples are in [`examples/`](examples): describing a network in Py
 | Diagram drawing, `flow` layout | works; crossings are not minimised, large recurrent networks are unreadable |
 | Firing rates, with an independent recount before rendering | works, tested against cases with a known answer |
 | Video (SVG, resvg, ffmpeg), stills, numbers file | works on Linux, Windows and macOS, with identical frames on the three systems (checked in continuous integration) |
-| NIR adapter: flat graphs, time-gridded spikes | experimental |
+| NIR adapter: flat and nested graphs, time-gridded spikes | works on the four graphs of the NIR article (single neuron, convolutional network, two recurrent networks), tested against the sizes the article gives; event-based NIRData is **not read yet** |
 | Reader for the Spiking Heidelberg Digits files | experimental, tested on a small file of the same structure; the real test file was read once by hand (8 recordings) |
 | Module plug-in mechanism | works, tested with a third-party module |
 | `train` module: the three indicators | **not ported yet** |

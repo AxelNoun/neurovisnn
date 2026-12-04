@@ -27,12 +27,13 @@ Critères de sortie restants :
 
 ## Palier 1. NIR et notation
 
-- les trois graphes d'exemple de l'article NIR comme tests de conformité de l'adaptateur
-- graphes NIR imbriqués ; données NIRData événementielles
+- les trois graphes d'exemple de l'article NIR comme tests de conformité de l'adaptateur (fait le 4 décembre 2026)
+- graphes NIR imbriqués (fait le 4 décembre 2026)
+- données NIRData événementielles
 - chaque élément de la notation comparé à la figure 8 de Senk et al. (2022) ; page `docs/notation.md` corrigée (fait le 4 décembre 2026)
 - annotations d'arêtes dessinées sur le schéma
 
-Critère de sortie : `neurovisnn inspect` donne un schéma correct pour les trois graphes, sans réglage manuel.
+Critère de sortie : `neurovisnn inspect` donne un schéma correct pour les trois graphes, sans réglage manuel. Constaté le 4 décembre 2026 sur les quatre fichiers (le réseau récurrent existe en deux variantes) : schémas regardés, ordre des populations et boucle récurrente conformes à l'article.
 
 ## Palier 2. Réseau de référence 1 et première vidéo
 
