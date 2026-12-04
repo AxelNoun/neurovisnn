@@ -121,7 +121,8 @@ def main(neurovis3d: Path) -> None:
         "norm_cases": norm_cases,
     }
     out = Path(__file__).with_name("reference.json")
-    out.write_text(json.dumps(reference, separators=(",", ":")) + "\n", encoding="utf-8")
+    # Bytes, not text: the file must end with LF on every system.
+    out.write_bytes((json.dumps(reference, separators=(",", ":")) + "\n").encode("utf-8"))
     print(f"wrote {out.name}: {len(spike_cases)} spike cases, {len(norm_cases)} norm cases")
 
 
