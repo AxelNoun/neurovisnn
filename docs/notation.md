@@ -6,37 +6,77 @@ Neurovisnn draws every network with one graphical notation, the one proposed by 
 
 The legend above is produced by `neurovisnn legend`. It is drawn by the same functions as the diagrams (`neurovisnn/core/notation.py`), so the legend and the diagrams cannot disagree.
 
-> **To do before the first public release.** The notation was implemented from the text of the article. Each element still has to be compared with the original figure, and this page corrected where they differ.
-
 ## The standard elements
 
 ### Nodes
 
+The **node type** is told by the shape, the **node class** by the frame.
+
 | Element | Meaning | In the data model |
 |---|---|---|
-| Square | generic population, type not stated | `kind="generic"` |
-| Triangle | excitatory population | `kind="excitatory"` |
-| Circle | inhibitory population | `kind="inhibitory"` |
-| Hexagon | stimulating device (an input, a generator) | `kind="stimulator"` |
-| Parallelogram | recording device | `kind="recorder"` |
-| Thin frame | a single unit | `size == 1` |
+| Square | generic node: the specific types do not apply, or are not emphasised | `kind="generic"` |
+| Triangle | excitatory neural node | `kind="excitatory"` |
+| Circle | inhibitory neural node | `kind="inhibitory"` |
+| Hexagon | stimulating device node (an input, a generator) | `kind="stimulator"` |
+| Parallelogram | recording device node | `kind="recorder"` |
+| Thin frame | an individual unit | `size == 1` |
 | Thick frame | a population | `size > 1` |
+
+For a population the article allows a thick frame or a double frame. Neurovisnn draws the thick one only.
 
 ### Edges
 
 | Element | Meaning | In the data model |
 |---|---|---|
-| Solid line | deterministic connection rule (one-to-one, all-to-all, an explicit weight matrix) | `rule="deterministic"` |
-| Dashed line | probabilistic connection rule (random with a probability, fixed in-degree, fixed out-degree) | `rule="probabilistic"` |
-| Open arrowhead | generic connection, sign not stated | `sign="generic"` |
-| Filled triangle | excitatory connection | `sign="excitatory"` |
-| Filled circle | inhibitory connection | `sign="inhibitory"` |
+**Determinism** is told by the line, the **edge type** by the tip, the **directionality** by where the tips are.
 
-Senk et al. also define annotations written next to an edge, for instance the connection probability *p*, the in-degree *K_in*, the out-degree *K_out* or the number of synapses *N_syn*. The data model has a free-text `annotation` field for them; drawing it on the diagram is planned.
+| Element | Meaning | In the data model |
+|---|---|---|
+| Solid line | deterministic connection rule (one-to-one, all-to-all, explicit connections such as a weight matrix) | `rule="deterministic"` |
+| Dashed line | probabilistic connection rule (pairwise Bernoulli, random with a fixed total number, a fixed in-degree or a fixed out-degree) | `rule="probabilistic"` |
+| Classical open arrowhead | generic edge: the specific types do not apply, or are not emphasised | `sign="generic"` |
+| Filled triangle | excitatory edge | `sign="excitatory"` |
+| Filled circle | inhibitory edge | `sign="inhibitory"` |
+| One tip, at the target | unidirectional connection | every projection |
+| A tip at both ends | bidirectional connection: the same connections and the same parameters in both directions | **not in the data model yet**; use two projections |
+
+### Annotations
+
+An edge can carry annotations. In the article the concept and its constraint are written above the edge, the parameterization below it.
+
+| Annotation | Meaning |
+|---|---|
+| δ | one-to-one |
+| Ω | all-to-all |
+| *X* | explicit connections |
+| *p* | pairwise Bernoulli, with probability *p* |
+| *N_syn* | random, fixed total number of connections |
+| *K_in* | random, fixed in-degree |
+| *K_out* | random, fixed out-degree |
+| *A*, *M* | autapses allowed, multapses allowed; a struck-out letter means prohibited |
+| *w* with an overline | constant parameter (here a weight) |
+| *w* ~ *D* | parameter drawn from the distribution *D* |
+| *f*(·) | functional dependence, for instance *p*(*r*) on distance or *w*(*t*) on time |
+
+The data model has a free-text `annotation` field for them. **Neurovisnn does not draw annotations on the diagram yet**; the legend lists them.
+
+## Checked against the article
+
+Every element was compared with Fig 8 of the article, read in full resolution, and with the text of its section "Proposal for a graphical notation for network models", on 4 December 2026.
+
+| Element | Article | Neurovisnn | Difference |
+|---|---|---|---|
+| Five node shapes | square, triangle, circle, hexagon, parallelogram | the same, same orientation | none |
+| Node class | thin frame; thick or double frame | thin frame; thick frame | the double frame is not offered |
+| Determinism | solid line; dashed line | the same | none |
+| Edge type | classical arrowhead, filled triangle, filled circle | the same | none |
+| Directionality | one tip, or a tip at both ends | one tip | bidirectional edges are in the legend but not in the data model |
+| Annotations | symbols above and below the edge | listed in the legend | not drawn on the diagram |
+| Colour | free; red for inhibitory and blue for excitatory is one of the conventions cited | blue for excitatory, red for inhibitory | none |
 
 ## The Neurovisnn extensions
 
-The article allows additional elements provided the legend defines them. Neurovisnn adds two, and always draws them **in colour** so that they cannot be mistaken for the standard, which is black.
+The article allows additional elements provided the legend defines them. Neurovisnn adds two, and always draws them **in colour**, while it draws the standard elements in black, so that the two cannot be mistaken. The article itself leaves colour free.
 
 ### Modulatory projection
 
@@ -51,7 +91,7 @@ It stands for a projection whose effect is not added to the input of the target,
 
 Dashes are never animated. A dashed line already means "probabilistic"; moving dashes to show a flow would give one sign two meanings.
 
-Colours carry no information that shapes do not: blue fill and beads for excitatory, red for inhibitory, grey for the rest. A diagram stays readable in greyscale.
+Colours carry no information that shapes do not: blue fill and beads for excitatory, red for inhibitory, grey for the rest. This is one of the two colour conventions the article reports as common in the field. A diagram stays readable in greyscale.
 
 ## Converting an existing schematic
 
@@ -108,4 +148,4 @@ No figure is shown here yet: with dozens of projections between eight mutually c
 
 ## When the notation is not enough
 
-If a model needs something this page does not cover (gap junctions, plasticity rules, spatial kernels), do not overload an existing sign. Open an issue describing the concept; an extension is added to the legend first, then to the drawing.
+If a model needs something this page does not cover, do not overload an existing sign. The article already suggests two of them: a zig-zag line for gap junctions, and the annotations *w*(*t*) for plastic weights and *p*(*r*) for spatial kernels. Neurovisnn draws none of these yet. Open an issue describing the concept; an extension is added to the legend first, then to the drawing.

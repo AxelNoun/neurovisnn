@@ -113,7 +113,7 @@ Two complete examples are in [`examples/`](examples): describing a network in Py
 | | State |
 |---|---|
 | Data model with full validation (networks, recordings, trial designs) | works, tested |
-| Notation and legend after Senk et al. (2022) | works; to be checked once more against the original figure |
+| Notation and legend after Senk et al. (2022) | works; checked against Fig 8 of the article. Bidirectional edges and edge annotations are in the legend but **not drawn on diagrams** |
 | Diagram drawing, `flow` layout | works; crossings are not minimised, large recurrent networks are unreadable |
 | Firing rates, with an independent recount before rendering | works, tested against cases with a known answer |
 | Video (SVG, resvg, ffmpeg), stills, numbers file | works on Linux, Windows and macOS, with identical frames on the three systems (checked in continuous integration) |

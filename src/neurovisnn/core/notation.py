@@ -3,12 +3,18 @@
 The notation follows the proposal of Senk et al. (2022), "Connectivity concepts
 in neuronal network modeling", PLoS Comput Biol 18(9): e1010086, Fig 8:
 
-* node shape = type: square (generic), triangle (excitatory), circle
+* node type = shape: square (generic), triangle (excitatory), circle
   (inhibitory), hexagon (stimulating device), parallelogram (recording device);
-* node frame = thin for a single unit, thick for a population;
-* edge line = solid (deterministic rule) or dashed (probabilistic rule);
-* edge tip = arrowhead (generic), filled triangle (excitatory), filled circle
-  (inhibitory).
+* node class = frame: thin for an individual unit, thick for a population (the
+  article also allows a double frame; only the thick one is drawn here);
+* determinism = line: solid (deterministic rule) or dashed (probabilistic rule);
+* edge type = tip: classical arrowhead (generic), filled triangle (excitatory),
+  filled circle (inhibitory);
+* directionality = one tip at the target, or a tip at both ends for a
+  bidirectional connection. The data model has no bidirectional projection yet:
+  the legend shows the sign, the diagrams never produce it;
+* annotations along an edge: concept and constraint above, parameterization
+  below. The legend lists them; drawing them on a diagram is not done yet.
 
 Senk et al. allow additional elements as long as the figure legend defines
 them. Neurovisnn adds two, always drawn in colour so that they cannot be
@@ -23,8 +29,8 @@ mistaken for the standard:
 This module is the single source of the notation: the legend is generated from
 the same functions that draw the diagrams, so the two cannot diverge.
 
-TODO before the first public release: check every element against the original
-Fig 8, which was implemented here from the text of the article.
+Every element was compared with Fig 8 of the article on 4 December 2026 (see
+docs/notation.md for the table).
 """
 
 from __future__ import annotations
@@ -244,9 +250,20 @@ def _legend_edge(x: float, y: float, label: str, *, dashed: bool = False, tip: s
     )
 
 
+def _legend_edge_bidirectional(x: float, y: float, label: str) -> str:
+    """An edge with a generic tip at both ends, drawn as two halves from its middle."""
+    mid = x + 85
+    halves = "".join(
+        f'<path d="M{mid:.2f} {y:.2f}L{end:.2f} {y:.2f}" fill="none" '
+        f'stroke="{THEME["stroke"]}" stroke-width="4" marker-end="url(#nv-tip-generic)"/>'
+        for end in (x + MARKER_LENGTH, x + 170 - MARKER_LENGTH)
+    )
+    return halves + text(mid, y + 50, label, 22, fill=THEME["muted"], anchor="middle")
+
+
 def legend_svg() -> str:
     """The standard legend, drawn with the same functions as the diagrams."""
-    width, height = 1520, 1150
+    width, height = 1520, 1410
     xs = [152 + 304 * i for i in range(5)]
     out = [
         f'<svg xmlns="http://www.w3.org/2000/svg" width="{width}" height="{height}" '
@@ -254,41 +271,43 @@ def legend_svg() -> str:
         f"<defs>{marker_defs()}</defs>",
         f'<rect width="{width}" height="{height}" fill="{THEME["background"]}"/>',
         text(32, 60, "How to read a Neurovisnn diagram", 34, weight="bold"),
-        text(32, 126, "Nodes: the shape tells the type", 26, weight="bold"),
+        text(32, 126, "Node type: the shape", 26, weight="bold"),
     ]
     kinds: list[tuple[PopulationKind, str]] = [
-        ("generic", "generic"),
-        ("excitatory", "excitatory"),
-        ("inhibitory", "inhibitory"),
-        ("stimulator", "stimulating device"),
-        ("recorder", "recording device"),
+        ("generic", "generic node"),
+        ("excitatory", "excitatory neural node"),
+        ("inhibitory", "inhibitory neural node"),
+        ("stimulator", "stimulating device node"),
+        ("recorder", "recording device node"),
     ]
     out += [_legend_node(k, x, 206, lab, False) for (k, lab), x in zip(kinds, xs, strict=True)]
 
-    out.append(text(32, 388, "Frame: a single unit or a population", 26, weight="bold"))
-    out.append(_legend_node("generic", xs[0], 468, "thin frame: one unit", False))
-    out.append(_legend_node("generic", xs[1], 468, "thick frame: population", True))
+    out.append(text(32, 388, "Node class: the frame, thin or thick", 26, weight="bold"))
+    out.append(_legend_node("generic", xs[0], 468, "individual unit", False))
+    out.append(_legend_node("generic", xs[1], 468, "population", True))
 
-    out.append(
-        text(32, 650, "Edges: the line tells the rule, the tip tells the type", 26, weight="bold")
-    )
+    out.append(text(32, 650, "Determinism: the line. Edge type: the tip", 26, weight="bold"))
     edges = [
         ("deterministic", False, ""),
         ("probabilistic", True, ""),
-        ("generic", False, "nv-tip-generic"),
-        ("excitatory", False, "nv-tip-excitatory"),
-        ("inhibitory", False, "nv-tip-inhibitory"),
+        ("generic edge", False, "nv-tip-generic"),
+        ("excitatory edge", False, "nv-tip-excitatory"),
+        ("inhibitory edge", False, "nv-tip-inhibitory"),
     ]
     out += [
         _legend_edge(x - 85, 706, lab, dashed=dash, tip=tip)
         for (lab, dash, tip), x in zip(edges, xs, strict=True)
     ]
 
-    out.append(text(32, 846, "Neurovisnn extensions, always in colour", 26, weight="bold"))
-    out.append(_legend_edge(xs[0] - 85, 902, "modulatory projection", tip="nv-tip-modulatory"))
+    out.append(text(32, 846, "Directionality: where the tips are", 26, weight="bold"))
+    out.append(_legend_edge(xs[0] - 85, 902, "unidirectional", tip="nv-tip-generic"))
+    out.append(_legend_edge_bidirectional(xs[1] - 85, 902, "bidirectional"))
+
+    out.append(text(32, 1042, "Neurovisnn extensions, always in colour", 26, weight="bold"))
+    out.append(_legend_edge(xs[0] - 85, 1098, "modulatory projection", tip="nv-tip-modulatory"))
 
     # Activity: fill level and beads.
-    cx, cy = xs[1], 902
+    cx, cy = xs[1], 1098
     shape = node_shape("excitatory", cx, cy, 46)
     level_top = shape.y_max - 0.55 * (shape.y_max - shape.y_min)
     out.append(
@@ -317,23 +336,15 @@ def legend_svg() -> str:
         )
     )
 
-    out.append(
-        text(
-            32,
-            1062,
-            "Notation after Senk et al. (2022), PLoS Comput Biol 18(9): e1010086.",
-            20,
-            fill=THEME["muted"],
-        )
-    )
-    out.append(
-        text(
-            32,
-            1094,
-            "Annotations such as p, K_in or w(t) may be written next to an edge.",
-            20,
-            fill=THEME["muted"],
-        )
-    )
+    # The annotations of Fig 8, in words: the bundled font has no overline or strike-out.
+    notes = [
+        "Notation after Senk et al. (2022), PLoS Comput Biol 18(9): e1010086, Fig 8.",
+        "Annotations along an edge. Above: concept (δ, Ω, X, p, N_syn, K_in, K_out) and "
+        "constraint (A, M; struck out if prohibited).",
+        "Below: parameterization (w with an overline: constant; w ~ D: distributed). "
+        "Functional dependence: f(·), for instance p(r) or w(t).",
+        "Neurovisnn does not draw bidirectional edges or annotations yet.",
+    ]
+    out += [text(32, 1258 + 34 * i, line, 20, fill=THEME["muted"]) for i, line in enumerate(notes)]
     out.append("</svg>")
     return "".join(out)

@@ -29,7 +29,7 @@ Critères de sortie restants :
 
 - les trois graphes d'exemple de l'article NIR comme tests de conformité de l'adaptateur
 - graphes NIR imbriqués ; données NIRData événementielles
-- chaque élément de la notation comparé à la figure 8 de Senk et al. (2022) ; page `docs/notation.md` corrigée
+- chaque élément de la notation comparé à la figure 8 de Senk et al. (2022) ; page `docs/notation.md` corrigée (fait le 4 décembre 2026)
 - annotations d'arêtes dessinées sur le schéma
 
 Critère de sortie : `neurovisnn inspect` donne un schéma correct pour les trois graphes, sans réglage manuel.

@@ -53,14 +53,19 @@ def test_legend_is_well_formed_and_names_every_element() -> None:
         "inhibitory",
         "stimulating device",
         "recording device",
-        "one unit",
+        "individual unit",
         "population",
         "deterministic",
         "probabilistic",
+        "unidirectional",
+        "bidirectional",
         "modulatory",
         "Senk",
     ]:
         assert word in texts
+    # The annotation symbols of Fig 8 of Senk et al. (2022) are all listed.
+    for symbol in ["δ", "Ω", "X", "p", "N_syn", "K_in", "K_out", "A, M", "w ~ D", "f(·)"]:
+        assert symbol in texts
     assert len(root.findall(f".//{SVG}marker")) == 4
 
 

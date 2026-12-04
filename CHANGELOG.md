@@ -4,6 +4,11 @@ All notable changes are listed here. The format follows [Keep a Changelog](https
 
 ## [Unreleased]
 
+### Changed
+
+- The legend uses the terms of Senk et al. (2022), Fig 8 (node type, node class, determinism, edge type), shows directionality and lists the annotation symbols. Its raster hash printed by `neurovisnn doctor` changes accordingly.
+- `docs/notation.md` has the full table of annotations and the comparison with the article; the warning that the notation was unchecked is removed.
+
 ### Verified
 
 - Continuous integration passes on Linux, Windows and macOS (Python 3.11 and 3.13); the legend raster hash and the hash of the demo frames are identical on the three systems.

@@ -18,7 +18,7 @@ Exit criteria:
 
 - the three example graphs of the NIR paper (a LIF neuron, a spiking CNN, a spiking RNN) as conformance tests of the adapter
 - nested NIR graphs; event-based NIRData
-- every element of the notation checked against Fig 8 of Senk et al. (2022)
+- every element of the notation checked against Fig 8 of Senk et al. (2022): done on 4 December 2026
 - edge annotations (*p*, *K_in*, ...) drawn on the diagram
 
 ## 2. First reference network: recurrent network on Spiking Heidelberg Digits
