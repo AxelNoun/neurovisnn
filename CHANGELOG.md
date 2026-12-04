@@ -6,12 +6,12 @@ All notable changes are listed here. The format follows [Keep a Changelog](https
 
 ### Verified
 
+- Continuous integration passes on Linux, Windows and macOS (Python 3.11 and 3.13); the legend raster hash and the hash of the demo frames are identical on the three systems.
 - Windows 11, Python 3.11 to 3.14: `scripts\bootstrap.ps1`, the tests and the demo pass; the legend raster hash of `neurovisnn doctor` is the same as on Linux.
 - `references/shd/fetch_shd.py` downloads both files and their MD5 sums match; `read_shd` reads recordings of the real test file.
 
 ### Known limits
 
-- Not yet run on macOS.
 - 297 of the 10,420 Spiking Heidelberg Digits recordings have spikes after 1 s, which the default window of `read_shd` drops.
 
 ## [0.0.1] - 2026-12-03

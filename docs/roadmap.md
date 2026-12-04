@@ -11,8 +11,8 @@ Exit criteria:
 - [x] a third-party module plugs in without changing the core (tested)
 - [x] the demo renders a video whose rates pass the independent recount
 - [x] two runs on one machine give identical frames and an identical video file
-- [ ] tests and demo pass on Windows and macOS in continuous integration
-- [x] the raster hash printed by `neurovisnn doctor` is compared between Linux and Windows, and the result written down (identical, 4 December 2026)
+- [x] tests and demo pass on Windows and macOS in continuous integration (4 December 2026)
+- [x] the raster hash printed by `neurovisnn doctor` is compared between Linux and Windows, and the result written down (identical, also on macOS, 4 December 2026)
 
 ## 1. NIR and notation
 
