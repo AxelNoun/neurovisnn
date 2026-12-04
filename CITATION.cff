@@ -1,0 +1,33 @@
+cff-version: 1.2.0
+message: "If you use this software, please cite it as below, and cite Senk et al. (2022) for the notation."
+title: "Neurovisnn: audited circuit animations for spiking neural networks"
+type: software
+authors:
+  - family-names: Coiffard-Donaty
+    given-names: Axel
+version: 0.0.1
+date-released: "2026-12-03"
+license: MIT
+repository-code: "https://github.com/AxelNoun/neurovisnn"
+keywords:
+  - spiking neural networks
+  - neuromorphic computing
+  - visualization
+  - computational neuroscience
+references:
+  - type: article
+    title: "Connectivity concepts in neuronal network modeling"
+    authors:
+      - family-names: Senk
+        given-names: Johanna
+      - family-names: Kriener
+        given-names: Birgit
+      - family-names: Djurfeldt
+        given-names: Mikael
+      - name: "et al."
+    journal: "PLoS Computational Biology"
+    volume: 18
+    issue: 9
+    start: e1010086
+    year: 2022
+    doi: 10.1371/journal.pcbi.1010086

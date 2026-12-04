@@ -1,0 +1,84 @@
+[build-system]
+requires = ["hatchling>=1.27"]
+build-backend = "hatchling.build"
+
+[project]
+name = "neurovisnn"
+dynamic = ["version"]
+description = "Audited circuit animations for spiking neural networks: from a network and its spikes to a video you can trust."
+readme = "README.md"
+requires-python = ">=3.11"
+license = "MIT"
+license-files = ["LICENSE", "THIRD_PARTY.md", "src/neurovisnn/fonts/LICENSE-DejaVu.txt"]
+authors = [{ name = "Axel Coiffard-Donaty" }]
+keywords = [
+    "spiking neural networks",
+    "neuromorphic",
+    "visualization",
+    "NIR",
+    "computational neuroscience",
+]
+classifiers = [
+    "Development Status :: 2 - Pre-Alpha",
+    "Intended Audience :: Science/Research",
+    "Operating System :: OS Independent",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Topic :: Scientific/Engineering :: Visualization",
+]
+# The core needs numpy only. Everything else is an extra, so that reading the
+# code, drawing a diagram and running the tests never require a heavy install.
+dependencies = ["numpy>=1.26"]
+
+[project.optional-dependencies]
+# Video and PNG output: resvg (rasteriser) and a bundled ffmpeg. No browser.
+video = ["resvg_py>=0.5", "imageio-ffmpeg>=0.5"]
+# NIR graphs and NIRData recordings.
+nir = ["nir>=1.0", "h5py>=3.10"]
+# Training diagnostics on snnTorch models (module "train", not ported yet).
+train = ["torch>=2.2", "snntorch>=0.9.4"]
+dev = ["pytest>=8", "ruff>=0.6", "build>=1.2"]
+all = ["neurovisnn[video,nir]"]
+
+[project.scripts]
+neurovisnn = "neurovisnn.cli:main"
+
+# Modules are plug-ins. A third-party package adds its own line in the same
+# group and is found without any change here.
+[project.entry-points."neurovisnn.modules"]
+train = "neurovisnn.modules.train:MODULE"
+circuit = "neurovisnn.modules.circuit:MODULE"
+
+[project.urls]
+Homepage = "https://github.com/AxelNoun/neurovisnn"
+Issues = "https://github.com/AxelNoun/neurovisnn/issues"
+
+[tool.hatch.version]
+path = "src/neurovisnn/__init__.py"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/neurovisnn"]
+
+[tool.hatch.build.targets.sdist]
+include = ["src", "tests", "docs", "examples", "README.md", "LICENSE", "THIRD_PARTY.md", "CHANGELOG.md", "CITATION.cff"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-ra --strict-markers"
+
+[tool.ruff]
+line-length = 100
+target-version = "py311"
+src = ["src", "tests"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP", "SIM", "RUF"]
+ignore = [
+    "RUF001", # Greek letters and typographic signs are meant in docstrings
+    "RUF002",
+]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/*" = ["B011"]

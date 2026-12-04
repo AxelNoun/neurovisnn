@@ -1,0 +1,70 @@
+# Paliers
+
+Un palier est terminé quand ses critères de sortie sont remplis. La version publique, en anglais, est `docs/roadmap.md` ; les deux doivent rester d'accord.
+
+## Palier 0. Fondations (en cours)
+
+Livré dans le squelette de départ :
+
+- [x] modèle de données et validation
+- [x] notation et légende générée
+- [x] disposition `flow`, dessin SVG statique et animé
+- [x] chaîne vidéo sans navigateur, images fixes, fichier des chiffres
+- [x] audit par recomptage indépendant
+- [x] fichier de scène et règle illustration / preuve
+- [x] contrat de module et découverte par points d'entrée
+- [x] ligne de commande, démonstration synthétique, exemples
+- [x] tests, intégration continue (Linux, Windows, macOS), scripts d'installation
+
+Critères de sortie restants :
+
+- [ ] `scripts\bootstrap.ps1` passe sur la machine d'Axel (Windows)
+- [ ] l'intégration continue est verte sur les trois systèmes
+- [ ] l'empreinte de `neurovisnn doctor` est comparée entre Linux et Windows, et le résultat noté dans `DECISIONS.md` (T004)
+- [ ] `references/shd/fetch_shd.py` a été lancé une fois
+- [ ] la charte est relue et signée ; les décisions D012 à D024 sont confirmées ou renversées
+- [ ] premier commit, dépôt GitHub créé
+
+## Palier 1. NIR et notation
+
+- les trois graphes d'exemple de l'article NIR comme tests de conformité de l'adaptateur
+- graphes NIR imbriqués ; données NIRData événementielles
+- chaque élément de la notation comparé à la figure 8 de Senk et al. (2022) ; page `docs/notation.md` corrigée
+- annotations d'arêtes dessinées sur le schéma
+
+Critère de sortie : `neurovisnn inspect` donne un schéma correct pour les trois graphes, sans réglage manuel.
+
+## Palier 2. Réseau de référence 1 et première vidéo
+
+- script d'entraînement du réseau récurrent sur SHD, dans `references/shd`
+- module `train` : les trois indicateurs portés depuis neurovis3d, chacun avec son oracle
+- première vidéo sur données réelles, avec son fichier de chiffres
+- récit R5 (au fil de l'entraînement)
+
+Critère de sortie : une personne extérieure reproduit la vidéo à partir du dépôt en suivant le README.
+
+## Palier 3. Propositions et questions
+
+- trois variantes par rendu, avec ce que chacune montre et cache
+- trois suggestions par variante, appliquées comme retouches du fichier de scène
+- les cinq questions standard, posées seulement quand la réponse change le sens
+- plusieurs conditions côte à côte (récits R2 et R3)
+
+## Palier 4. Réseau de référence 2
+
+- microcircuit cortical simulé hors paquet (`references/pd14`, sous sa licence)
+- disposition `anatomy`
+- entrée synaptique recalculée, à la place de l'approximation actuelle
+- adaptateurs Neo et NWB
+
+## Palier 5. Publication
+
+- site de documentation, galerie
+- publication sur PyPI
+- page interactive
+- énoncé de reproductibilité entre systèmes
+
+## Palier 6. Réseau de référence 3 et article
+
+- troisième réseau de référence
+- article : la méthode et les trois cas d'usage

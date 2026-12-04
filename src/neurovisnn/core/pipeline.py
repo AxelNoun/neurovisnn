@@ -1,0 +1,205 @@
+"""The chain that every module goes through, from data to files.
+
+    Network + Recording + Design + Scene
+        -> Timeline (derived quantities)
+        -> audit (independent recount)
+        -> SVG frames (one drawing function)
+        -> PNG frames -> MP4, plus stills and a JSON file of the numbers
+
+Each step is a plain function, so a module can replace one without touching
+the others.
+"""
+
+from __future__ import annotations
+
+import json
+from collections.abc import Iterator
+from dataclasses import asdict, dataclass, field
+from pathlib import Path
+
+from neurovisnn.core import audit, render
+from neurovisnn.core.draw import diagram_svg
+from neurovisnn.core.layout import LAYOUTS
+from neurovisnn.core.model import Design, Network, Recording
+from neurovisnn.core.scene import Scene
+from neurovisnn.core.timeline import Timeline, frame_count, frame_states
+from neurovisnn.modules.circuit.derive import drive_proxy, population_rate
+
+__all__ = ["Outputs", "build_timeline", "frames_svg", "render_all", "subtitle_for"]
+
+SIZE = (1920, 1080)
+
+
+def build_timeline(
+    network: Network, recording: Recording, design: Design, bin_ms: float
+) -> Timeline:
+    """Rates of every recorded population and drive proxies of their projections."""
+    rates = {
+        pid: population_rate(spikes, recording.dt_ms, bin_ms)
+        for pid, spikes in recording.spikes.items()
+    }
+    drives = {}
+    for proj in network.projections:
+        if proj.nature == "modulatory" or proj.source not in rates:
+            continue
+        size = network.populations[proj.source].size
+        drives[proj.key] = drive_proxy(rates[proj.source], size, proj.weight or 1.0)
+    return Timeline(step_ms=bin_ms, rates_hz=rates, drives=drives, epochs=list(design.epochs))
+
+
+def subtitle_for(scene: Scene, recording: Recording) -> str:
+    """The line under the title: what is shown and how it is scaled."""
+    scale = (
+        "one scale for all populations"
+        if scene.normalisation == "global"
+        else "each population on its own scale (levels are not comparable)"
+    )
+    return (
+        f"Mean of {recording.n_trials} trials - {scene.bin_ms:g} ms bins - "
+        f"slowed {scene.slowdown:g}x - {scale}"
+    )
+
+
+def frames_svg(
+    network: Network,
+    timeline: Timeline,
+    scene: Scene,
+    *,
+    subtitle: str = "",
+    footer: str = "",
+) -> Iterator[str]:
+    """One SVG per video frame."""
+    positions = LAYOUTS[scene.layout](network, *SIZE)
+    for state in frame_states(
+        timeline, fps=scene.fps, slowdown=scene.slowdown, normalisation=scene.normalisation
+    ):
+        yield diagram_svg(
+            network,
+            positions,
+            state=state,
+            epochs=timeline.epochs,
+            duration_ms=timeline.duration_ms,
+            title=scene.title,
+            subtitle=subtitle,
+            footer=footer,
+            size=SIZE,
+        )
+
+
+@dataclass
+class Outputs:
+    """What a rendering wrote, and what it found."""
+
+    files: dict[str, str] = field(default_factory=dict)
+    audit_problems: list[str] = field(default_factory=list)
+    n_frames: int = 0
+    frames_sha256: str | None = None
+
+
+def render_all(
+    network: Network,
+    recording: Recording,
+    design: Design,
+    scene: Scene,
+    out_dir: str | Path,
+    *,
+    footer: str = "",
+    video: bool = True,
+    still_at_ms: float | None = None,
+) -> Outputs:
+    """Run the whole chain and write the files into ``out_dir``.
+
+    The audit runs first. If it fails, nothing is rendered: a picture that
+    disagrees with its data must not exist.
+    """
+    scene.validate()
+    network.validate()
+    recording.validate(network)
+    design.validate(recording)
+    if scene.layout not in LAYOUTS:
+        raise NotImplementedError(
+            f"layout '{scene.layout}' is not implemented yet; available: {sorted(LAYOUTS)}"
+        )
+    if video:
+        render.require_video()
+    out = Path(out_dir)
+    result = Outputs()
+
+    timeline = build_timeline(network, recording, design, scene.bin_ms)
+    result.audit_problems = timeline.problems() + audit.check_rates_against_counts(
+        recording, timeline
+    )
+    if result.audit_problems:
+        return result
+    out.mkdir(parents=True, exist_ok=True)
+
+    status = "ILLUSTRATION" if scene.status == "illustration" else "EVIDENCE"
+    footer = f"{status} - {footer}" if footer else status
+    subtitle = subtitle_for(scene, recording)
+    positions = LAYOUTS[scene.layout](network, *SIZE)
+
+    static = diagram_svg(network, positions, title=scene.title, footer=footer, size=SIZE)
+    (out / "network.svg").write_text(static, encoding="utf-8")
+    result.files["network"] = "network.svg"
+
+    states = list(
+        frame_states(
+            timeline, fps=scene.fps, slowdown=scene.slowdown, normalisation=scene.normalisation
+        )
+    )
+    result.n_frames = len(states)
+    assert result.n_frames == frame_count(timeline.duration_ms, scene.fps, scene.slowdown)
+    target = timeline.duration_ms / 2 if still_at_ms is None else still_at_ms
+    still_state = min(states, key=lambda s: abs(s.t_ms - target))
+    still = diagram_svg(
+        network,
+        positions,
+        state=still_state,
+        epochs=timeline.epochs,
+        duration_ms=timeline.duration_ms,
+        title=scene.title,
+        subtitle=subtitle,
+        footer=footer,
+        size=SIZE,
+    )
+    (out / "still.svg").write_text(still, encoding="utf-8")
+    result.files["still_svg"] = "still.svg"
+
+    if video:
+        (out / "still.png").write_bytes(render.rasterize(still))
+        result.files["still_png"] = "still.png"
+        hashes: list[bytes] = []
+
+        def png_frames() -> Iterator[bytes]:
+            for svg in frames_svg(network, timeline, scene, subtitle=subtitle, footer=footer):
+                png = render.rasterize(svg)
+                hashes.append(render.sha256_of([png]).encode())
+                yield png
+
+        render.encode_mp4(png_frames(), out / "video.mp4", fps=scene.fps)
+        result.files["video"] = "video.mp4"
+        result.frames_sha256 = render.sha256_of(hashes)
+
+    _, _, norms = timeline.normalised(scene.normalisation)
+    numbers = {
+        "provenance": audit.provenance(
+            scene=asdict(scene),
+            network=network.name,
+            n_trials=recording.n_trials,
+            dt_ms=recording.dt_ms,
+            n_frames=result.n_frames,
+            frames_sha256=result.frames_sha256,
+            video_sha256=audit.sha256_file(out / "video.mp4") if video else None,
+        ),
+        "audit": {"rates_recounted_from_spikes": "pass"},
+        "step_ms": timeline.step_ms,
+        "epochs": [asdict(e) for e in timeline.epochs],
+        "rates_hz": {pid: [round(float(v), 6) for v in r] for pid, r in timeline.rates_hz.items()},
+        "drive_proxy": {
+            "->".join(key): [round(float(v), 6) for v in d] for key, d in timeline.drives.items()
+        },
+        "normalisation_divisors": {k: round(v, 6) for k, v in norms.items()},
+    }
+    (out / "numbers.json").write_text(json.dumps(numbers, indent=2) + "\n", encoding="utf-8")
+    result.files["numbers"] = "numbers.json"
+    return result

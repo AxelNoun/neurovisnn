@@ -1,0 +1,8 @@
+# Text files are stored with LF and checked out with LF on every platform,
+# so that hashes of generated SVG and the tests agree between Windows and Linux.
+* text=auto eol=lf
+*.ps1 text eol=crlf
+*.ttf binary
+*.png binary
+*.gif binary
+*.mp4 binary

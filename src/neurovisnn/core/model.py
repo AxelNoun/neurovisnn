@@ -1,0 +1,288 @@
+"""Common data model: what every input adapter must produce.
+
+Three objects describe an experiment on a network:
+
+* :class:`Network`: populations and the projections between them;
+* :class:`Recording`: the spikes each population produced, trial by trial;
+* :class:`Design`: how time is cut into epochs and which condition each trial
+  belongs to.
+
+The model is deliberately richer than NIR. A projection carries a *nature*
+(additive, modulatory or plastic). NIR has no primitive for a connection whose
+effect is set by another population, so the NIR adapter only ever produces
+additive projections; anything beyond NIR is declared explicitly.
+
+Validation never stops at the first error: ``problems()`` returns every problem
+found, so that a user fixes a file in one pass.
+"""
+
+from __future__ import annotations
+
+from collections.abc import Iterable
+from dataclasses import dataclass, field
+from typing import get_args
+
+import numpy as np
+
+from neurovisnn.core.vocab import Nature, PopulationKind, Rule, Sign
+
+__all__ = [
+    "Design",
+    "Epoch",
+    "ModelError",
+    "Network",
+    "Population",
+    "Projection",
+    "Recording",
+]
+
+
+class ModelError(ValueError):
+    """Raised when a network, a recording or a design is inconsistent."""
+
+    def __init__(self, what: str, problems: list[str]) -> None:
+        self.problems = list(problems)
+        lines = "\n".join(f"  - {p}" for p in self.problems)
+        super().__init__(f"{what} is not valid ({len(self.problems)} problem(s)):\n{lines}")
+
+
+@dataclass(frozen=True)
+class Population:
+    """A group of cells drawn as one node.
+
+    ``kind`` decides the shape of the node (see :mod:`neurovisnn.core.notation`).
+    A population of size 1 is drawn with a thin frame, a larger one with a thick
+    frame.
+    """
+
+    id: str
+    size: int
+    kind: PopulationKind = "generic"
+    label: str | None = None
+    region: str | None = None
+
+    @property
+    def name(self) -> str:
+        return self.label or self.id
+
+    @property
+    def is_population(self) -> bool:
+        return self.size > 1
+
+
+@dataclass(frozen=True)
+class Projection:
+    """A set of connections from one population to another.
+
+    ``weight`` is a summary, the mean absolute weight, used only to scale what is
+    drawn. ``modulates`` is set for modulatory projections only: it names the
+    ``(source, target)`` projection whose effect this one scales.
+    """
+
+    source: str
+    target: str
+    sign: Sign = "generic"
+    nature: Nature = "additive"
+    rule: Rule = "deterministic"
+    weight: float | None = None
+    annotation: str | None = None
+    modulates: tuple[str, str] | None = None
+
+    @property
+    def key(self) -> tuple[str, str]:
+        return (self.source, self.target)
+
+
+@dataclass
+class Network:
+    """Populations and projections."""
+
+    populations: dict[str, Population]
+    projections: list[Projection] = field(default_factory=list)
+    name: str = "network"
+
+    @classmethod
+    def build(
+        cls,
+        populations: Iterable[Population],
+        projections: Iterable[Projection] = (),
+        name: str = "network",
+    ) -> Network:
+        """Build and validate a network from plain sequences."""
+        pops = list(populations)
+        problems = _duplicates((p.id for p in pops), "population id")
+        if problems:
+            raise ModelError(f"Network '{name}'", problems)
+        net = cls({p.id: p for p in pops}, list(projections), name)
+        return net.validate()
+
+    def problems(self) -> list[str]:
+        out: list[str] = []
+        if not self.populations:
+            out.append("the network has no population")
+        for key, pop in self.populations.items():
+            if key != pop.id:
+                out.append(f"population stored under '{key}' has id '{pop.id}'")
+            if not pop.id:
+                out.append("a population has an empty id")
+            if not isinstance(pop.size, (int, np.integer)) or pop.size < 1:
+                out.append(f"population '{pop.id}': size must be an integer >= 1, got {pop.size!r}")
+            if pop.kind not in get_args(PopulationKind):
+                out.append(f"population '{pop.id}': unknown kind '{pop.kind}'")
+
+        additive = {p.key for p in self.projections if p.nature != "modulatory"}
+        seen: set[tuple[str, str, str]] = set()
+        for proj in self.projections:
+            where = f"projection {proj.source} -> {proj.target}"
+            for end in (proj.source, proj.target):
+                if end not in self.populations:
+                    out.append(f"{where}: unknown population '{end}'")
+            if proj.sign not in get_args(Sign):
+                out.append(f"{where}: unknown sign '{proj.sign}'")
+            if proj.nature not in get_args(Nature):
+                out.append(f"{where}: unknown nature '{proj.nature}'")
+            if proj.rule not in get_args(Rule):
+                out.append(f"{where}: unknown rule '{proj.rule}'")
+            if proj.weight is not None and not (np.isfinite(proj.weight) and proj.weight >= 0):
+                out.append(f"{where}: weight is a mean absolute weight, got {proj.weight!r}")
+            ident = (proj.source, proj.target, proj.nature)
+            if ident in seen:
+                out.append(f"{where}: declared twice with nature '{proj.nature}'")
+            seen.add(ident)
+            src = self.populations.get(proj.source)
+            tgt = self.populations.get(proj.target)
+            if src is not None and src.kind == "recorder":
+                out.append(f"{where}: a recording device cannot be a source")
+            if tgt is not None and tgt.kind == "stimulator":
+                out.append(f"{where}: a stimulating device cannot be a target")
+            if proj.nature == "modulatory":
+                if proj.modulates is None:
+                    out.append(f"{where}: a modulatory projection must say what it modulates")
+                elif tuple(proj.modulates) not in additive:
+                    a, b = proj.modulates
+                    out.append(f"{where}: modulates {a} -> {b}, which is not a declared projection")
+            elif proj.modulates is not None:
+                out.append(f"{where}: only a modulatory projection can set 'modulates'")
+        return out
+
+    def validate(self) -> Network:
+        problems = self.problems()
+        if problems:
+            raise ModelError(f"Network '{self.name}'", problems)
+        return self
+
+    def outgoing(self, pop_id: str) -> list[Projection]:
+        return [p for p in self.projections if p.source == pop_id]
+
+    def incoming(self, pop_id: str) -> list[Projection]:
+        return [p for p in self.projections if p.target == pop_id]
+
+
+@dataclass
+class Recording:
+    """Spikes of each population on a common time grid.
+
+    ``spikes[pop_id]`` has shape ``(n_trials, n_steps, n_units)`` and holds 0 or 1.
+    Devices that produce no spikes (recorders) are simply absent.
+    """
+
+    dt_ms: float
+    spikes: dict[str, np.ndarray]
+
+    @property
+    def n_trials(self) -> int:
+        return int(next(iter(self.spikes.values())).shape[0])
+
+    @property
+    def n_steps(self) -> int:
+        return int(next(iter(self.spikes.values())).shape[1])
+
+    @property
+    def duration_ms(self) -> float:
+        return self.n_steps * self.dt_ms
+
+    def problems(self, network: Network | None = None) -> list[str]:
+        out: list[str] = []
+        if not (np.isfinite(self.dt_ms) and self.dt_ms > 0):
+            out.append(f"dt_ms must be > 0, got {self.dt_ms!r}")
+        if not self.spikes:
+            out.append("the recording holds no spikes")
+            return out
+        shapes: set[tuple[int, int]] = set()
+        for pid, arr in self.spikes.items():
+            if not isinstance(arr, np.ndarray) or arr.ndim != 3:
+                shape = getattr(arr, "shape", None)
+                out.append(f"spikes['{pid}']: expected (trials, steps, units), got shape {shape}")
+                continue
+            shapes.add((arr.shape[0], arr.shape[1]))
+            if arr.size and not np.isin(arr, (0, 1)).all():
+                out.append(f"spikes['{pid}']: values must be 0 or 1")
+            if network is not None:
+                pop = network.populations.get(pid)
+                if pop is None:
+                    out.append(f"spikes['{pid}']: no such population in network '{network.name}'")
+                elif arr.shape[2] != pop.size:
+                    out.append(
+                        f"spikes['{pid}']: {arr.shape[2]} units recorded, population has {pop.size}"
+                    )
+        if len(shapes) > 1:
+            out.append(f"populations disagree on (trials, steps): {sorted(shapes)}")
+        return out
+
+    def validate(self, network: Network | None = None) -> Recording:
+        problems = self.problems(network)
+        if problems:
+            raise ModelError("Recording", problems)
+        return self
+
+
+@dataclass(frozen=True)
+class Epoch:
+    """A named stretch of time within a trial."""
+
+    name: str
+    start_ms: float
+    end_ms: float
+
+
+@dataclass
+class Design:
+    """Epochs of a trial and the condition of each trial."""
+
+    epochs: list[Epoch] = field(default_factory=list)
+    conditions: list[str] = field(default_factory=list)
+    reference: str | None = None
+
+    def problems(self, recording: Recording | None = None) -> list[str]:
+        out = _duplicates((e.name for e in self.epochs), "epoch name")
+        for ep in self.epochs:
+            if not ep.start_ms < ep.end_ms:
+                out.append(f"epoch '{ep.name}': start must come before end")
+            if ep.start_ms < 0:
+                out.append(f"epoch '{ep.name}': starts before 0 ms")
+            if recording is not None and ep.end_ms > recording.duration_ms + 1e-9:
+                out.append(
+                    f"epoch '{ep.name}': ends at {ep.end_ms} ms, "
+                    f"the recording lasts {recording.duration_ms} ms"
+                )
+        if recording is not None and self.conditions and len(self.conditions) != recording.n_trials:
+            out.append(f"{len(self.conditions)} condition labels for {recording.n_trials} trials")
+        if self.reference is not None and self.reference not in self.conditions:
+            out.append(f"reference condition '{self.reference}' labels no trial")
+        return out
+
+    def validate(self, recording: Recording | None = None) -> Design:
+        problems = self.problems(recording)
+        if problems:
+            raise ModelError("Design", problems)
+        return self
+
+
+def _duplicates(values: Iterable[str], what: str) -> list[str]:
+    seen: set[str] = set()
+    out: list[str] = []
+    for value in values:
+        if value in seen:
+            out.append(f"duplicate {what} '{value}'")
+        seen.add(value)
+    return out

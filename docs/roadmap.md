@@ -1,0 +1,59 @@
+# Roadmap
+
+Work is organised in milestones. A milestone is finished when its exit criteria are met, not when its date has passed. The working version of this plan, in French, is in [gouvernance/PALIERS.md](gouvernance/PALIERS.md).
+
+## 0. Foundations
+
+Data model, notation, `flow` layout, drawing, video chain, audit, scene file, plug-in mechanism, command line, continuous integration.
+
+Exit criteria:
+
+- [x] a third-party module plugs in without changing the core (tested)
+- [x] the demo renders a video whose rates pass the independent recount
+- [x] two runs on one machine give identical frames and an identical video file
+- [ ] tests and demo pass on Windows and macOS in continuous integration
+- [ ] the raster hash printed by `neurovisnn doctor` is compared between Linux and Windows, and the result written down
+
+## 1. NIR and notation
+
+- the three example graphs of the NIR paper (a LIF neuron, a spiking CNN, a spiking RNN) as conformance tests of the adapter
+- nested NIR graphs; event-based NIRData
+- every element of the notation checked against Fig 8 of Senk et al. (2022)
+- edge annotations (*p*, *K_in*, ...) drawn on the diagram
+
+## 2. First reference network: recurrent network on Spiking Heidelberg Digits
+
+- training script kept outside the package, in `references/shd`
+- `train` module: the three indicators ported from neurovis3d, each with its oracle
+- first video from real data, with its numbers file
+- narrative R5 (over the course of training)
+
+## 3. Proposals and questions
+
+- three variants for each rendering, each with what it shows and what it hides
+- three suggestions per variant, applied as patches to the scene file
+- the five standard questions, asked only when the answer changes the meaning
+- several conditions side by side (narratives R2 and R3)
+
+## 4. Second reference network: cortical microcircuit
+
+- the model of Potjans and Diesmann (2014), simulated outside the package (`references/pd14`, its own licence)
+- `anatomy` layout
+- drive of a projection recomputed as a synaptic input, replacing the proxy
+- Neo and NWB adapters
+
+## 5. Public release
+
+- documentation site and gallery
+- PyPI release
+- interactive page (same drawing, with a timeline)
+- cross-platform reproducibility statement
+
+## 6. Third reference network and article
+
+- a third reference network
+- article describing the method and the three use cases
+
+## Later
+
+Modules for hardware cost and for comparing one network across platforms; live hooks during training; more simulators.

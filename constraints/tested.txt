@@ -1,0 +1,14 @@
+# Versions with which the test suite and the demo passed on 3 December 2026
+# (Linux x86_64; Python 3.11, 3.12 and 3.13).
+# To reproduce that exact environment:
+#   pip install -e ".[dev,video,nir]" -c constraints/tested.txt
+numpy==2.5.3 ; python_version >= "3.12"
+numpy==2.4.6 ; python_version < "3.12"
+resvg_py==0.5.0
+imageio-ffmpeg==0.8.2
+nir==1.0.8
+h5py==3.16.0
+pytest==9.2.0
+ruff==0.17.6
+build==1.6.1
+hatchling==1.33.0

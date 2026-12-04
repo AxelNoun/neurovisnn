@@ -1,0 +1,339 @@
+"""Graphical notation of network diagrams.
+
+The notation follows the proposal of Senk et al. (2022), "Connectivity concepts
+in neuronal network modeling", PLoS Comput Biol 18(9): e1010086, Fig 8:
+
+* node shape = type: square (generic), triangle (excitatory), circle
+  (inhibitory), hexagon (stimulating device), parallelogram (recording device);
+* node frame = thin for a single unit, thick for a population;
+* edge line = solid (deterministic rule) or dashed (probabilistic rule);
+* edge tip = arrowhead (generic), filled triangle (excitatory), filled circle
+  (inhibitory).
+
+Senk et al. allow additional elements as long as the figure legend defines
+them. Neurovisnn adds two, always drawn in colour so that they cannot be
+mistaken for the standard:
+
+* the *modulatory* projection, ending in an open diamond on the projection it
+  scales (NIR and the standard notation have no such element);
+* activity: the fill level of a node is its firing rate, and beads travelling
+  along an edge show its drive. Dashes are never animated, because a dashed
+  line already means "probabilistic".
+
+This module is the single source of the notation: the legend is generated from
+the same functions that draw the diagrams, so the two cannot diverge.
+
+TODO before the first public release: check every element against the original
+Fig 8, which was implemented here from the text of the article.
+"""
+
+from __future__ import annotations
+
+import math
+from dataclasses import dataclass
+from xml.sax.saxutils import escape
+
+from neurovisnn.core.vocab import Nature, PopulationKind, Sign
+
+__all__ = [
+    "FONT_FAMILY",
+    "MARKER_LENGTH",
+    "THEME",
+    "NodeShape",
+    "edge_colour",
+    "fill_colour",
+    "frame_width",
+    "legend_svg",
+    "marker_defs",
+    "marker_id",
+    "node_shape",
+    "text",
+]
+
+FONT_FAMILY = "DejaVu Sans"
+
+THEME = {
+    "background": "#ffffff",
+    "stroke": "#1c1c1c",
+    "text": "#1c1c1c",
+    "muted": "#5f5f5f",
+    "panel": "#e6e6e6",
+    "panel_alt": "#d6d6d6",
+    "excitatory": "#2f6fd0",
+    "inhibitory": "#d0552f",
+    "generic": "#7a7a7a",
+    "device": "#7a7a7a",
+    "modulatory": "#7a3fc0",
+}
+
+#: Length of an edge tip, in user units. Edges stop this far from their target.
+MARKER_LENGTH = 24.0
+
+
+@dataclass(frozen=True)
+class NodeShape:
+    """Outline of a node: SVG path data and the polygon it follows.
+
+    ``outline`` lists the corners of the shape (a circle is given as a polygon
+    with many sides). It is used to find where an edge meets the frame.
+    """
+
+    d: str
+    outline: tuple[tuple[float, float], ...]
+
+    @property
+    def y_min(self) -> float:
+        return min(y for _, y in self.outline)
+
+    @property
+    def y_max(self) -> float:
+        return max(y for _, y in self.outline)
+
+    @property
+    def x_min(self) -> float:
+        return min(x for x, _ in self.outline)
+
+    @property
+    def x_max(self) -> float:
+        return max(x for x, _ in self.outline)
+
+    def boundary(self, origin: tuple[float, float], towards: tuple[float, float]) -> float:
+        """Distance from ``origin`` (inside the shape) to the frame, towards a point."""
+        ox, oy = origin
+        dx, dy = towards[0] - ox, towards[1] - oy
+        norm = math.hypot(dx, dy)
+        if norm == 0:
+            return 0.0
+        dx, dy = dx / norm, dy / norm
+        best = 0.0
+        corners = self.outline
+        for (ax, ay), (bx, by) in zip(corners, (*corners[1:], corners[0]), strict=True):
+            ex, ey = bx - ax, by - ay
+            denom = dx * ey - dy * ex
+            if abs(denom) < 1e-12:
+                continue
+            t = ((ax - ox) * ey - (ay - oy) * ex) / denom
+            u = ((ax - ox) * dy - (ay - oy) * dx) / denom
+            if t > 0 and -1e-9 <= u <= 1 + 1e-9:
+                best = max(best, t)
+        return best
+
+
+def _polygon(points: list[tuple[float, float]]) -> str:
+    head, *tail = points
+    return f"M{head[0]:.2f} {head[1]:.2f}" + "".join(f"L{x:.2f} {y:.2f}" for x, y in tail) + "Z"
+
+
+def node_shape(kind: PopulationKind, cx: float, cy: float, r: float) -> NodeShape:
+    """Outline of a node of the given kind, centred on (cx, cy)."""
+    if kind == "excitatory":
+        shift = 0.14 * r  # an equilateral triangle looks centred a little lower
+        pts = [
+            (cx, cy - r + shift),
+            (cx + 0.866 * r, cy + 0.5 * r + shift),
+            (cx - 0.866 * r, cy + 0.5 * r + shift),
+        ]
+    elif kind == "inhibitory":
+        q = 0.88 * r
+        d = (
+            f"M{cx - q:.2f} {cy:.2f}"
+            f"A{q:.2f} {q:.2f} 0 1 0 {cx + q:.2f} {cy:.2f}"
+            f"A{q:.2f} {q:.2f} 0 1 0 {cx - q:.2f} {cy:.2f}Z"
+        )
+        ring = tuple(
+            (cx + q * math.cos(2 * math.pi * k / 72), cy + q * math.sin(2 * math.pi * k / 72))
+            for k in range(72)
+        )
+        return NodeShape(d, ring)
+    elif kind == "stimulator":
+        q = 0.95 * r
+        pts = [
+            (cx + q * math.cos(math.radians(a)), cy + q * math.sin(math.radians(a)))
+            for a in (0, 60, 120, 180, 240, 300)
+        ]
+    elif kind == "recorder":
+        pts = [
+            (cx - 0.70 * r, cy - 0.60 * r),
+            (cx + 1.00 * r, cy - 0.60 * r),
+            (cx + 0.70 * r, cy + 0.60 * r),
+            (cx - 1.00 * r, cy + 0.60 * r),
+        ]
+    else:
+        h = 0.80 * r
+        pts = [(cx - h, cy - h), (cx + h, cy - h), (cx + h, cy + h), (cx - h, cy + h)]
+    return NodeShape(_polygon(pts), tuple(pts))
+
+
+def frame_width(is_population: bool) -> float:
+    """Stroke width of a node frame: thick for a population, thin for one unit."""
+    return 7.0 if is_population else 2.5
+
+
+def fill_colour(kind: PopulationKind) -> str:
+    if kind in ("excitatory", "inhibitory"):
+        return THEME[kind]
+    return THEME["device"] if kind in ("stimulator", "recorder") else THEME["generic"]
+
+
+def edge_colour(sign: Sign, nature: Nature) -> str:
+    """Standard edges are drawn in the neutral stroke colour; extensions in colour."""
+    del sign  # the tip, not the colour, tells the sign
+    return THEME["modulatory"] if nature == "modulatory" else THEME["stroke"]
+
+
+def marker_id(sign: Sign, nature: Nature) -> str:
+    if nature == "modulatory":
+        return "nv-tip-modulatory"
+    return f"nv-tip-{sign}"
+
+
+def marker_defs() -> str:
+    """The four edge tips. Each starts at the end of its path and points forward."""
+    s, m, bg = THEME["stroke"], THEME["modulatory"], THEME["background"]
+    common = 'markerUnits="userSpaceOnUse" orient="auto" refY="12"'
+    return (
+        f'<marker id="nv-tip-generic" {common} markerWidth="28" markerHeight="24" '
+        f'viewBox="0 0 28 24" refX="2"><path d="M2 2L26 12L2 22" fill="none" stroke="{s}" '
+        f'stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/></marker>'
+        f'<marker id="nv-tip-excitatory" {common} markerWidth="24" markerHeight="24" '
+        f'viewBox="0 0 24 24" refX="0"><path d="M0 1L24 12L0 23Z" fill="{s}"/></marker>'
+        f'<marker id="nv-tip-inhibitory" {common} markerWidth="24" markerHeight="24" '
+        f'viewBox="0 0 24 24" refX="0"><circle cx="12" cy="12" r="11" fill="{s}"/></marker>'
+        f'<marker id="nv-tip-modulatory" {common} markerWidth="26" markerHeight="24" '
+        f'viewBox="0 0 26 24" refX="1"><path d="M1 12L13 2L25 12L13 22Z" fill="{bg}" '
+        f'stroke="{m}" stroke-width="3"/></marker>'
+    )
+
+
+def text(
+    x: float,
+    y: float,
+    content: str,
+    size: float,
+    *,
+    weight: str = "normal",
+    fill: str | None = None,
+    anchor: str = "start",
+) -> str:
+    """One line of text in the bundled font."""
+    return (
+        f'<text x="{x:.2f}" y="{y:.2f}" font-family="{FONT_FAMILY}" font-size="{size:.2f}" '
+        f'font-weight="{weight}" text-anchor="{anchor}" fill="{fill or THEME["text"]}">'
+        f"{escape(content)}</text>"
+    )
+
+
+def _legend_node(kind: PopulationKind, cx: float, cy: float, label: str, thick: bool) -> str:
+    shape = node_shape(kind, cx, cy, 46)
+    return (
+        f'<path d="{shape.d}" fill="none" stroke="{THEME["stroke"]}" '
+        f'stroke-width="{frame_width(thick):.2f}" stroke-linejoin="round"/>'
+        + text(cx, cy + 92, label, 22, fill=THEME["muted"], anchor="middle")
+    )
+
+
+def _legend_edge(x: float, y: float, label: str, *, dashed: bool = False, tip: str = "") -> str:
+    colour = THEME["modulatory"] if tip == "nv-tip-modulatory" else THEME["stroke"]
+    dash = ' stroke-dasharray="14 10"' if dashed else ""
+    marker = f' marker-end="url(#{tip})"' if tip else ""
+    end = x + 170 - (MARKER_LENGTH if tip else 0)
+    return (
+        f'<path d="M{x:.2f} {y:.2f}L{end:.2f} {y:.2f}" fill="none" stroke="{colour}" '
+        f'stroke-width="4"{dash}{marker}/>'
+        + text(x + 85, y + 50, label, 22, fill=THEME["muted"], anchor="middle")
+    )
+
+
+def legend_svg() -> str:
+    """The standard legend, drawn with the same functions as the diagrams."""
+    width, height = 1520, 1150
+    xs = [152 + 304 * i for i in range(5)]
+    out = [
+        f'<svg xmlns="http://www.w3.org/2000/svg" width="{width}" height="{height}" '
+        f'viewBox="0 0 {width} {height}">',
+        f"<defs>{marker_defs()}</defs>",
+        f'<rect width="{width}" height="{height}" fill="{THEME["background"]}"/>',
+        text(32, 60, "How to read a Neurovisnn diagram", 34, weight="bold"),
+        text(32, 126, "Nodes: the shape tells the type", 26, weight="bold"),
+    ]
+    kinds: list[tuple[PopulationKind, str]] = [
+        ("generic", "generic"),
+        ("excitatory", "excitatory"),
+        ("inhibitory", "inhibitory"),
+        ("stimulator", "stimulating device"),
+        ("recorder", "recording device"),
+    ]
+    out += [_legend_node(k, x, 206, lab, False) for (k, lab), x in zip(kinds, xs, strict=True)]
+
+    out.append(text(32, 388, "Frame: a single unit or a population", 26, weight="bold"))
+    out.append(_legend_node("generic", xs[0], 468, "thin frame: one unit", False))
+    out.append(_legend_node("generic", xs[1], 468, "thick frame: population", True))
+
+    out.append(
+        text(32, 650, "Edges: the line tells the rule, the tip tells the type", 26, weight="bold")
+    )
+    edges = [
+        ("deterministic", False, ""),
+        ("probabilistic", True, ""),
+        ("generic", False, "nv-tip-generic"),
+        ("excitatory", False, "nv-tip-excitatory"),
+        ("inhibitory", False, "nv-tip-inhibitory"),
+    ]
+    out += [
+        _legend_edge(x - 85, 706, lab, dashed=dash, tip=tip)
+        for (lab, dash, tip), x in zip(edges, xs, strict=True)
+    ]
+
+    out.append(text(32, 846, "Neurovisnn extensions, always in colour", 26, weight="bold"))
+    out.append(_legend_edge(xs[0] - 85, 902, "modulatory projection", tip="nv-tip-modulatory"))
+
+    # Activity: fill level and beads.
+    cx, cy = xs[1], 902
+    shape = node_shape("excitatory", cx, cy, 46)
+    level_top = shape.y_max - 0.55 * (shape.y_max - shape.y_min)
+    out.append(
+        f'<clipPath id="nv-legend-clip"><path d="{shape.d}"/></clipPath>'
+        f'<rect x="{cx - 60:.2f}" y="{level_top:.2f}" width="120" '
+        f'height="{shape.y_max - level_top:.2f}" fill="{THEME["excitatory"]}" '
+        f'fill-opacity="0.38" clip-path="url(#nv-legend-clip)"/>'
+        f'<path d="{shape.d}" fill="none" stroke="{THEME["stroke"]}" stroke-width="7" '
+        f'stroke-linejoin="round"/>'
+    )
+    out.append(
+        text(cx, cy + 92, "fill level: firing rate", 22, fill=THEME["muted"], anchor="middle")
+    )
+    bx = xs[2] - 85
+    out.append(
+        f'<path d="M{bx:.2f} {cy:.2f}L{bx + 146:.2f} {cy:.2f}" fill="none" '
+        f'stroke="{THEME["stroke"]}" stroke-width="4" marker-end="url(#nv-tip-excitatory)"/>'
+    )
+    out += [
+        f'<circle cx="{bx + dx:.2f}" cy="{cy:.2f}" r="9" fill="{THEME["excitatory"]}"/>'
+        for dx in (26, 72, 118)
+    ]
+    out.append(
+        text(
+            xs[2], cy + 92, "beads: drive along the edge", 22, fill=THEME["muted"], anchor="middle"
+        )
+    )
+
+    out.append(
+        text(
+            32,
+            1062,
+            "Notation after Senk et al. (2022), PLoS Comput Biol 18(9): e1010086.",
+            20,
+            fill=THEME["muted"],
+        )
+    )
+    out.append(
+        text(
+            32,
+            1094,
+            "Annotations such as p, K_in or w(t) may be written next to an edge.",
+            20,
+            fill=THEME["muted"],
+        )
+    )
+    out.append("</svg>")
+    return "".join(out)

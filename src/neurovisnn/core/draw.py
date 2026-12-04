@@ -1,0 +1,359 @@
+"""Draw a network, and optionally its activity at one instant, as SVG.
+
+The drawing is written once, here. A still figure, a video frame and the
+interactive page all come from this function, so they cannot disagree.
+
+Every coordinate is written with two decimals, which makes the output
+reproducible byte for byte.
+"""
+
+from __future__ import annotations
+
+import math
+from collections.abc import Sequence
+from dataclasses import dataclass
+from itertools import pairwise
+
+from neurovisnn.core import notation
+from neurovisnn.core.layout import Positions
+from neurovisnn.core.model import Epoch, Network, Projection
+from neurovisnn.core.notation import NodeShape
+from neurovisnn.core.timeline import FrameState
+
+__all__ = ["diagram_svg"]
+
+Point = tuple[float, float]
+
+_BEADS = 4
+_START_GAP = 7.0  # between a frame and the start of an edge
+_TIP_GAP = 6.0  # between the tip of an edge and the frame it points to
+_NAME_SIZE = 28.0
+_VALUE_SIZE = 26.0
+_HEADER_HEIGHT = 150.0  # title and subtitle
+_FOOTER_HEIGHT = 190.0  # epoch bar and footer
+
+
+def _towards(a: Point, b: Point, distance: float) -> Point:
+    """The point at ``distance`` from ``a`` on the way to ``b``."""
+    length = math.hypot(b[0] - a[0], b[1] - a[1]) or 1.0
+    return (a[0] + (b[0] - a[0]) / length * distance, a[1] + (b[1] - a[1]) / length * distance)
+
+
+def _bezier(points: Sequence[Point], t: float) -> Point:
+    """De Casteljau evaluation of a quadratic or cubic Bezier curve."""
+    pts = list(points)
+    while len(pts) > 1:
+        pts = [(a[0] * (1 - t) + b[0] * t, a[1] * (1 - t) + b[1] * t) for a, b in pairwise(pts)]
+    return pts[0]
+
+
+def _loop_side(pid: str, positions: Positions, radius: float) -> Point:
+    """Side of a node on which its self-loop is drawn: the first free one."""
+    cx, cy = positions[pid]
+    for ax, ay in ((0.0, -1.0), (0.0, 1.0), (1.0, 0.0), (-1.0, 0.0)):
+        free = True
+        for other, (ox, oy) in positions.items():
+            along = (ox - cx) * ax + (oy - cy) * ay
+            across = abs((ox - cx) * -ay + (oy - cy) * ax)
+            if other != pid and 0 < along < 5.0 * radius and across < 2.5 * radius:
+                free = False
+        if free:
+            return (ax, ay)
+    return (0.0, -1.0)
+
+
+def _edge_points(
+    proj: Projection, positions: Positions, shapes: dict[str, NodeShape], radius: float
+) -> list[Point]:
+    """Control points of the curve of a projection, tip room included.
+
+    A projection bows to the left of its direction, so the two projections of a
+    reciprocal pair separate without any special case. A projection from a
+    population to itself is a loop above the node.
+    """
+    src, tgt = positions[proj.source], positions[proj.target]
+    room = notation.MARKER_LENGTH + _TIP_GAP
+    if proj.source == proj.target:
+        shape = shapes[proj.source]
+        ax, ay = _loop_side(proj.source, positions, radius)
+        px, py = -ay, ax  # perpendicular to the side the loop grows on
+
+        def at(across: float, along: float) -> Point:
+            return (
+                src[0] + across * radius * px + along * radius * ax,
+                src[1] + across * radius * py + along * radius * ay,
+            )
+
+        leave, enter = at(0.55, 1.0), at(-0.55, 1.0)
+        return [
+            _towards(src, leave, shape.boundary(src, leave) + _START_GAP),
+            at(1.9, 3.1),
+            at(-1.9, 3.1),
+            _towards(src, enter, shape.boundary(src, enter) + room),
+        ]
+    dx, dy = tgt[0] - src[0], tgt[1] - src[1]
+    dist = math.hypot(dx, dy) or 1.0
+    others = [positions[pid] for pid in positions if pid not in (proj.source, proj.target)]
+    points: list[Point] = []
+    # Bow more and more until the curve clears the other nodes.
+    for bow in (0.16, 0.30, 0.45, 0.60, 0.80):
+        control = (
+            (src[0] + tgt[0]) / 2 - dy / dist * bow * dist,
+            (src[1] + tgt[1]) / 2 + dx / dist * bow * dist,
+        )
+        start = _towards(src, control, shapes[proj.source].boundary(src, control) + _START_GAP)
+        end = _towards(tgt, control, shapes[proj.target].boundary(tgt, control) + room)
+        points = [start, control, end]
+        samples = [_bezier(points, k / 16) for k in range(17)]
+        if all(math.hypot(x - ox, y - oy) > 1.2 * radius for x, y in samples for ox, oy in others):
+            break
+    return points
+
+
+def _path(points: Sequence[Point]) -> str:
+    head, *rest = points
+    cmd = "Q" if len(rest) == 2 else "C"
+    return f"M{head[0]:.2f} {head[1]:.2f}{cmd}" + " ".join(f"{x:.2f} {y:.2f}" for x, y in rest)
+
+
+def _auto_radius(positions: Positions) -> float:
+    """Node size: as large as the closest pair of nodes allows, 84 at most."""
+    points = list(positions.values())
+    gaps = [
+        math.hypot(a[0] - b[0], a[1] - b[1]) for i, a in enumerate(points) for b in points[i + 1 :]
+    ]
+    return min(84.0, min(gaps) / 3.3) if gaps else 84.0
+
+
+@dataclass(frozen=True)
+class _Label:
+    x: float
+    baseline: float
+    anchor: str
+    above: bool = False
+
+
+def _place_labels(
+    network: Network,
+    shapes: dict[str, NodeShape],
+    obstacles: Sequence[Point],
+    size: tuple[int, int],
+) -> dict[str, _Label]:
+    """Put each label where it covers the fewest edges.
+
+    Four places are tried, in order of preference: below, above, right, left.
+    Text width is estimated from the number of characters; two lines are always
+    reserved (name and value) so that a label does not move between the static
+    diagram and the animated one.
+    """
+    width, height = size
+    block_h = _NAME_SIZE + 10.0 + _VALUE_SIZE
+    boxes = {pid: (s.x_min, s.y_min, s.x_max, s.y_max) for pid, s in shapes.items()}
+    labels: dict[str, _Label] = {}
+    for pid, pop in network.populations.items():
+        shape = shapes[pid]
+        cx = (shape.x_min + shape.x_max) / 2
+        cy = (shape.y_min + shape.y_max) / 2
+        block_w = max(0.70 * _NAME_SIZE * len(pop.name), 0.62 * _VALUE_SIZE * 8)
+        candidates = [
+            ("middle", cx, cx - block_w / 2, shape.y_max + 14.0),
+            ("middle", cx, cx - block_w / 2, shape.y_min - 14.0 - block_h),
+            ("start", shape.x_max + 18.0, shape.x_max + 18.0, cy - block_h / 2),
+            ("end", shape.x_min - 18.0, shape.x_min - 18.0 - block_w, cy - block_h / 2),
+        ]
+        best: tuple[float, _Label] | None = None
+        for rank, (anchor, x, left, top) in enumerate(candidates):
+            box = (left - 10.0, top - 10.0, left + block_w + 10.0, top + block_h + 10.0)
+            cost = float(
+                sum(box[0] <= px <= box[2] and box[1] <= py <= box[3] for px, py in obstacles)
+            )
+            if box[0] < 10 or box[2] > width - 10:
+                cost += 1000.0
+            if box[1] < _HEADER_HEIGHT or box[3] > height - _FOOTER_HEIGHT:
+                cost += 1000.0
+            for other, (x0, y0, x1, y1) in boxes.items():
+                if other != pid and box[0] < x1 and box[2] > x0 and box[1] < y1 and box[3] > y0:
+                    cost += 1000.0
+            cost += 0.01 * rank
+            if best is None or cost < best[0]:
+                best = (cost, _Label(x, top + 0.80 * _NAME_SIZE, anchor, above=rank == 1))
+        assert best is not None
+        labels[pid] = best[1]
+    return labels
+
+
+def _epoch_bar(
+    epochs: Sequence[Epoch], duration_ms: float, t_ms: float | None, width: int, height: int
+) -> list[str]:
+    theme = notation.THEME
+    left, right, top, bar_h = 120.0, width - 120.0, height - 158.0, 30.0
+    scale = (right - left) / duration_ms
+    out = [
+        f'<rect x="{left:.2f}" y="{top:.2f}" width="{right - left:.2f}" height="{bar_h:.2f}" '
+        f'fill="{theme["panel"]}"/>'
+    ]
+    for i, epoch in enumerate(epochs):
+        x0, x1 = left + epoch.start_ms * scale, left + epoch.end_ms * scale
+        fill = theme["panel_alt"] if i % 2 else theme["panel"]
+        out.append(
+            f'<rect x="{x0:.2f}" y="{top:.2f}" width="{x1 - x0:.2f}" height="{bar_h:.2f}" '
+            f'fill="{fill}"/>'
+        )
+        out.append(notation.text((x0 + x1) / 2, top + bar_h + 32, epoch.name, 22, anchor="middle"))
+    if t_ms is not None:
+        x = left + min(max(t_ms, 0.0), duration_ms) * scale
+        out.append(
+            f'<path d="M{x:.2f} {top - 10:.2f}L{x:.2f} {top + bar_h + 10:.2f}" '
+            f'stroke="{theme["stroke"]}" stroke-width="4"/>'
+        )
+        out.append(
+            notation.text(
+                right, top - 18, f"t = {t_ms:.0f} ms", 22, fill=theme["muted"], anchor="end"
+            )
+        )
+    return out
+
+
+def diagram_svg(
+    network: Network,
+    positions: Positions,
+    *,
+    state: FrameState | None = None,
+    epochs: Sequence[Epoch] = (),
+    duration_ms: float | None = None,
+    title: str = "",
+    subtitle: str = "",
+    footer: str = "",
+    size: tuple[int, int] = (1920, 1080),
+    radius: float | None = None,
+) -> str:
+    """SVG of the network; with ``state``, of the network at that instant.
+
+    Without ``state`` the diagram is static: nodes are empty and edges have a
+    constant width. With it, the fill level of a node is its normalised firing
+    rate, the width of an edge and the speed of its beads follow its drive.
+    """
+    width, height = size
+    theme = notation.THEME
+    if radius is None:
+        radius = _auto_radius(positions)
+    shapes = {
+        pid: notation.node_shape(pop.kind, *positions[pid], radius)
+        for pid, pop in network.populations.items()
+    }
+
+    out: list[str] = [
+        f'<svg xmlns="http://www.w3.org/2000/svg" width="{width}" height="{height}" '
+        f'viewBox="0 0 {width} {height}">',
+        "<defs>",
+        notation.marker_defs(),
+    ]
+    out += [
+        f'<clipPath id="nv-clip-{i}"><path d="{shapes[pid].d}"/></clipPath>'
+        for i, pid in enumerate(network.populations)
+    ]
+    out.append("</defs>")
+    out.append(f'<rect width="{width}" height="{height}" fill="{theme["background"]}"/>')
+    if title:
+        out.append(notation.text(80, 86, title, 40, weight="bold"))
+    if subtitle:
+        out.append(notation.text(80, 130, subtitle, 26, fill=theme["muted"]))
+
+    # Geometry of every edge, computed before anything is drawn.
+    curves: dict[tuple[str, str], list[Point]] = {}
+    plain = [p for p in network.projections if p.nature != "modulatory"]
+    for proj in plain:
+        curves[proj.key] = _edge_points(proj, positions, shapes, radius)
+    modulators: list[tuple[Projection, Point, Point]] = []
+    for proj in network.projections:
+        if proj.nature != "modulatory" or proj.modulates is None:
+            continue
+        src = positions[proj.source]
+        target = _bezier(curves[tuple(proj.modulates)], 0.5)
+        start = _towards(src, target, shapes[proj.source].boundary(src, target) + _START_GAP)
+        end = _towards(target, src, notation.MARKER_LENGTH + 4.0)
+        modulators.append((proj, start, end))
+
+    obstacles: list[Point] = []
+    for proj in plain:
+        pts = curves[proj.key]
+        obstacles += [_bezier(pts, k / 24) for k in range(25)]
+        obstacles.append(_towards(pts[-1], positions[proj.target], notation.MARKER_LENGTH))
+    for _, start, end in modulators:
+        obstacles += [
+            (start[0] + (end[0] - start[0]) * k / 24, start[1] + (end[1] - start[1]) * k / 24)
+            for k in range(25)
+        ]
+    labels = _place_labels(network, shapes, obstacles, size)
+
+    for proj in plain:
+        level = state.drive_levels.get(proj.key, 0.0) if state else 0.0
+        stroke_width = 3.0 + 7.0 * level if state else 4.0
+        dash = ' stroke-dasharray="14 10"' if proj.rule == "probabilistic" else ""
+        out.append(
+            f'<path d="{_path(curves[proj.key])}" fill="none" '
+            f'stroke="{notation.edge_colour(proj.sign, proj.nature)}" '
+            f'stroke-width="{stroke_width:.2f}"{dash} '
+            f'marker-end="url(#{notation.marker_id(proj.sign, proj.nature)})"/>'
+        )
+        if state and proj.key in state.bead_phase:
+            colour = theme.get(proj.sign, theme["generic"])
+            for i in range(_BEADS):
+                t = (i / _BEADS + state.bead_phase[proj.key]) % 1.0
+                x, y = _bezier(curves[proj.key], 0.04 + 0.92 * t)
+                out.append(
+                    f'<circle cx="{x:.2f}" cy="{y:.2f}" r="{5.0 + 6.0 * level:.2f}" '
+                    f'fill="{colour}" fill-opacity="{0.30 + 0.70 * level:.2f}"/>'
+                )
+
+    # A modulatory projection ends on the middle of the projection it scales.
+    for proj, start, end in modulators:
+        out.append(
+            f'<path d="M{start[0]:.2f} {start[1]:.2f}L{end[0]:.2f} {end[1]:.2f}" fill="none" '
+            f'stroke="{notation.edge_colour(proj.sign, proj.nature)}" stroke-width="4" '
+            f'marker-end="url(#{notation.marker_id(proj.sign, proj.nature)})"/>'
+        )
+
+    for i, (pid, pop) in enumerate(network.populations.items()):
+        shape = shapes[pid]
+        if state and pid in state.levels:
+            level = min(max(state.levels[pid], 0.0), 1.0)
+            top = shape.y_max - level * (shape.y_max - shape.y_min)
+            out.append(
+                f'<rect x="{shape.x_min - 4:.2f}" y="{top:.2f}" '
+                f'width="{shape.x_max - shape.x_min + 8:.2f}" '
+                f'height="{shape.y_max - top:.2f}" fill="{notation.fill_colour(pop.kind)}" '
+                f'fill-opacity="0.38" clip-path="url(#nv-clip-{i})"/>'
+            )
+        out.append(
+            f'<path d="{shape.d}" fill="none" stroke="{theme["stroke"]}" '
+            f'stroke-width="{notation.frame_width(pop.is_population):.2f}" '
+            f'stroke-linejoin="round"/>'
+        )
+        label = labels[pid]
+        has_value = bool(state and pid in state.values_hz)
+        # A name alone above its node sits next to it, not one line higher.
+        baseline = label.baseline + (0.0 if has_value or not label.above else 10.0 + _VALUE_SIZE)
+        out.append(
+            notation.text(
+                label.x, baseline, pop.name, _NAME_SIZE, weight="bold", anchor=label.anchor
+            )
+        )
+        if has_value and state:
+            out.append(
+                notation.text(
+                    label.x,
+                    label.baseline + 10.0 + _VALUE_SIZE,
+                    f"{state.values_hz[pid]:.1f} Hz",
+                    _VALUE_SIZE,
+                    fill=theme["muted"],
+                    anchor=label.anchor,
+                )
+            )
+
+    if epochs and duration_ms:
+        out += _epoch_bar(epochs, duration_ms, state.t_ms if state else None, width, height)
+    if footer:
+        out.append(notation.text(80, height - 40, footer, 20, fill=theme["muted"]))
+    out.append("</svg>")
+    return "".join(out)

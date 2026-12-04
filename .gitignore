@@ -1,0 +1,39 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+build/
+dist/
+
+# Environments
+.venv/
+venv/
+.env
+
+# Outputs of the tool
+out/
+*.mp4
+!docs/assets/*.mp4
+
+# Data: downloaded or simulated, never committed
+data/
+references/shd/data/
+references/pd14/data/
+*.h5
+*.hdf5
+*.h5.gz
+*.nwb
+*.nir
+
+# Editors and OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+
+
+# Small fixtures used by the tests are the exception
+!tests/fixtures/**

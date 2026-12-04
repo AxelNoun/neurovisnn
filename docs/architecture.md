@@ -1,0 +1,85 @@
+# Architecture
+
+## The chain
+
+Every rendering goes through the same steps, whatever the module:
+
+```
+ files (NIR, HDF5, ...)                         io/        adapters
+        |
+        v
+ Network + Recording + Design                   core/model.py     validated, all problems listed at once
+        |
+        v
+ derived quantities on a time grid              modules/*/derive.py   pure functions, unit and oracle test each
+        |
+        v
+ audit: recount from the raw data               core/audit.py     different code path; a failure stops everything
+        |
+        v
+ Timeline -> one FrameState per frame           core/timeline.py  virtual clock, no real time
+        |
+        v
+ SVG of each frame                              core/draw.py      the only place where geometry is written
+        |
+        +--> still.svg, network.svg
+        v
+ PNG frames (resvg, bundled font)               core/render.py    no browser, no system font
+        |
+        v
+ video.mp4 (ffmpeg, H.264) + numbers.json       core/pipeline.py  provenance and hashes
+```
+
+`core/pipeline.py` strings the steps together. Each step is an ordinary function; a module may replace one without touching the others.
+
+## Core and modules
+
+The **core** knows no scientific question. It holds the data model, the notation, the drawing, the rendering, the audit, the scene file and the proposal mechanism.
+
+A **module** answers one question. It declares, in a `ModuleSpec`:
+
+- the question, in plain words, ending with a question mark;
+- the inputs it needs (`network`, `recording`, `design`, `training_log`, `weights`);
+- the quantities it computes, each with a unit, a reference and a `validated` flag;
+- the narratives it supports.
+
+Modules are found through the `neurovisnn.modules` entry-point group. Installing a package that declares one is enough; the core is never edited. See [modules.md](modules.md).
+
+## The data model
+
+Three objects (`neurovisnn/core/model.py`):
+
+- `Network`: populations (id, size, kind) and projections (source, target, sign, nature, rule, mean absolute weight).
+- `Recording`: for each population, an array of 0 and 1 of shape `(trials, time steps, units)`, on one time grid.
+- `Design`: the epochs of a trial and the condition of each trial.
+
+The model is a superset of NIR. NIR has no connection whose effect depends on another population, so a projection carries a `nature`: `additive`, `modulatory` or `plastic`. The NIR adapter only produces additive projections.
+
+Validation returns every problem at once (`problems()`), so a file is fixed in one pass.
+
+## The scene
+
+A scene is a TOML file holding every choice behind a rendering: layout, speed, bins, scale, narrative, grouping, and whether the result is an illustration or evidence (`neurovisnn/core/scene.py`, [example](../examples/scene.example.toml)). With a complete scene a rendering is repeatable without any interaction.
+
+## Rules the code enforces
+
+| Rule | Where |
+|---|---|
+| A picture that disagrees with its data is not produced | `pipeline.render_all` runs the audit first and returns without writing |
+| A quantity is "validated" only if a test checks it on a case with a known answer | `Quantity.validated`, shown by `neurovisnn modules` |
+| Same input, same frames | virtual clock in `timeline.frame_states`; two-decimal coordinates in `draw`; bundled font in `render` |
+| Dashes mean probabilistic, nothing else | `draw.diagram_svg`; tested |
+| Groups chosen on the activity being shown cannot support evidence | `Scene.problems` |
+| A broken third-party module never takes the tool down | `registry.discover` |
+
+## What is deliberately not here
+
+- **No simulator.** Neurovisnn reads what simulators and training frameworks produce.
+- **No browser in the rendering path.** Frames are rasterised by resvg and encoded by ffmpeg.
+- **No graph library.** The layout needs a few dozen lines; the strong candidates for more are under licences that would constrain users (see [prior-art.md](prior-art.md)).
+
+## Reproducibility, precisely
+
+- On one machine, two runs give identical SVG, identical PNG frames and an identical MP4. This is tested.
+- Across machines, SVG files are identical by construction. PNG and MP4 identity across operating systems has **not** been checked yet: `neurovisnn doctor` prints a hash of the rasterised legend so that two machines can be compared.
+- The synthetic demo depends on NumPy's random generator; its numbers may change with a major NumPy version.

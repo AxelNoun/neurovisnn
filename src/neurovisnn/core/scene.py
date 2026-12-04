@@ -1,0 +1,108 @@
+"""The scene: every choice an author makes, written down in one file.
+
+A scene is a small TOML file. It records the presentation choices (layout,
+speed, normalisation) and the answers to the questions the tool asks when a
+choice changes the scientific meaning of a rendering. A complete scene makes a
+rendering repeatable without any interaction.
+
+Two regimes exist:
+
+* ``illustration``: anything goes; the output says it is an illustration;
+* ``evidence``: the grouping of cells must not have been chosen after looking
+  at the result. This is the "double dipping" problem described by
+  Kriegeskorte et al. (2009), Nat Neurosci 12: 535-540. A scene that breaks the
+  rule cannot be marked as evidence.
+"""
+
+from __future__ import annotations
+
+import tomllib
+from dataclasses import dataclass, fields
+from pathlib import Path
+from typing import get_args
+
+from neurovisnn.core.vocab import Normalisation, Status
+
+__all__ = ["GROUPINGS", "NARRATIVES", "Scene", "SceneError", "load_scene"]
+
+#: Standard narratives. A module may add its own.
+NARRATIVES = {
+    "R1": "One condition over time",
+    "R2": "Two conditions side by side",
+    "R3": "Reference, perturbation, rescue",
+    "R4": "One route of the circuit at a time",
+    "R5": "Over the course of training",
+}
+
+#: Standard grouping rules, and whether each may support a claim of evidence.
+GROUPINGS = {
+    "label": "Labels shipped with the data (cell type, layer, channel)",
+    "input_weights": "Quantiles of an index computed on the weights",
+    "selectivity": "Preference measured on activity",
+    "clustering": "Clusters found in activity",
+}
+
+_SAFE_FOR_EVIDENCE = {"label", "input_weights"}
+
+
+class SceneError(ValueError):
+    """Raised when a scene file is not valid."""
+
+
+@dataclass
+class Scene:
+    title: str = ""
+    status: Status = "illustration"
+    layout: str = "flow"
+    normalisation: Normalisation = "global"
+    fps: int = 30
+    slowdown: float = 10.0
+    bin_ms: float = 10.0
+    narrative: str = "R1"
+    grouping: str = "label"
+    grouping_fixed_before_results: bool = False
+    reference_condition: str | None = None
+
+    def problems(self) -> list[str]:
+        out: list[str] = []
+        if self.status not in get_args(Status):
+            out.append(f"status must be one of {get_args(Status)}, got '{self.status}'")
+        if self.normalisation not in get_args(Normalisation):
+            out.append(f"normalisation must be one of {get_args(Normalisation)}")
+        if self.narrative not in NARRATIVES:
+            out.append(f"unknown narrative '{self.narrative}'; known: {sorted(NARRATIVES)}")
+        if self.grouping not in GROUPINGS:
+            out.append(f"unknown grouping '{self.grouping}'; known: {sorted(GROUPINGS)}")
+        if not (isinstance(self.fps, int) and 1 <= self.fps <= 120):
+            out.append("fps must be an integer between 1 and 120")
+        if not self.slowdown > 0:
+            out.append("slowdown must be > 0")
+        if not self.bin_ms > 0:
+            out.append("bin_ms must be > 0")
+        if self.status == "evidence":
+            if self.grouping == "clustering":
+                out.append("clusters found in activity are exploratory: they cannot be evidence")
+            elif self.grouping not in _SAFE_FOR_EVIDENCE and not self.grouping_fixed_before_results:
+                out.append(
+                    f"grouping '{self.grouping}' depends on activity: to be evidence, it must be "
+                    "fixed before the results are seen (grouping_fixed_before_results = true) "
+                    "or measured on held-out trials"
+                )
+        return out
+
+    def validate(self) -> Scene:
+        problems = self.problems()
+        if problems:
+            raise SceneError("scene is not valid:\n" + "\n".join(f"  - {p}" for p in problems))
+        return self
+
+
+def load_scene(path: str | Path) -> Scene:
+    """Read and validate a scene from a TOML file."""
+    with open(path, "rb") as handle:
+        data = tomllib.load(handle)
+    known = {f.name for f in fields(Scene)}
+    unknown = sorted(set(data) - known)
+    if unknown:
+        raise SceneError(f"unknown key(s) in {path}: {unknown}; known keys: {sorted(known)}")
+    return Scene(**data).validate()

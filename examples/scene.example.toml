@@ -1,0 +1,27 @@
+# A scene: every choice behind a rendering, in one file.
+# Try it:  neurovisnn scene examples/scene.example.toml
+#          neurovisnn demo --scene examples/scene.example.toml -o out/demo
+
+title = "Neurovisnn demo: an excitatory-inhibitory loop"
+
+# "illustration": anything goes, and the output says so.
+# "evidence": the grouping of cells must not come from the result being shown.
+status = "illustration"
+
+# Layout of the diagram. Only "flow" exists today; see `neurovisnn propose`.
+layout = "flow"
+
+# "global": one scale for all populations, fill levels are comparable.
+# "local":  each population on its own scale, levels are NOT comparable.
+normalisation = "global"
+
+fps = 30          # frames per second of the video
+slowdown = 10.0   # 1 ms of data lasts 10 ms on screen
+bin_ms = 10.0     # width of the bins in which rates are counted
+
+# Narrative, from the standard list (R1 to R5).
+narrative = "R1"
+
+# How cells are grouped: label, input_weights, selectivity or clustering.
+grouping = "label"
+grouping_fixed_before_results = false

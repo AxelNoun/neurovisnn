@@ -1,0 +1,57 @@
+# Journal des décisions
+
+Une entrée par décision : date, décision, raison, qui a décidé. Une décision qui en annule une autre le dit et ne supprime pas l'ancienne.
+
+**Qui a décidé** prend deux valeurs :
+
+- **Axel** : décision prise par Axel.
+- **Technique** : contrainte découverte en construisant, consignée pour mémoire.
+
+## Décisions d'Axel (3 décembre 2026)
+
+| N° | Décision | Raison |
+|---|---|---|
+| D001 | Nouveau dépôt, nommé Neurovisnn (paquet `neurovisnn`). L'ancien neurovis3d n'est pas modifié. | Repartir sur une base propre, pensée pour le long terme. |
+| D002 | Deux modules au départ, sur un noyau commun : `train` (« le réseau s'entraîne-t-il correctement ? ») et `circuit` (explication du circuit). Le code est formalisé pour accueillir d'autres modules. | Garder la fonction existante et ajouter l'explication du circuit. |
+| D003 | La notation est standardisée à partir de Senk et al. (2022), avec une section dédiée dans la documentation, une légende normalisée et des exemples de conversion de schémas existants. | Qu'un schéma se lise de la même façon d'un article à l'autre. |
+| D004 | Premier format d'entrée : NIR. | Un seul adaptateur ouvre la plupart des cadres d'entraînement. |
+| D005 | Sortie de référence : une vidéo, dans le format le plus adapté. | |
+| D006 | L'outil propose : pour chaque rendu, trois variantes et trois suggestions de modification chacune ; trois dispositions, chacune expliquée. Il pose des questions quand un choix devient précis (les groupes, par exemple). | Guider sans décider à la place de l'auteur. |
+| D007 | Les récits et les groupements sont standardisés (catalogues). | |
+| D008 | Deux réseaux de référence publics, connus et assez récents, puis un réseau personnel en vitrine. | Être jugé sur des réseaux que le domaine connaît. |
+| D009 | But : vitrine, puis article. Projet de long terme, visant à devenir une référence du neuromorphique. | |
+| D010 | Réutiliser l'open source existant plutôt que tout recoder. | |
+| D011 | README et mise en place très soignés. | La première impression décide de l'adoption. |
+
+## Décisions à confirmer (3 décembre 2026)
+
+| N° | Décision | Raison | Confirmée |
+|---|---|---|---|
+| D012 | Licence MIT. Dépendances directes sous licence permissive seulement. Ce qui est sous GPL (code de référence du microcircuit, NEST) reste hors du paquet, dans `references/`. | Ne rien imposer aux utilisateurs ; rester compatible avec l'industrie. | [ ] |
+| D013 | Réseau de référence 1 : réseau récurrent entraîné sur Spiking Heidelberg Digits (Cramer et al. 2022), pour `train`. Réseau de référence 2 : microcircuit cortical de Potjans et Diesmann (2014), pour `circuit`. | Les deux sont des références reconnues, publiques, avec données ou code disponibles. | [ ] |
+| D014 | Chaîne de rendu sans navigateur : SVG écrit en Python, pixels par resvg, vidéo par ffmpeg. Format : MP4, H.264, yuv420p, 1920 x 1080, 30 images par seconde. | Déterminisme, installation légère, lecture partout. | [ ] |
+| D015 | `tonic` est écarté (GPL-3.0). Les fichiers SHD sont lus directement avec h5py. | Cohérence avec D012. | [ ] |
+| D016 | Le modèle de données interne est un sur-ensemble de NIR : une projection porte une nature (additive, modulatrice, plastique). L'adaptateur NIR ne produit que de l'additif. | NIR n'a pas de primitive pour une connexion modulée ; il en faut une pour expliquer certains circuits. | [ ] |
+| D017 | Extensions de notation : projection modulatrice (trait violet, losange ouvert, posé sur la projection modulée) ; activité (niveau de remplissage du nœud, perles le long des arêtes). Les tirets ne sont jamais animés. | Un tiret signifie déjà « probabiliste » : l'animer lui donnerait deux sens. | [ ] |
+| D018 | Deux régimes, « illustration » et « preuve ». Un groupement tiré de l'activité montrée ne peut pas fonder une preuve, sauf s'il a été fixé avant de voir les résultats. Les groupes issus d'un clustering ne sont jamais une preuve. | Éviter l'analyse circulaire (Kriegeskorte et al. 2009). | [ ] |
+| D019 | Python 3.11 au minimum. Le noyau ne dépend que de NumPy ; vidéo, NIR et entraînement sont des options d'installation. | Lire le code, dessiner et tester sans installation lourde. | [ ] |
+| D020 | Les modules sont découverts par points d'entrée Python (`neurovisnn.modules`). | Un module tiers s'installe sans toucher au noyau. | [ ] |
+| D021 | Disposition `flow` : les populations qui se bouclent partagent une colonne ; le reste est rangé de l'entrée vers la sortie. | Les boucles se lisent verticalement, le trajet du signal horizontalement. | [ ] |
+| D022 | La police DejaVu Sans est embarquée dans le paquet. | Même texte sur toutes les machines. | [ ] |
+| D023 | Les grandeurs du module `train` ne sont pas réécrites de mémoire : elles seront portées depuis neurovis3d avec leurs définitions et leurs tests. D'ici là le module est déclaré « planned » et ne calcule rien. | Règle C9 de la charte. | [ ] |
+| D024 | Le dépôt reste privé jusqu'au palier 5 (recommandation). | Publier quand les deux réseaux de référence tournent. | [ ] |
+
+## Notes techniques
+
+| N° | Constat | Conséquence |
+|---|---|---|
+| T001 | Un fichier nommé `types.py` dans un paquet masque le module standard `types` quand un script est lancé depuis ce dossier. | Le vocabulaire vit dans `core/vocab.py`. |
+| T002 | Avec trois populations ou plus dans une colonne, une arête droite traverse les nœuds intermédiaires. | Les arêtes se courbent davantage jusqu'à dégager les nœuds ; les nœuds rétrécissent quand ils sont proches. |
+| T003 | Une étiquette placée sous un nœud est traversée par les arêtes verticales. | L'étiquette est placée du côté qui couvre le moins d'arêtes. |
+| T004 | L'identité des images entre Linux et Windows n'a pas été vérifiée. | `neurovisnn doctor` affiche une empreinte à comparer ; critère de sortie du palier 0. |
+
+## Questions ouvertes
+
+- Le nom `neurovisnn` est libre sur PyPI (vérifié le 3 décembre 2026) : le réserver dès maintenant ?
+- Que devient neurovis3d : archivé avec un renvoi vers Neurovisnn, ou maintenu jusqu'au portage du module `train` ?
+- Où publier les sorties de simulation du microcircuit (dépôt de données avec DOI) ?
