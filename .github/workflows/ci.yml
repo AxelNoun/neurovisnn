@@ -40,7 +40,7 @@ jobs:
       - name: Render the demo
         run: neurovisnn demo -o out/demo
       - name: Keep the demo
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: demo-${{ matrix.os }}-py${{ matrix.python }}
           path: out/demo
