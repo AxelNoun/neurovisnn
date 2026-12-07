@@ -27,9 +27,47 @@ spikes, labels = read_shd("references/shd/data/shd_test.h5", indices=range(32))
 # spikes: (32, 1000, 700) array of 0 and 1, at 1 ms
 ```
 
-## To do (milestone 2)
+## Train the reference network
 
-- `train_srnn.py`: a recurrent network with one hidden layer of LIF neurons, trained with a surrogate gradient. Start from the baseline described in the data paper; record the architecture, the seed and the accuracy obtained.
-- Export the trained network to NIR and its spikes on test recordings to NIRData.
-- Port the three indicators of the `train` module from neurovis3d, each with its oracle test.
-- Render the first video and commit its `numbers.json` (not the video).
+`train_srnn.py` trains the recurrent baseline of the data paper: 700 inputs, one hidden layer of 128 recurrent LIF neurons, 20 leaky readout units, surrogate gradient, cross entropy on the maximum over time of the readout potentials. The paper reports a test accuracy of 71.4 ± 1.9 % for it (Table 1; standard deviation of 10 experiments).
+
+Every hyperparameter is in `hparams.toml`, with its source. What the paper does not fix (steepness of the surrogate gradient, number of epochs, validation split, gradient through the reset) is under `[not_in_the_article]`; the reasons are in `docs/gouvernance/DECISIONS.md` (D027).
+
+```bash
+pip install torch==2.15.0 --index-url https://download.pytorch.org/whl/cu132
+pip install -e ".[video,nir]" -c constraints/tested.txt
+python references/shd/train_srnn.py --seed 0
+```
+
+The script sets aside 10 % of the training file for validation, keeps the epoch with the best validation accuracy, and reads the test file once, at the end. It writes `results/seed_0.json` (accuracies, settings, one line per epoch) and `data/srnn_seed_0.pt` (weights; not committed). An interrupted run continues with the same command.
+
+On the machine it was written on (laptop graphics card with 6 GB), an epoch takes 2 to 4 minutes and the run needs about 2 GB on the card. With the same seed, two runs gave identical logs there; this was not checked on another machine.
+
+### Result (seed 0)
+
+| | This repository, seed 0 | Cramer et al. (2022), Table 1 |
+|---|---|---|
+| Test accuracy | 69.0 % (1,563 of 2,264; Wilson 95 % interval 67.1 to 70.9 %) | 71.4 ± 1.9 % (mean and standard deviation of 10 experiments) |
+
+One seed only: the result is 2.4 points below the mean of the paper, 1.26 of its standard deviations. The threshold fixed before training (D027) bears on the mean of 10 seeds and cannot be evaluated yet; the other nine seeds were not run.
+
+The weights are those of epoch 112 of 200, the best validation accuracy (86.4 % of 816 recordings; the training accuracy at the end is 99.5 %). The validation recordings come from the same speakers as the training ones, the test file adds speakers who are in neither. With the weights of the last epoch the test accuracy is 69.3 %; it is given for information and was not used for anything. Recomputed on the processor instead of the graphics card, the kept weights give the same 1,563 correct answers.
+
+The run took 7.3 hours of computation (26,280 s), in several sittings: it was stopped several times by lack of memory on a machine in use for other things, and continued from the last finished epoch each time. Full numbers: `results/seed_0.json`.
+
+## Export and render
+
+```bash
+python references/shd/export_nir.py --seed 0
+python references/shd/make_video.py --seed 0
+```
+
+`export_nir.py` writes the network as a NIR graph and, as NIRData, the spikes of the input and hidden populations on 20 test recordings: the first of each class in the order of the file. It reads the graph back and simulates it with a second implementation in NumPy; the script fails if the hidden spikes differ from those of the trained model in more than 0.1 % of the cells.
+
+`make_video.py` reads the two NIR files and renders the video with the common pipeline. Only `video/seed_0/numbers.json` is committed: the rates shown, the audit, and the indicators of the `train` module on the same spikes (under `extra`).
+
+Run on 5 December 2026 for seed 0: 14 of the 20 recordings are classified correctly; the NumPy simulation of the exported graph gives the same hidden spikes in all 5,120,000 cells (`results/export_seed_0.json`). The video has 300 frames (10 s, the first second of sound slowed down 10 times) and its audit passes. On these spikes the hidden units fire between 6 and 94 Hz (median 36 Hz); none is silent. The dead neuron ratio of the `train` module is 0.20, but its default threshold of 1 % of the time steps is 20 Hz at a step of 0.5 ms, so it counts slow units, not dead ones.
+
+No third-party simulator could check the exported graph: Norse 1.1.0 loads it but has no `CubaLI` node and integrates with Euler steps; the importer of snnTorch 1.0.0 stops with `Unknown node type CubaLI`.
+
+The video shows the mean response over the 20 recordings. It does not show training over the epochs: the `train` module cannot draw its indicators yet.

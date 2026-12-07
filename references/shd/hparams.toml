@@ -1,0 +1,53 @@
+# Hyperparameters of references/shd/train_srnn.py.
+#
+# Source: Cramer B, Stradmann Y, Schemmel J, Zenke F (2022), IEEE TNNLS 33(7):
+# 2744-2757, doi:10.1109/TNNLS.2020.3044364, read in its arXiv version
+# (1910.07407v3). "Table 2" and section numbers refer to that version.
+#
+# Each value says where it comes from. Values under [not_in_the_article] were
+# chosen for this project, before any result was seen (4 December 2026).
+
+[network]
+n_inputs = 700            # Table 2, number of channels
+n_hidden = 128            # Table 2, number of neurons per layer
+n_classes = 20            # ten digits, English and German
+tau_syn_ms = 10.0         # Table 2, SNN parameter
+tau_mem_ms = 20.0         # Table 2, SNN parameter
+v_threshold = 1.0         # Table 2
+v_leak = 0.0              # Table 2
+# No refractory period (Table 2: 0 ms for the SNN). Reset by multiplication,
+# equation 6.
+
+[simulation]
+dt_ms = 0.5               # Table 2, simulation step size
+duration_ms = 1000.0      # Table 2, simulation duration
+
+[training]
+batch_size = 256          # Table 2
+learning_rate = 0.001     # Table 2 and section 3.1
+adamax_beta1 = 0.9        # Table 2
+adamax_beta2 = 0.999      # Table 2
+loss = "max_over_time"    # section 3.1: used for all SNNs after Figure 4
+reg_lower_threshold = 0.01   # Table 2, theta_l (equation 10)
+reg_lower_strength = 1.0     # Table 2, s_l
+reg_upper_threshold = 100.0  # Table 2, theta_u (equation 11)
+reg_upper_strength = 0.06    # Table 2, s_u
+
+[not_in_the_article]
+# Steepness of the surrogate gradient: the text of section 3.1 says 40 "for all
+# SNN architectures presented in this article", Table 2 says 100. The text is
+# followed, because it is the value tied to the reported results.
+surrogate_beta = 40.0
+# The number of epochs is not given. Figure 5 runs to 300 epochs and the text
+# puts the plateau of the validation accuracy at about 150.
+n_epochs = 200
+# No validation split is described for SHD. This share of the training file is
+# set aside, stratified by label; the epoch with the best validation accuracy
+# is kept and the test file is evaluated once, with those weights.
+validation_fraction = 0.10
+# The article does not say whether the gradient flows through the reset term
+# of equation 6. The example the article points to (footnote 4, the SpyTorch
+# tutorials) detaches it.
+detach_reset = true
+# Two spikes of one channel that fall in the same time step count as one.
+binary_inputs = true

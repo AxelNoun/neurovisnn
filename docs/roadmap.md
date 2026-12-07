@@ -24,9 +24,9 @@ Exit criteria:
 
 ## 2. First reference network: recurrent network on Spiking Heidelberg Digits
 
-- training script kept outside the package, in `references/shd`
+- training script kept outside the package, in `references/shd`: written and run with one seed on 5 December 2026 (test accuracy 69.0 %; the article reports 71.4 ± 1.9 % over 10 runs); nine seeds to run
 - `train` module: the three indicators ported from neurovis3d, each with its oracle: done on 4 December 2026
-- first video from real data, with its numbers file
+- first video from real data, with its numbers file: done on 5 December 2026 (mean firing rates on 20 test recordings)
 - narrative R5 (over the course of training)
 
 ## 3. Proposals and questions

@@ -10,6 +10,9 @@ All notable changes are listed here. The format follows [Keep a Changelog](https
 - The NIR adapter reads nested graphs: a nested graph is inlined, its nodes are named `<graph>.<node>`, and its own `Input` and `Output` nodes are crossed like wires.
 - Conformance tests on the graphs of the NIR article (Pedersen et al. 2024): a single LIF neuron, the spiking convolutional network and both variants of the spiking recurrent network. The four files are in `tests/fixtures/nir_paper/`, copied unmodified from the NIR repository (BSD-3-Clause).
 
+- Reference network 1 (`references/shd`, outside the package): `train_srnn.py` trains the recurrent baseline of Cramer et al. (2022) on Spiking Heidelberg Digits with PyTorch, hyperparameters in `hparams.toml` with their sources; `export_nir.py` writes the network as a NIR graph and its spikes on 20 test recordings as NIRData, and checks the graph with a second simulation in NumPy; `make_video.py` renders the first video from real data. Committed results: `results/seed_0.json`, `results/export_seed_0.json`, `video/seed_0/numbers.json`.
+- `render_all` takes `extra_numbers`: values written as given under `extra` in `numbers.json`.
+
 ### Changed
 
 - `from_nir` no longer raises `NotImplementedError` on a nested graph. It raises `ValueError` when a nested graph has no `Input` or no `Output` node, or when two nodes get the same name once nested graphs are inlined.
@@ -21,8 +24,14 @@ All notable changes are listed here. The format follows [Keep a Changelog](https
 - Continuous integration passes on Linux, Windows and macOS (Python 3.11 and 3.13); the legend raster hash and the hash of the demo frames are identical on the three systems.
 - Windows 11, Python 3.11 to 3.14: `scripts\bootstrap.ps1`, the tests and the demo pass; the legend raster hash of `neurovisnn doctor` is the same as on Linux.
 - `references/shd/fetch_shd.py` downloads both files and their MD5 sums match; `read_shd` reads recordings of the real test file.
+- Reference network 1, seed 0, 200 epochs: test accuracy 69.0 % (1,563 of 2,264, Wilson 95 % interval 67.1 to 70.9 %), against 71.4 ± 1.9 % over 10 runs in the article. The same count is obtained on the processor and on the graphics card. The exported NIR graph, simulated in NumPy, gives the hidden spikes of the trained model in every cell.
 
 ### Known limits
+
+- Reference network 1 was trained with one seed; the comparison with the article is defined on the mean of 10. Identical results for one seed were checked on one machine only.
+- The NIR export of reference network 1 was not checked by a third-party simulator: Norse 1.1.0 and snnTorch 1.0.0 do not import `CubaLI`.
+- The first video shows mean firing rates over 20 test recordings; the indicators of the `train` module are in its numbers file, not drawn, and nothing is shown over the epochs.
+- The default threshold of the dead neuron ratio (1 % of the time steps) depends on the time step: 20 Hz at 0.5 ms.
 
 - `train` module: the indicators are functions on arrays. Nothing reads a training run or draws them yet; the sliding-window dead neuron ratio and the alerts over several epochs of neurovis3d are not ported.
 - `train` module: trials are never merged, whereas neurovis3d merges the samples of a batch with a logical OR; the two agree only with one sample per batch.

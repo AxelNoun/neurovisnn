@@ -1,0 +1,14 @@
+# Environment in which references/shd/train_srnn.py, export_nir.py and
+# make_video.py were run on 4 December 2026 (Windows 11, Python 3.13.5,
+# NVIDIA RTX 3060 Laptop, CUDA build of PyTorch).
+#
+#   pip install torch==2.15.0 --index-url https://download.pytorch.org/whl/cu132
+#   pip install -e ".[video,nir]" -c constraints/tested.txt
+#
+# The first line installs the CUDA build; without --index-url, pip installs the
+# default build of the platform. The second line brings numpy, h5py, nir, resvg
+# and ffmpeg at the versions of constraints/tested.txt.
+torch==2.15.0
+numpy==2.5.3
+h5py==3.16.0
+nir==1.0.8

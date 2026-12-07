@@ -123,7 +123,8 @@ Two complete examples are in [`examples/`](examples): describing a network in Py
 | `train` module: dead neuron ratio, layer sparsity, temporal gradient signature | computed from arrays, each tested against a case with a known answer and against the outputs of neurovis3d. Reading a training run and drawing the indicators are **not written yet** |
 | `circuit` module: drive of a projection | proxy only, **not a synaptic current** |
 | Layouts `anatomy` and `motif`, several conditions side by side, interactive page | **not implemented** |
-| Reference networks (SHD, cortical microcircuit) | **not started** |
+| Reference network 1: recurrent network on Spiking Heidelberg Digits (`references/shd`, outside the package) | trained with **one seed**: test accuracy 69.0 %, against 71.4 ± 1.9 % over 10 runs in Cramer et al. (2022); the comparison needs the nine other seeds. Exported to NIR and rendered as a first video from real data; the video shows mean firing rates, not training |
+| Reference network 2 (cortical microcircuit) | **not started** |
 
 ## Where it is going
 

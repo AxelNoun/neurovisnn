@@ -22,6 +22,10 @@ out/
 data/
 references/shd/data/
 references/pd14/data/
+# Renderings of the reference networks: only the numbers are committed
+references/*/video/**
+!references/*/video/*/
+!references/*/video/*/numbers.json
 *.h5
 *.hdf5
 *.h5.gz
