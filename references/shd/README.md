@@ -70,4 +70,16 @@ Run on 5 December 2026 for seed 0: 14 of the 20 recordings are classified correc
 
 No third-party simulator could check the exported graph: Norse 1.1.0 loads it but has no `CubaLI` node and integrates with Euler steps; the importer of snnTorch 1.0.0 stops with `Unknown node type CubaLI`.
 
-The video shows the mean response over the 20 recordings. It does not show training over the epochs: the `train` module cannot draw its indicators yet.
+The video shows the mean response over the 20 recordings, after training.
+
+## Render the training run
+
+```bash
+python references/shd/make_training_video.py --seed 0
+```
+
+Reads `results/seed_0.json` and renders the run epoch by epoch (narrative R5): training and validation accuracies, share of hidden units under the threshold of the dead neuron ratio, share of hidden units without a spike, mean rate of the hidden layer. Everything is measured on the 816 validation recordings, except the training accuracy, which is the running accuracy over the batches of an epoch. Only `video/seed_0_training/numbers.json` is committed.
+
+Run on 8 December 2026 for seed 0: 600 frames (20 s, three frames per epoch), the recount of the series passes. All hidden units are under 20 Hz at epoch 1 and 37.5 % of them are silent; no unit is silent after epoch 6; the share under 20 Hz falls to 14.8 % at the kept epoch (112) and is 18.0 % at epoch 200. The mean rate of the hidden layer goes from 1.6 Hz to 39.6 Hz at the kept epoch.
+
+Layer sparsity and the temporal gradient signature are not shown: `train_srnn.py` records neither the spikes of every time step nor the gradient norms.
