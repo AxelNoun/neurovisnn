@@ -12,6 +12,8 @@ All notable changes are listed here. The format follows [Keep a Changelog](https
 
 - Reference network 1 (`references/shd`, outside the package): `train_srnn.py` trains the recurrent baseline of Cramer et al. (2022) on Spiking Heidelberg Digits with PyTorch, hyperparameters in `hparams.toml` with their sources; `export_nir.py` writes the network as a NIR graph and its spikes on 20 test recordings as NIRData, and checks the graph with a second simulation in NumPy; `make_video.py` renders the first video from real data. Committed results: `results/seed_0.json`, `results/export_seed_0.json`, `video/seed_0/numbers.json`.
 - `render_all` takes `extra_numbers`: values written as given under `extra` in `numbers.json`.
+- `train` module, narrative R5: `TrainingLog` holds what was measured at each epoch (`neurovisnn.modules.train.log`); `render_training` draws the run epoch by epoch, with the accuracies, the dead neuron ratio, the share of silent units and the mean rate of a population, after an independent recount (`neurovisnn.modules.train.narrative`). `series_panel` in `core/draw.py` draws curves over a shared axis; `diagram_svg` takes `extra` elements.
+- `references/shd/make_training_video.py` renders the training run of a seed; `video/seed_0_training/numbers.json` is committed.
 
 ### Changed
 
@@ -30,10 +32,11 @@ All notable changes are listed here. The format follows [Keep a Changelog](https
 
 - Reference network 1 was trained with one seed; the comparison with the article is defined on the mean of 10. Identical results for one seed were checked on one machine only.
 - The NIR export of reference network 1 was not checked by a third-party simulator: Norse 1.1.0 and snnTorch 1.0.0 do not import `CubaLI`.
-- The first video shows mean firing rates over 20 test recordings; the indicators of the `train` module are in its numbers file, not drawn, and nothing is shown over the epochs.
+- The first video shows mean firing rates over 20 test recordings; the indicators of the `train` module are in its numbers file, not drawn.
+- Narrative R5 draws the dead neuron ratio only. Layer sparsity and the temporal gradient signature need the spikes of every time step and the gradient norms, which `train_srnn.py` does not record.
 - The default threshold of the dead neuron ratio (1 % of the time steps) depends on the time step: 20 Hz at 0.5 ms.
 
-- `train` module: the indicators are functions on arrays. Nothing reads a training run or draws them yet; the sliding-window dead neuron ratio and the alerts over several epochs of neurovis3d are not ported.
+- `train` module: the sliding-window dead neuron ratio and the alerts over several epochs of neurovis3d are not ported.
 - `train` module: trials are never merged, whereas neurovis3d merges the samples of a batch with a logical OR; the two agree only with one sample per batch.
 - The nested versions of the recurrent graphs published in `paper/03_rnn/extras/` of the NIR repository cannot be read by `nir` 1.0.8 (an inner edge names a node that does not exist); nested graphs are tested on a graph built from the flat file.
 - 297 of the 10,420 Spiking Heidelberg Digits recordings have spikes after 1 s, which the default window of `read_shd` drops.

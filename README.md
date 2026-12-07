@@ -22,7 +22,7 @@ It is organised around questions, each answered by a module:
 
 | Module | Question | State |
 |---|---|---|
-| `train` | Is the network training properly? | experimental: the three indicators are ported from [neurovis3d](https://github.com/AxelNoun/neurovis3d) and tested; nothing reads a training run or draws them yet |
+| `train` | Is the network training properly? | experimental: the three indicators are ported from [neurovis3d](https://github.com/AxelNoun/neurovis3d) and tested; a training run is rendered epoch by epoch with the dead neuron ratio, the two other indicators are not drawn yet |
 | `circuit` | How does the network compute, and what does each condition change? | experimental: firing rates validated, drive is a first-order proxy |
 
 Modules are plug-ins. A new question is a new package, not a change to the core ([how to write one](docs/modules.md)).
@@ -120,7 +120,8 @@ Two complete examples are in [`examples/`](examples): describing a network in Py
 | NIR adapter: flat and nested graphs, time-gridded spikes | works on the four graphs of the NIR article (single neuron, convolutional network, two recurrent networks), tested against the sizes the article gives; event-based NIRData is **not read yet** |
 | Reader for the Spiking Heidelberg Digits files | experimental, tested on a small file of the same structure; the real test file was read once by hand (8 recordings) |
 | Module plug-in mechanism | works, tested with a third-party module |
-| `train` module: dead neuron ratio, layer sparsity, temporal gradient signature | computed from arrays, each tested against a case with a known answer and against the outputs of neurovis3d. Reading a training run and drawing the indicators are **not written yet** |
+| `train` module: dead neuron ratio, layer sparsity, temporal gradient signature | computed from arrays, each tested against a case with a known answer and against the outputs of neurovis3d |
+| `train` module: a training run epoch by epoch (narrative R5) | works from a log of spike fractions per epoch: accuracies, dead neuron ratio, share of silent units and mean rate, recounted before rendering. Layer sparsity and the temporal gradient signature are **not drawn**; there is no command for it yet, only `references/shd/make_training_video.py` |
 | `circuit` module: drive of a projection | proxy only, **not a synaptic current** |
 | Layouts `anatomy` and `motif`, several conditions side by side, interactive page | **not implemented** |
 | Reference network 1: recurrent network on Spiking Heidelberg Digits (`references/shd`, outside the package) | trained with **one seed**: test accuracy 69.0 %, against 71.4 ± 1.9 % over 10 runs in Cramer et al. (2022); the comparison needs the nine other seeds. Exported to NIR and rendered as a first video from real data; the video shows mean firing rates, not training |

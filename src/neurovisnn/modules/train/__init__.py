@@ -3,9 +3,14 @@
 Three indicators, ported from the earlier ``neurovis3d`` project with their
 definitions (see :mod:`neurovisnn.modules.train.indicators`). Each one has an
 oracle in ``tests/test_train_indicators.py``: a case whose answer is known by
-construction. The functions take arrays and return arrays or plain values;
-reading a training log and drawing the indicators on the diagram are not
-written yet, which is why the module is experimental.
+construction. The functions take arrays and return arrays or plain values.
+
+A training run is read epoch by epoch as a
+:class:`~neurovisnn.modules.train.log.TrainingLog` and rendered by
+:func:`~neurovisnn.modules.train.narrative.render_training` (narrative R5).
+That rendering shows the dead neuron ratio only: layer sparsity and the
+temporal gradient signature are not drawn yet, which is why the module is
+experimental.
 """
 
 from neurovisnn.core.registry import ModuleSpec, Quantity

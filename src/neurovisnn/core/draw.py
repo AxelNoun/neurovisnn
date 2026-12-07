@@ -20,7 +20,7 @@ from neurovisnn.core.model import Epoch, Network, Projection
 from neurovisnn.core.notation import NodeShape
 from neurovisnn.core.timeline import FrameState
 
-__all__ = ["diagram_svg"]
+__all__ = ["Series", "diagram_svg", "series_panel"]
 
 Point = tuple[float, float]
 
@@ -214,6 +214,157 @@ def _epoch_bar(
     return out
 
 
+@dataclass(frozen=True)
+class Series:
+    """One curve of a panel: a name and one value per position on the x axis.
+
+    Curves are told apart by the width and the grey level of their line, not
+    by a hue: colours already carry the sign of a projection in the notation.
+    """
+
+    name: str
+    values: Sequence[float]
+    emphasis: bool = True
+
+
+def series_panel(
+    box: tuple[float, float, float, float],
+    x_values: Sequence[float],
+    series: Sequence[Series],
+    *,
+    upto: int | None = None,
+    title: str = "",
+    x_label: str = "",
+    y_max: float = 1.0,
+    percent: bool = True,
+    marks: Sequence[tuple[float, str]] = (),
+) -> list[str]:
+    """Curves over a shared x axis, drawn up to position ``upto`` (included).
+
+    ``box`` is ``(left, top, width, height)`` of the plotting area; the title
+    and the names of the curves are written above it, the ticks below and on
+    its left. The y axis runs from 0 to ``y_max``. With ``upto`` the curves
+    stop there, a cursor is drawn, and the value of each curve at that
+    position is written next to its name; a mark is drawn once it is reached.
+    The values are joined by straight segments: nothing is measured between
+    two positions.
+    """
+    theme = notation.THEME
+    left, top, width, height = box
+    if len(x_values) == 0 or not y_max > 0:
+        raise ValueError("a panel needs at least one position and y_max > 0")
+    x_first, x_last = float(x_values[0]), float(x_values[-1])
+    x_span = (x_last - x_first) or 1.0
+    last = len(x_values) - 1 if upto is None else min(max(upto, 0), len(x_values) - 1)
+
+    def px(x: float) -> float:
+        return left + (x - x_first) / x_span * width
+
+    def py(y: float) -> float:
+        return top + height - min(max(y, 0.0), y_max) / y_max * height
+
+    def shown(value: float) -> str:
+        return f"{100.0 * value:.1f} %" if percent else f"{value:.1f}"
+
+    out = [
+        f'<rect x="{left:.2f}" y="{top:.2f}" width="{width:.2f}" height="{height:.2f}" '
+        f'fill="{theme["background"]}" stroke="{theme["panel_alt"]}" stroke-width="2"/>'
+    ]
+    for k in range(5):
+        y = y_max * k / 4
+        if 0 < k < 4:
+            out.append(
+                f'<path d="M{left:.2f} {py(y):.2f}L{left + width:.2f} {py(y):.2f}" '
+                f'stroke="{theme["panel"]}" stroke-width="2"/>'
+            )
+        label = f"{100.0 * y:.0f} %" if percent else f"{y:g}"
+        out.append(
+            notation.text(left - 14, py(y) + 7, label, 20, fill=theme["muted"], anchor="end")
+        )
+    # The first position, then round values: at most six ticks.
+    step = next(
+        s
+        for power in range(-3, 12)
+        for s in (10.0**power, 2 * 10.0**power, 5 * 10.0**power)
+        if x_span / s <= 5
+    )
+    ticks = [x_first]
+    k = math.floor(x_first / step) + 1
+    while k * step <= x_last + 1e-9:
+        if k * step - x_first > 0.3 * step:
+            ticks.append(k * step)
+        k += 1
+    for x in ticks:
+        out.append(
+            f'<path d="M{px(x):.2f} {top + height:.2f}L{px(x):.2f} {top + height + 8:.2f}" '
+            f'stroke="{theme["muted"]}" stroke-width="2"/>'
+        )
+        out.append(
+            notation.text(
+                px(x), top + height + 32, f"{x:g}", 20, fill=theme["muted"], anchor="middle"
+            )
+        )
+    if x_label:
+        out.append(
+            notation.text(
+                left + width, top + height + 60, x_label, 20, fill=theme["muted"], anchor="end"
+            )
+        )
+    if title:
+        out.append(notation.text(left, top - 54, title, 24, weight="bold"))
+    for x, label in marks:
+        if x > float(x_values[last]):
+            continue
+        out.append(
+            f'<path d="M{px(x):.2f} {top:.2f}L{px(x):.2f} {top + height:.2f}" '
+            f'stroke="{theme["muted"]}" stroke-width="2"/>'
+        )
+        anchor = "end" if px(x) > left + width / 2 else "start"
+        offset = -8.0 if anchor == "end" else 8.0
+        out.append(
+            notation.text(
+                px(x) + offset, top + height - 12, label, 20, fill=theme["muted"], anchor=anchor
+            )
+        )
+    legend_x = left
+    for curve in series:
+        if len(curve.values) != len(x_values):
+            raise ValueError(
+                f"curve '{curve.name}' has {len(curve.values)} values for {len(x_values)} positions"
+            )
+        colour = theme["stroke"] if curve.emphasis else theme["generic"]
+        stroke_width = 5.0 if curve.emphasis else 3.0
+        points = " ".join(
+            f"{px(float(x_values[i])):.2f},{py(float(curve.values[i])):.2f}"
+            for i in range(last + 1)
+        )
+        if last == 0:
+            x0, y0 = px(float(x_values[0])), py(float(curve.values[0]))
+            out.append(
+                f'<circle cx="{x0:.2f}" cy="{y0:.2f}" r="{stroke_width:.2f}" fill="{colour}"/>'
+            )
+        else:
+            out.append(
+                f'<polyline points="{points}" fill="none" stroke="{colour}" '
+                f'stroke-width="{stroke_width:.2f}" stroke-linejoin="round"/>'
+            )
+        out.append(
+            f'<path d="M{legend_x:.2f} {top - 24:.2f}L{legend_x + 44:.2f} {top - 24:.2f}" '
+            f'stroke="{colour}" stroke-width="{stroke_width:.2f}"/>'
+        )
+        label = f"{curve.name}: {shown(float(curve.values[last]))}"
+        out.append(notation.text(legend_x + 54, top - 17, label, 20))
+        # Room for the widest value, so that the names do not move between frames.
+        legend_x += 54 + 0.62 * 20 * (len(curve.name) + 10) + 30
+    if upto is not None:
+        x = px(float(x_values[last]))
+        out.append(
+            f'<path d="M{x:.2f} {top:.2f}L{x:.2f} {top + height:.2f}" '
+            f'stroke="{theme["stroke"]}" stroke-width="2"/>'
+        )
+    return out
+
+
 def diagram_svg(
     network: Network,
     positions: Positions,
@@ -226,12 +377,15 @@ def diagram_svg(
     footer: str = "",
     size: tuple[int, int] = (1920, 1080),
     radius: float | None = None,
+    extra: Sequence[str] = (),
 ) -> str:
     """SVG of the network; with ``state``, of the network at that instant.
 
     Without ``state`` the diagram is static: nodes are empty and edges have a
     constant width. With it, the fill level of a node is its normalised firing
     rate, the width of an edge and the speed of its beads follow its drive.
+    ``extra`` holds SVG elements drawn over the diagram, such as the panels of
+    :func:`series_panel`; the caller keeps the nodes clear of them.
     """
     width, height = size
     theme = notation.THEME
@@ -353,6 +507,7 @@ def diagram_svg(
 
     if epochs and duration_ms:
         out += _epoch_bar(epochs, duration_ms, state.t_ms if state else None, width, height)
+    out += extra
     if footer:
         out.append(notation.text(80, height - 40, footer, 20, fill=theme["muted"]))
     out.append("</svg>")
