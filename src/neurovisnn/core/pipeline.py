@@ -106,11 +106,17 @@ def render_all(
     footer: str = "",
     video: bool = True,
     still_at_ms: float | None = None,
+    extra_numbers: dict[str, object] | None = None,
 ) -> Outputs:
     """Run the whole chain and write the files into ``out_dir``.
 
     The audit runs first. If it fails, nothing is rendered: a picture that
     disagrees with its data must not exist.
+
+    ``extra_numbers`` is written as it is under the key ``"extra"`` of
+    ``numbers.json``: figures a module or a script computed on the same data
+    and that belong with the rendering, although the picture does not show
+    them. It must hold JSON types only.
     """
     scene.validate()
     network.validate()
@@ -200,6 +206,8 @@ def render_all(
         },
         "normalisation_divisors": {k: round(v, 6) for k, v in norms.items()},
     }
+    if extra_numbers is not None:
+        numbers["extra"] = extra_numbers
     (out / "numbers.json").write_text(json.dumps(numbers, indent=2) + "\n", encoding="utf-8")
     result.files["numbers"] = "numbers.json"
     return result

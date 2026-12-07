@@ -78,6 +78,22 @@ def test_pipeline_writes_svg_and_numbers_without_the_video_extra(tmp_path: Path)
     assert numbers["normalisation_divisors"]["rate_hz:exc"] == pytest.approx(
         max(max(v) for v in numbers["rates_hz"].values())
     )
+    assert "extra" not in numbers
+
+
+def test_extra_numbers_are_written_as_given(tmp_path: Path) -> None:
+    extra = {"train": {"dead_neuron_ratio": 0.25, "units": [1, 2]}}
+    pipeline.render_all(
+        demo.demo_network(),
+        demo.demo_recording(),
+        demo.demo_design(),
+        demo.demo_scene(),
+        tmp_path,
+        video=False,
+        extra_numbers=extra,
+    )
+    numbers = json.loads((tmp_path / "numbers.json").read_text(encoding="utf-8"))
+    assert numbers["extra"] == extra
 
 
 def test_pipeline_is_repeatable(tmp_path: Path) -> None:
