@@ -14,7 +14,10 @@ in neuronal network modeling", PLoS Comput Biol 18(9): e1010086, Fig 8:
   bidirectional connection. The data model has no bidirectional projection yet:
   the legend shows the sign, the diagrams never produce it;
 * annotations along an edge: concept and constraint above, parameterization
-  below. The legend lists them; drawing them on a diagram is not done yet.
+  below. They are written as given in ``Projection.concept`` and
+  ``Projection.parameterization``; the bundled font has no overline and no
+  strike-out, so a constant parameter and a prohibited constraint cannot be
+  typeset the way the article does.
 
 Senk et al. allow additional elements as long as the figure legend defines
 them. Neurovisnn adds two, always drawn in colour so that they cannot be
@@ -261,9 +264,28 @@ def _legend_edge_bidirectional(x: float, y: float, label: str) -> str:
     return halves + text(mid, y + 50, label, 22, fill=THEME["muted"], anchor="middle")
 
 
+def _legend_edge_annotated(x: float, y: float) -> str:
+    """A probabilistic edge with its two annotations, placed as on a diagram."""
+    # Imported here: draw.py holds the geometry and itself imports this module.
+    from neurovisnn.core.draw import annotation_svg
+
+    end = x + 170 - MARKER_LENGTH
+    line = (
+        f'<path d="M{x:.2f} {y:.2f}L{end:.2f} {y:.2f}" fill="none" stroke="{THEME["stroke"]}" '
+        f'stroke-width="4" stroke-dasharray="14 10" marker-end="url(#nv-tip-generic)"/>'
+    )
+    annotations, _ = annotation_svg([(x, y), (end, y)], "p", "w ~ D")
+    label = "concept above, parameterization below"
+    return (
+        line
+        + "".join(annotations)
+        + text(x + 85, y + 78, label, 22, fill=THEME["muted"], anchor="middle")
+    )
+
+
 def legend_svg() -> str:
     """The standard legend, drawn with the same functions as the diagrams."""
-    width, height = 1520, 1410
+    width, height = 1520, 1444
     xs = [152 + 304 * i for i in range(5)]
     out = [
         f'<svg xmlns="http://www.w3.org/2000/svg" width="{width}" height="{height}" '
@@ -299,9 +321,18 @@ def legend_svg() -> str:
         for (lab, dash, tip), x in zip(edges, xs, strict=True)
     ]
 
-    out.append(text(32, 846, "Directionality: where the tips are", 26, weight="bold"))
+    out.append(
+        text(
+            32,
+            846,
+            "Directionality: where the tips are. Annotations: along the edge",
+            26,
+            weight="bold",
+        )
+    )
     out.append(_legend_edge(xs[0] - 85, 902, "unidirectional", tip="nv-tip-generic"))
     out.append(_legend_edge_bidirectional(xs[1] - 85, 902, "bidirectional"))
+    out.append(_legend_edge_annotated(xs[3] - 85, 902))
 
     out.append(text(32, 1042, "Neurovisnn extensions, always in colour", 26, weight="bold"))
     out.append(_legend_edge(xs[0] - 85, 1098, "modulatory projection", tip="nv-tip-modulatory"))
@@ -343,7 +374,9 @@ def legend_svg() -> str:
         "constraint (A, M; struck out if prohibited).",
         "Below: parameterization (w with an overline: constant; w ~ D: distributed). "
         "Functional dependence: f(·), for instance p(r) or w(t).",
-        "Neurovisnn does not draw bidirectional edges or annotations yet.",
+        "On a loop and on the two edges of a reciprocal pair, both annotations are on the "
+        "outer side: concept first, parameterization under it.",
+        "Neurovisnn does not draw bidirectional edges yet.",
     ]
     out += [text(32, 1258 + 34 * i, line, 20, fill=THEME["muted"]) for i, line in enumerate(notes)]
     out.append("</svg>")

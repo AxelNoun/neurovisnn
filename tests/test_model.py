@@ -106,3 +106,48 @@ def test_design_is_checked_against_the_recording() -> None:
     assert "start must come before end" in problems
     assert "1 condition labels for 2 trials" in problems
     assert "reference condition 'z'" in problems
+
+
+@pytest.mark.parametrize(
+    ("concept", "rule"),
+    [
+        ("p = 0.1", "probabilistic"),
+        ("K_in = 100, A", "probabilistic"),
+        ("N_syn", "probabilistic"),
+        ("K_out(r)", "probabilistic"),
+        ("δ", "deterministic"),
+        ("Ω", "deterministic"),
+        ("X", "deterministic"),
+        ("my own rule", "deterministic"),  # not a symbol of the article: not checked
+        ("my own rule", "probabilistic"),
+    ],
+)
+def test_a_concept_that_agrees_with_the_rule_is_accepted(concept: str, rule: str) -> None:
+    pops = [Population("a", 2), Population("b", 2)]
+    net = Network.build(pops, [Projection("a", "b", rule=rule, concept=concept)])  # type: ignore[arg-type]
+    assert net.projections[0].concept == concept
+
+
+@pytest.mark.parametrize(
+    ("concept", "rule", "wanted"),
+    [
+        ("p = 0.1", "deterministic", "probabilistic"),
+        ("K_in = 100", "deterministic", "probabilistic"),
+        ("δ", "probabilistic", "deterministic"),
+        ("X", "probabilistic", "deterministic"),
+    ],
+)
+def test_a_concept_that_contradicts_the_rule_is_refused(
+    concept: str, rule: str, wanted: str
+) -> None:
+    pops = [Population("a", 2), Population("b", 2)]
+    with pytest.raises(ModelError, match=f"set rule='{wanted}' or change the concept"):
+        Network.build(pops, [Projection("a", "b", rule=rule, concept=concept)])  # type: ignore[arg-type]
+
+
+def test_an_empty_annotation_is_refused() -> None:
+    pops = [Population("a", 2), Population("b", 2)]
+    with pytest.raises(ModelError) as caught:
+        Network.build(pops, [Projection("a", "b", concept=" ", parameterization="")])
+    assert len(caught.value.problems) == 2
+    assert all("must be a non-empty text or None" in p for p in caught.value.problems)

@@ -18,13 +18,14 @@ found, so that a user fixes a file in one pass.
 
 from __future__ import annotations
 
+import re
 from collections.abc import Iterable
 from dataclasses import dataclass, field
 from typing import get_args
 
 import numpy as np
 
-from neurovisnn.core.vocab import Nature, PopulationKind, Rule, Sign
+from neurovisnn.core.vocab import CONCEPT_RULES, Nature, PopulationKind, Rule, Sign
 
 __all__ = [
     "Design",
@@ -77,6 +78,13 @@ class Projection:
     ``weight`` is a summary, the mean absolute weight, used only to scale what is
     drawn. ``modulates`` is set for modulatory projections only: it names the
     ``(source, target)`` projection whose effect this one scales.
+
+    ``concept`` and ``parameterization`` are the two annotations of Senk et al.
+    (2022), Fig 8, written as they must appear: the connectivity concept and
+    its constraints (``"p = 0.1"``, ``"K_in = 100"``, ``"δ"``), drawn above the
+    edge, and the parameters (``"w ~ D"``), drawn below it. A concept that
+    starts with a symbol of the article must agree with ``rule``. ``annotation``
+    is a free note about where the projection comes from; it is not drawn.
     """
 
     source: str
@@ -87,6 +95,8 @@ class Projection:
     weight: float | None = None
     annotation: str | None = None
     modulates: tuple[str, str] | None = None
+    concept: str | None = None
+    parameterization: str | None = None
 
     @property
     def key(self) -> tuple[str, str]:
@@ -163,6 +173,17 @@ class Network:
                     out.append(f"{where}: modulates {a} -> {b}, which is not a declared projection")
             elif proj.modulates is not None:
                 out.append(f"{where}: only a modulatory projection can set 'modulates'")
+            for name in ("concept", "parameterization"):
+                value = getattr(proj, name)
+                if value is not None and not (isinstance(value, str) and value.strip()):
+                    out.append(f"{where}: {name} must be a non-empty text or None, got {value!r}")
+            symbol = _leading_symbol(proj.concept)
+            if symbol in CONCEPT_RULES and CONCEPT_RULES[symbol] != proj.rule:
+                out.append(
+                    f"{where}: concept '{proj.concept}' is a {CONCEPT_RULES[symbol]} rule in "
+                    f"Senk et al. (2022), the projection says rule='{proj.rule}'; "
+                    f"set rule='{CONCEPT_RULES[symbol]}' or change the concept"
+                )
         return out
 
     def validate(self) -> Network:
@@ -276,6 +297,14 @@ class Design:
         if problems:
             raise ModelError("Design", problems)
         return self
+
+
+def _leading_symbol(concept: object) -> str | None:
+    """What a concept annotation starts with, up to a space, ``=``, ``(``, ``,`` or ``;``."""
+    if not isinstance(concept, str):
+        return None
+    match = re.match(r"\s*([^\s=(,;]+)", concept)
+    return match.group(1) if match else None
 
 
 def _duplicates(values: Iterable[str], what: str) -> list[str]:

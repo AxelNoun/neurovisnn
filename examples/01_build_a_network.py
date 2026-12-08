@@ -6,7 +6,8 @@ Needs only the core install (numpy). Writes out/examples/ei_network.svg.
 The network is the classic textbook picture: an excitatory and an inhibitory
 population, randomly connected, driven by an external input. In many papers it
 is drawn as two boxes and four arrows; here the shapes, frames, lines and tips
-carry the same information in a standard way.
+carry the same information in a standard way, and the connection rule is
+written along each edge.
 """
 
 from pathlib import Path
@@ -14,6 +15,9 @@ from pathlib import Path
 from neurovisnn.core.draw import diagram_svg
 from neurovisnn.core.layout import flow_layout
 from neurovisnn.core.model import Network, Population, Projection
+
+# Pairwise Bernoulli with probability 0.1: a value chosen for the picture.
+P = "p = 0.1"
 
 network = Network.build(
     populations=[
@@ -24,10 +28,10 @@ network = Network.build(
     projections=[
         Projection("ext", "E", sign="excitatory"),
         Projection("ext", "I", sign="excitatory"),
-        Projection("E", "E", sign="excitatory", rule="probabilistic"),
-        Projection("E", "I", sign="excitatory", rule="probabilistic"),
-        Projection("I", "E", sign="inhibitory", rule="probabilistic"),
-        Projection("I", "I", sign="inhibitory", rule="probabilistic"),
+        Projection("E", "E", sign="excitatory", rule="probabilistic", concept=P),
+        Projection("E", "I", sign="excitatory", rule="probabilistic", concept=P),
+        Projection("I", "E", sign="inhibitory", rule="probabilistic", concept=P),
+        Projection("I", "I", sign="inhibitory", rule="probabilistic", concept=P),
     ],
     name="ei-network",
 )

@@ -20,7 +20,7 @@ from neurovisnn.core.model import Epoch, Network, Projection
 from neurovisnn.core.notation import NodeShape
 from neurovisnn.core.timeline import FrameState
 
-__all__ = ["Series", "diagram_svg", "series_panel"]
+__all__ = ["Series", "annotation_svg", "diagram_svg", "series_panel"]
 
 Point = tuple[float, float]
 
@@ -29,6 +29,9 @@ _START_GAP = 7.0  # between a frame and the start of an edge
 _TIP_GAP = 6.0  # between the tip of an edge and the frame it points to
 _NAME_SIZE = 28.0
 _VALUE_SIZE = 26.0
+_ANNOTATION_SIZE = 22.0
+_ANNOTATION_GAP = 14.0  # between the middle of an edge and the box of its annotation
+_ANNOTATION_LEADING = 6.0  # between two lines of annotation on the same side
 _HEADER_HEIGHT = 150.0  # title and subtitle
 _FOOTER_HEIGHT = 190.0  # epoch bar and footer
 
@@ -114,6 +117,63 @@ def _path(points: Sequence[Point]) -> str:
     head, *rest = points
     cmd = "Q" if len(rest) == 2 else "C"
     return f"M{head[0]:.2f} {head[1]:.2f}{cmd}" + " ".join(f"{x:.2f} {y:.2f}" for x, y in rest)
+
+
+def annotation_svg(
+    points: Sequence[Point],
+    concept: str | None,
+    parameterization: str | None,
+    *,
+    outward: Point | None = None,
+) -> tuple[list[str], list[Point]]:
+    """The annotations of an edge, after Senk et al. (2022), Fig 8.
+
+    ``points`` are the control points of the edge (two for a straight line).
+    The concept is written above the middle of the edge and the
+    parameterization below it. "Above" is the side of the edge towards the top
+    of the picture; where the edge is vertical, it is its left side.
+
+    With ``outward``, a direction, both annotations are written on that side of
+    the edge, the concept on the first line and the parameterization on the
+    second. The diagram uses it for a loop and for the two edges of a
+    reciprocal pair, where the inner side has no room for a text.
+
+    The text stays horizontal and is moved away from the line until its box
+    clears it; its width is estimated from the number of characters.
+
+    Returns the SVG elements and the points their boxes cover, for the
+    placement of the node labels. The legend calls this function too.
+    """
+    mid = _bezier(points, 0.5)
+    before, after = _bezier(points, 0.49), _bezier(points, 0.51)
+    tx, ty = after[0] - before[0], after[1] - before[1]
+    length = math.hypot(tx, ty) or 1.0
+    nx, ny = ty / length, -tx / length  # a unit normal; turned to the wanted side below
+    lines = [content for content in (concept, parameterization) if content]
+    if outward is not None:
+        if nx * outward[0] + ny * outward[1] < 0:
+            nx, ny = -nx, -ny
+        blocks = [(lines, 1.0)] if lines else []
+    else:
+        if ny > 1e-6 or (abs(ny) <= 1e-6 and nx > 0):
+            nx, ny = -nx, -ny
+        blocks = [([c], side) for c, side in ((concept, 1.0), (parameterization, -1.0)) if c]
+    elements: list[str] = []
+    covered: list[Point] = []
+    for block, side in blocks:
+        half_w = 0.31 * _ANNOTATION_SIZE * max(len(content) for content in block)
+        half_h = 0.5 * (len(block) * _ANNOTATION_SIZE + (len(block) - 1) * _ANNOTATION_LEADING)
+        offset = side * (_ANNOTATION_GAP + abs(nx) * half_w + abs(ny) * half_h)
+        cx, cy = mid[0] + nx * offset, mid[1] + ny * offset
+        for row, content in enumerate(block):
+            centre = cy - half_h + (row + 0.5) * _ANNOTATION_SIZE + row * _ANNOTATION_LEADING
+            elements.append(
+                notation.text(
+                    cx, centre + 0.36 * _ANNOTATION_SIZE, content, _ANNOTATION_SIZE, anchor="middle"
+                )
+            )
+        covered += [(cx + i * half_w, cy + j * half_h) for i in (-1, 0, 1) for j in (-1, 0, 1)]
+    return elements, covered
 
 
 def _auto_radius(positions: Positions) -> float:
@@ -382,8 +442,10 @@ def diagram_svg(
     """SVG of the network; with ``state``, of the network at that instant.
 
     Without ``state`` the diagram is static: nodes are empty and edges have a
-    constant width. With it, the fill level of a node is its normalised firing
-    rate, the width of an edge and the speed of its beads follow its drive.
+    constant width. The annotations of a projection (``concept`` above the
+    edge, ``parameterization`` below) are written in both cases. With it, the
+    fill level of a node is its normalised firing rate, the width of an edge
+    and the speed of its beads follow its drive.
     ``extra`` holds SVG elements drawn over the diagram, such as the panels of
     :func:`series_panel`; the caller keeps the nodes clear of them.
     """
@@ -438,6 +500,24 @@ def diagram_svg(
             (start[0] + (end[0] - start[0]) * k / 24, start[1] + (end[1] - start[1]) * k / 24)
             for k in range(25)
         ]
+    annotations: list[str] = []
+    straight = {proj.key: [start, end] for proj, start, end in modulators}
+    for proj in network.projections:
+        points = straight[proj.key] if proj.nature == "modulatory" else curves[proj.key]
+        # A loop and the two edges of a reciprocal pair have no room on their
+        # inner side: both annotations go outside, away from the chord.
+        outward: Point | None = None
+        if proj.nature != "modulatory" and (
+            proj.source == proj.target or (proj.target, proj.source) in curves
+        ):
+            src, tgt = positions[proj.source], positions[proj.target]
+            mid = _bezier(points, 0.5)
+            outward = (mid[0] - (src[0] + tgt[0]) / 2, mid[1] - (src[1] + tgt[1]) / 2)
+        elements, covered = annotation_svg(
+            points, proj.concept, proj.parameterization, outward=outward
+        )
+        annotations += elements
+        obstacles += covered
     labels = _place_labels(network, shapes, obstacles, size)
 
     for proj in plain:
@@ -467,6 +547,8 @@ def diagram_svg(
             f'stroke="{notation.edge_colour(proj.sign, proj.nature)}" stroke-width="4" '
             f'marker-end="url(#{notation.marker_id(proj.sign, proj.nature)})"/>'
         )
+
+    out += annotations
 
     for i, (pid, pop) in enumerate(network.populations.items()):
         shape = shapes[pid]

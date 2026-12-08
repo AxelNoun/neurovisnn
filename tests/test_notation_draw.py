@@ -8,7 +8,7 @@ from typing import get_args
 import pytest
 
 from neurovisnn.core import notation
-from neurovisnn.core.draw import diagram_svg
+from neurovisnn.core.draw import annotation_svg, diagram_svg
 from neurovisnn.core.layout import flow_layout
 from neurovisnn.core.model import Network, Population, Projection
 from neurovisnn.core.timeline import FrameState
@@ -158,3 +158,148 @@ def test_nodes_shrink_when_they_are_close() -> None:
 
     assert _auto_radius(positions) < 84.0
     assert _auto_radius({"a": (0.0, 0.0)}) == 84.0
+
+
+# Edge annotations (Senk et al. 2022, Fig 8: concept above, parameterization below)
+
+
+def _text_at(elements: list[str]) -> dict[str, tuple[float, float]]:
+    root = ET.fromstring("<g>" + "".join(elements) + "</g>")
+    return {t.text or "": (float(t.get("x")), float(t.get("y"))) for t in root.iter("text")}
+
+
+def test_on_a_horizontal_edge_the_concept_is_above_and_the_parameters_below() -> None:
+    # Edge from (0, 100) to (200, 100): middle (100, 100). Font size 22, gap 14:
+    # the boxes are centred 14 + 11 = 25 above and below, baselines 0.36 * 22 lower.
+    for points in ([(0.0, 100.0), (200.0, 100.0)], [(200.0, 100.0), (0.0, 100.0)]):
+        elements, covered = annotation_svg(points, "p = 0.1", "w ~ D")
+        where = _text_at(elements)
+        assert where["p = 0.1"] == pytest.approx((100.0, 75.0 + 7.92))
+        assert where["w ~ D"] == pytest.approx((100.0, 125.0 + 7.92))
+        assert len(covered) == 18
+        # No covered point is closer to the line than the gap.
+        assert min(abs(y - 100.0) for _, y in covered) == pytest.approx(14.0)
+
+
+def test_on_a_vertical_edge_the_concept_is_on_the_left() -> None:
+    # "K_in" has 4 characters: half-width 0.31 * 22 * 4 = 27.28, so its centre
+    # is 14 + 27.28 to the left of the line, whatever the direction of the edge.
+    for points in ([(50.0, 0.0), (50.0, 300.0)], [(50.0, 300.0), (50.0, 0.0)]):
+        elements, _ = annotation_svg(points, "K_in", "w")
+        where = _text_at(elements)
+        assert where["K_in"] == pytest.approx((50.0 - 41.28, 150.0 + 7.92))
+        assert where["w"][0] == pytest.approx(50.0 + 14.0 + 0.31 * 22)
+
+
+def test_on_an_oblique_edge_the_concept_is_on_the_upper_side() -> None:
+    for points in ([(0.0, 0.0), (300.0, 200.0)], [(300.0, 200.0), (0.0, 0.0)]):
+        where = _text_at(annotation_svg(points, "p", "w")[0])
+        # Middle of the edge: (150, 100). The line is y = 2x / 3.
+        assert where["p"][1] < 100.0 < where["w"][1]
+        assert where["p"][1] - 7.92 < 2 * where["p"][0] / 3  # above the line
+        assert where["w"][1] - 7.92 > 2 * where["w"][0] / 3  # below the line
+
+
+def test_an_edge_without_annotation_adds_nothing() -> None:
+    assert annotation_svg([(0.0, 0.0), (10.0, 0.0)], None, None) == ([], [])
+    elements, covered = annotation_svg([(0.0, 0.0), (10.0, 0.0)], None, "w")
+    assert len(elements) == 1 and len(covered) == 9
+
+
+def test_with_an_outward_direction_both_annotations_are_on_that_side() -> None:
+    # Horizontal edge at y = 100, outward = down: two lines of 22 with 6 between
+    # them make a block of 50, centred 14 + 25 under the line; the concept is the
+    # first line (centre 100 + 14 + 11), the parameterization the second (+ 28).
+    points = [(0.0, 100.0), (200.0, 100.0)]
+    where = _text_at(annotation_svg(points, "p = 0.1", "w ~ D", outward=(0.3, 2.0))[0])
+    assert where["p = 0.1"] == pytest.approx((100.0, 125.0 + 7.92))
+    assert where["w ~ D"] == pytest.approx((100.0, 153.0 + 7.92))
+    # Outward = up: the same block above the line, the concept still first.
+    where = _text_at(annotation_svg(points, "p = 0.1", "w ~ D", outward=(0.0, -1.0))[0])
+    assert where["p = 0.1"] == pytest.approx((100.0, 47.0 + 7.92))
+    assert where["w ~ D"] == pytest.approx((100.0, 75.0 + 7.92))
+    # One annotation only: one line, next to the edge.
+    where = _text_at(annotation_svg(points, None, "w", outward=(0.0, 1.0))[0])
+    assert where["w"] == pytest.approx((100.0, 125.0 + 7.92))
+
+
+def test_annotations_of_a_reciprocal_pair_and_of_a_loop_are_outside() -> None:
+    net = Network.build(
+        [Population("top", 2), Population("bottom", 2)],
+        [
+            Projection("top", "bottom", concept="down"),
+            Projection("bottom", "top", concept="up"),
+            Projection("top", "top", concept="loop", parameterization="w"),
+        ],
+    )
+    positions = flow_layout(net, 1920, 1080)
+    root = ET.fromstring(diagram_svg(net, positions))
+    where = {t.text: (float(t.get("x")), float(t.get("y"))) for t in root.iter(f"{SVG}text")}
+    x_axis = positions["top"][0]
+    assert positions["bottom"][0] == x_axis  # the pair is vertical
+    # One annotation on each side of the pair, none between the two curves.
+    assert (where["down"][0] - x_axis) * (where["up"][0] - x_axis) < 0
+    assert min(abs(where["down"][0] - x_axis), abs(where["up"][0] - x_axis)) > 40.0
+    # The loop is above its node; both of its annotations are above the loop.
+    paths = [p.get("d") or "" for p in root.iter(f"{SVG}path")]
+    loop = next(d for d in paths if "C" in d)
+    ys = [float(v) for v in loop.replace("M", " ").replace("C", " ").split()[1::2]]
+    assert min(ys) < positions["top"][1]
+    assert where["loop"][1] < where["w"][1] < positions["top"][1]
+
+
+def _annotated() -> Network:
+    return Network.build(
+        [Population("a", 2, "excitatory"), Population("b", 2, "inhibitory"), Population("m", 2)],
+        [
+            Projection("a", "b", rule="probabilistic", concept="p = 0.1", parameterization="w ~ D"),
+            Projection("b", "a", rule="probabilistic", concept="K_in = 5"),
+            Projection("a", "a", concept="δ"),
+            Projection(
+                "m", "b", nature="modulatory", modulates=("a", "b"), parameterization="g(t)"
+            ),
+        ],
+    )
+
+
+def test_annotations_are_drawn_on_the_diagram_static_and_animated() -> None:
+    net = _annotated()
+    positions = flow_layout(net, 1920, 1080)
+    for state in (None, _state(net)):
+        root = ET.fromstring(diagram_svg(net, positions, state=state))
+        texts = [t.text for t in root.iter(f"{SVG}text")]
+        for annotation in ("p = 0.1", "w ~ D", "K_in = 5", "δ", "g(t)"):
+            assert texts.count(annotation) == 1
+    # The free note of a projection is not an annotation of the notation.
+    noted = Network.build(
+        [Population("a", 2), Population("b", 2)], [Projection("a", "b", annotation="fc1:Linear")]
+    )
+    svg = diagram_svg(noted, flow_layout(noted, 1920, 1080))
+    assert "fc1:Linear" not in svg
+
+
+def test_a_diagram_without_annotations_is_unchanged_by_them(small_network: Network) -> None:
+    # Same network with one annotation: every element that was there is still
+    # there, written the same way, unless a node label had to move.
+    positions = flow_layout(small_network, 1920, 1080)
+    plain = diagram_svg(small_network, positions)
+    assert "<text" in plain and "p = 0.4" not in plain
+    projections = [
+        Projection(**{**p.__dict__, "concept": "p = 0.4"}) if p.key == ("e", "i") else p
+        for p in small_network.projections
+    ]
+    annotated = diagram_svg(
+        Network.build(small_network.populations.values(), projections), positions
+    )
+    assert annotated.count("<path") == plain.count("<path")
+    assert annotated.count("<text") == plain.count("<text") + 1
+
+
+def test_the_legend_shows_an_annotated_edge_placed_like_on_a_diagram() -> None:
+    root = ET.fromstring(notation.legend_svg())
+    where = {t.text: (float(t.get("x")), float(t.get("y"))) for t in root.iter(f"{SVG}text")}
+    expected = _text_at(annotation_svg([(979.0, 902.0), (1125.0, 902.0)], "p", "w ~ D")[0])
+    assert where["p"] == expected["p"] and where["w ~ D"] == expected["w ~ D"]
+    assert where["p"][1] < 902.0 < where["w ~ D"][1]
+    assert "concept above, parameterization below" in where
+    assert not any("annotations yet" in (t or "") for t in where)

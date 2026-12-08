@@ -58,7 +58,21 @@ An edge can carry annotations. In the article the concept and its constraint are
 | *w* ~ *D* | parameter drawn from the distribution *D* |
 | *f*(·) | functional dependence, for instance *p*(*r*) on distance or *w*(*t*) on time |
 
-The data model has a free-text `annotation` field for them. **Neurovisnn does not draw annotations on the diagram yet**; the legend lists them.
+In the data model a projection has two free-text fields for them: `concept`, drawn above the edge, and `parameterization`, drawn below it.
+
+```python
+Projection(
+    "E", "I", sign="excitatory", rule="probabilistic", concept="p = 0.1", parameterization="w ~ D"
+)
+```
+
+How they are placed:
+
+- at the middle of the edge, the text kept horizontal;
+- "above" is the side of the edge towards the top of the picture; for a vertical edge, its left side;
+- on a loop and on the two edges of a reciprocal pair, where the inner side has no room, both are written on the outer side, the concept on the first line and the parameterization under it.
+
+Three limits. The text is written as given: the bundled font has no overline and no strike-out, so a constant parameter and a prohibited constraint cannot be typeset as in the article; write them out (`w = 0.1`, `no autapses`). A concept that starts with one of the symbols above must agree with the line: `p = 0.1` on a projection declared deterministic is refused. The `annotation` field is a note on where a projection comes from (the NIR adapter writes the names of the weight nodes there); it is not drawn, and the NIR adapter writes no concept.
 
 ## Checked against the article
 
@@ -71,7 +85,7 @@ Every element was compared with Fig 8 of the article, read in full resolution, a
 | Determinism | solid line; dashed line | the same | none |
 | Edge type | classical arrowhead, filled triangle, filled circle | the same | none |
 | Directionality | one tip, or a tip at both ends | one tip | bidirectional edges are in the legend but not in the data model |
-| Annotations | symbols above and below the edge | listed in the legend | not drawn on the diagram |
+| Annotations | symbols above and below the edge | text above and below the edge; on the outer side for a loop or a reciprocal pair | no overline and no strike-out; the outer-side rule is not in the article (added on 8 December 2026) |
 | Colour | free; red for inhibitory and blue for excitatory is one of the conventions cited | blue for excitatory, red for inhibitory | none |
 
 ## The Neurovisnn extensions
@@ -112,6 +126,7 @@ Many papers draw a balanced random network as two boxes labelled E and I, four a
 | arrow from outside | hexagon (stimulating device), solid lines |
 | arrows from E | dashed lines (random connectivity), filled triangle tips |
 | arrows from I | dashed lines, filled circle tips |
+| "connection probability 0.1" in the text | *p* = 0.1 along each random edge |
 
 ![Excitatory-inhibitory network](assets/example-ei_network.png)
 
@@ -148,4 +163,4 @@ No figure is shown here yet: with dozens of projections between eight mutually c
 
 ## When the notation is not enough
 
-If a model needs something this page does not cover, do not overload an existing sign. The article already suggests two of them: a zig-zag line for gap junctions, and the annotations *w*(*t*) for plastic weights and *p*(*r*) for spatial kernels. Neurovisnn draws none of these yet. Open an issue describing the concept; an extension is added to the legend first, then to the drawing.
+If a model needs something this page does not cover, do not overload an existing sign. The article already suggests two of them: a zig-zag line for gap junctions, and the annotations *w*(*t*) for plastic weights and *p*(*r*) for spatial kernels. The two annotations can be written as text; the zig-zag line is not drawn. Open an issue describing the concept; an extension is added to the legend first, then to the drawing.

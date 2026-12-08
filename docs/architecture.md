@@ -49,7 +49,7 @@ Modules are found through the `neurovisnn.modules` entry-point group. Installing
 
 Three objects (`neurovisnn/core/model.py`):
 
-- `Network`: populations (id, size, kind) and projections (source, target, sign, nature, rule, mean absolute weight).
+- `Network`: populations (id, size, kind) and projections (source, target, sign, nature, rule, mean absolute weight, and the two annotations drawn along the edge).
 - `Recording`: for each population, an array of 0 and 1 of shape `(trials, time steps, units)`, on one time grid.
 - `Design`: the epochs of a trial and the condition of each trial.
 
