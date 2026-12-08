@@ -25,11 +25,20 @@ projection that crosses several weighted transforms is left generic; an edge to
 or from a nested graph reaches all of its ``Input`` or ``Output`` nodes, because
 a NIR edge does not name a port.
 
+NIRData spikes are read on a time grid or as events. An event at time ``t``
+goes to the time step ``floor(t / dt)``. Nothing is dropped silently: an event
+outside the window ``[0, t_max)`` is left out and counted, several events of
+one unit in one time step give one spike and the extra ones are counted, and
+a warning gives both counts (see :func:`events_to_grid`).
+
 Requires the optional dependency: ``pip install "neurovisnn[nir]"``.
 """
 
 from __future__ import annotations
 
+import math
+import warnings
+from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
@@ -39,7 +48,19 @@ from neurovisnn.core.errors import MissingExtra
 from neurovisnn.core.model import Network, Population, Projection, Recording
 from neurovisnn.core.vocab import PopulationKind, Sign
 
-__all__ = ["from_nir", "load", "recording_from_nir_data"]
+__all__ = [
+    "EventCount",
+    "EventsNotOnGrid",
+    "events_to_grid",
+    "from_nir",
+    "load",
+    "recording_from_nir_data",
+]
+
+# An event this close (in time steps) under a step boundary belongs to the next
+# step: k * dt / dt is not always k in floating point, and NIR itself writes the
+# time of a gridded spike as k * dt.
+_STEP_TOLERANCE = 1e-9
 
 
 def _nir() -> Any:
@@ -188,29 +209,158 @@ def load(path: str | Path, *, refine_kinds: bool = True) -> Network:
     return from_nir(graph, name=Path(path).stem, refine_kinds=refine_kinds)
 
 
+class EventsNotOnGrid(UserWarning):
+    """Some events could not be kept one by one when put on the time grid."""
+
+
+@dataclass(frozen=True)
+class EventCount:
+    """What became of the events of one population on the time grid.
+
+    ``n_events`` events were stored (padding excluded). ``n_outside_window`` of
+    them fall before 0 or at or after ``t_max`` (an infinite time included) and
+    are not in the grid. ``n_merged`` are in a cell that another event of the
+    same unit already fills: the cell holds 1, not the number of events.
+    """
+
+    n_events: int
+    n_outside_window: int
+    n_merged: int
+
+    @property
+    def n_spikes(self) -> int:
+        """Cells of the grid that hold a spike."""
+        return self.n_events - self.n_outside_window - self.n_merged
+
+
+def events_to_grid(
+    events: Any, *, dt_ms: float, time_unit_ms: float
+) -> tuple[np.ndarray, EventCount]:
+    """Put the events of a ``nir.EventData`` on a time grid.
+
+    Returns an array of 0 and 1 of shape ``(n_samples, n_steps, n_neurons)`` and
+    the count of what did not fit. ``time_unit_ms`` is the length in
+    milliseconds of one unit of the event times and of ``t_max`` (1000 when
+    they are in seconds): NIR does not store the unit. The grid has
+    ``floor(t_max / dt)`` steps, as in ``EventData.to_time_gridded``; when
+    ``t_max`` is not a multiple of the step, the events of the last, incomplete
+    step are outside the window. An entry whose index is ``-1`` is padding.
+
+    Raises ``ValueError`` for what cannot be an event: an index that is not a
+    unit of the population, or a time that is not a number.
+    """
+    if not (np.isfinite(dt_ms) and dt_ms > 0 and np.isfinite(time_unit_ms) and time_unit_ms > 0):
+        raise ValueError(f"dt_ms and time_unit_ms must be > 0, got {dt_ms!r} and {time_unit_ms!r}")
+    raw_idx = np.asarray(events.idx)
+    time_ms = np.asarray(events.time, dtype=float) * time_unit_ms
+    if raw_idx.ndim != 2 or raw_idx.shape != time_ms.shape:
+        raise ValueError(
+            "idx and time must both have the shape (n_samples, n_events), got "
+            f"{raw_idx.shape} and {time_ms.shape}"
+        )
+    idx = raw_idx.astype(np.int64)
+    n_units = int(events.n_neurons)
+    n_steps = math.floor(float(events.t_max) * time_unit_ms / dt_ms + _STEP_TOLERANCE)
+    if n_steps < 1:
+        raise ValueError(
+            f"t_max = {events.t_max!r} holds no time step of {dt_ms} ms with one time unit = "
+            f"{time_unit_ms} ms; check time_unit_ms"
+        )
+    stored = idx != -1
+    wrong = stored & ((idx < 0) | (idx >= n_units) | (idx != raw_idx))
+    if wrong.any():
+        raise ValueError(
+            f"{int(wrong.sum())} event(s) name a unit outside 0..{n_units - 1} "
+            f"(first: {raw_idx[wrong][0]}); -1 is the only padding value"
+        )
+    if np.isnan(time_ms[stored]).any():
+        raise ValueError(
+            f"{int(np.isnan(time_ms[stored]).sum())} event(s) have a time that is not a number"
+        )
+    sample = np.nonzero(stored)[0]
+    step = np.floor(time_ms[stored] / dt_ms + _STEP_TOLERANCE)
+    inside = (step >= 0) & (step < n_steps)
+    grid = np.zeros((idx.shape[0], n_steps, n_units), dtype=np.uint8)
+    grid[sample[inside], step[inside].astype(np.int64), idx[stored][inside]] = 1
+    n_inside = int(inside.sum())
+    count = EventCount(
+        n_events=int(stored.sum()),
+        n_outside_window=int(stored.sum()) - n_inside,
+        n_merged=n_inside - int(grid.sum()),
+    )
+    return grid, count
+
+
+def _flatten_data(graph_data: Any, prefix: str = "") -> list[tuple[str, Any]]:
+    """Node data of a ``NIRGraphData``, nested ones named ``<graph>.<node>`` like the nodes."""
+    out: list[tuple[str, Any]] = []
+    for node_name, node_data in graph_data.nodes.items():
+        if hasattr(node_data, "nodes"):
+            out += _flatten_data(node_data, f"{prefix}{node_name}.")
+        else:
+            out.append((prefix + node_name, node_data))
+    return out
+
+
 def recording_from_nir_data(
-    graph_data: Any, network: Network, *, dt_ms: float, observable: str = "spikes"
+    graph_data: Any,
+    network: Network,
+    *,
+    dt_ms: float,
+    observable: str = "spikes",
+    time_unit_ms: float | None = None,
+    event_counts: dict[str, EventCount] | None = None,
 ) -> Recording:
     """Convert a ``nir.NIRGraphData`` into a :class:`Recording`.
 
-    Only time-gridded spikes are supported for now: arrays of shape
+    Spikes are read from time-gridded data, arrays of shape
     ``(n_samples, n_time_steps, n_neurons)``, which is also the shape of the
-    common model. The time step is given by the caller, in milliseconds: the
-    unit of ``dt`` stored in the data is not assumed.
+    common model, or from event data (see :func:`events_to_grid`). The time
+    step is given by the caller, in milliseconds: the unit of ``dt`` stored in
+    the data is not assumed. For the same reason event data need
+    ``time_unit_ms``, the length of one unit of their times in milliseconds.
+
+    When events fall outside the window or share a cell, an
+    :class:`EventsNotOnGrid` warning says how many, population by population.
+    Pass a dictionary as ``event_counts`` to get the counts of every population
+    read from events, whether or not something was lost.
+
+    The data of a nested graph are read under the names ``<graph>.<node>``, the
+    names :func:`from_nir` gives to the nodes of that graph.
     """
     nir = _nir()
     spikes: dict[str, np.ndarray] = {}
-    for node_name, node_data in graph_data.nodes.items():
-        if node_name not in network.populations or not hasattr(node_data, "observables"):
+    for node_name, node_data in _flatten_data(graph_data):
+        # Data of a node that is not a population (a weight node) are not spikes of the model.
+        if node_name not in network.populations:
             continue
         data = node_data.observables.get(observable)
         if data is None:
             continue
-        if not isinstance(data, nir.TimeGriddedData):
+        if isinstance(data, nir.TimeGriddedData):
+            spikes[node_name] = (np.asarray(data.data) != 0).astype(np.uint8)
+        elif isinstance(data, nir.EventData) and not isinstance(data, nir.ValuedEventData):
+            if time_unit_ms is None:
+                raise ValueError(
+                    f"node '{node_name}' holds events: pass time_unit_ms, the length of one "
+                    "unit of their times in milliseconds (1000 if the times are in seconds)"
+                )
+            spikes[node_name], count = events_to_grid(data, dt_ms=dt_ms, time_unit_ms=time_unit_ms)
+            if event_counts is not None:
+                event_counts[node_name] = count
+            if count.n_outside_window or count.n_merged:
+                warnings.warn(
+                    f"node '{node_name}': of {count.n_events} events, "
+                    f"{count.n_outside_window} are outside the window [0, t_max) and were "
+                    f"left out, {count.n_merged} share a time step with another event of the "
+                    f"same unit and were merged with it (dt = {dt_ms} ms)",
+                    EventsNotOnGrid,
+                    stacklevel=2,
+                )
+        else:
+            # Valued events carry a magnitude: a recording holds 0 and 1 only.
             raise NotImplementedError(
                 f"node '{node_name}': {type(data).__name__} is not supported yet; "
                 "convert it to time-gridded data first"
             )
-        array = np.asarray(data.data)
-        spikes[node_name] = (array != 0).astype(np.uint8)
     return Recording(dt_ms=dt_ms, spikes=spikes).validate(network)
