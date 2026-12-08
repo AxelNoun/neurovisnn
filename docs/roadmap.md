@@ -18,13 +18,13 @@ Exit criteria:
 
 - the three example graphs of the NIR paper (a LIF neuron, a spiking CNN, a spiking RNN) as conformance tests of the adapter: done on 4 December 2026
 - nested NIR graphs: done on 4 December 2026
-- event-based NIRData
+- event-based NIRData: done on 8 December 2026 (events outside the window or sharing a time step are counted and reported; valued events are not read)
 - every element of the notation checked against Fig 8 of Senk et al. (2022): done on 4 December 2026
-- edge annotations (*p*, *K_in*, ...) drawn on the diagram
+- edge annotations (*p*, *K_in*, ...) drawn on the diagram: done on 8 December 2026 (plain text, concept above the edge and parameterization below)
 
 ## 2. First reference network: recurrent network on Spiking Heidelberg Digits
 
-- training script kept outside the package, in `references/shd`: written and run with one seed on 5 December 2026 (test accuracy 69.0 %; the article reports 71.4 ± 1.9 % over 10 runs); nine seeds to run
+- training script kept outside the package, in `references/shd`: written and run with one seed on 5 December 2026 (test accuracy 69.0 %; the article reports 71.4 ± 1.9 % over 10 runs); on 8 December 2026 four of the ten seeds are finished and six are running; `aggregate_seeds.py` gives the verdict on the threshold fixed in advance once the ten are there
 - `train` module: the three indicators ported from neurovis3d, each with its oracle: done on 4 December 2026
 - first video from real data, with its numbers file: done on 5 December 2026 (mean firing rates on 20 test recordings)
 - narrative R5 (over the course of training): done on 8 December 2026 for the accuracies and the dead neuron ratio; layer sparsity and the temporal gradient signature are not recorded during training yet

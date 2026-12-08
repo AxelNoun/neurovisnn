@@ -14,12 +14,18 @@ All notable changes are listed here. The format follows [Keep a Changelog](https
 - `render_all` takes `extra_numbers`: values written as given under `extra` in `numbers.json`.
 - `train` module, narrative R5: `TrainingLog` holds what was measured at each epoch (`neurovisnn.modules.train.log`); `render_training` draws the run epoch by epoch, with the accuracies, the dead neuron ratio, the share of silent units and the mean rate of a population, after an independent recount (`neurovisnn.modules.train.narrative`). `series_panel` in `core/draw.py` draws curves over a shared axis; `diagram_svg` takes `extra` elements.
 - `references/shd/make_training_video.py` renders the training run of a seed; `video/seed_0_training/numbers.json` is committed.
+- `references/shd/aggregate_seeds.py` writes `results/summary.json` from the result files of the seeds: accuracy per seed, mean, sample standard deviation, Student and bootstrap 95 % intervals of the mean, difference with the article, and the verdict on the threshold fixed in advance once the ten seeds are there. It refuses result files that do not come from one complete, identical procedure. Standard library only.
+- The NIR adapter reads event-based NIRData (`nir.EventData`): `recording_from_nir_data` takes `time_unit_ms` and `event_counts`, and `events_to_grid` puts events on the time grid. Events outside the window and events that share a time step are counted (`EventCount`) and reported by an `EventsNotOnGrid` warning. The data of a nested graph are read under the names `<graph>.<node>`.
+- Edge annotations after Senk et al. (2022), Fig 8: `Projection` has `concept` (drawn above the edge) and `parameterization` (drawn below). `annotation_svg` in `core/draw.py` places them; the legend shows an annotated edge. A concept that starts with a symbol of the article must agree with the rule of the projection.
 
 ### Changed
 
 - `from_nir` no longer raises `NotImplementedError` on a nested graph. It raises `ValueError` when a nested graph has no `Input` or no `Output` node, or when two nodes get the same name once nested graphs are inlined.
 - The legend uses the terms of Senk et al. (2022), Fig 8 (node type, node class, determinism, edge type), shows directionality and lists the annotation symbols. Its raster hash printed by `neurovisnn doctor` changes accordingly.
 - `docs/notation.md` has the full table of annotations and the comparison with the article; the warning that the notation was unchecked is removed.
+- `recording_from_nir_data` no longer raises `NotImplementedError` on event data; it still does on valued events. It raises `ValueError` when event data come without `time_unit_ms`.
+- The legend has an annotated edge and one more line of text: its raster hash printed by `neurovisnn doctor` changes again. Diagrams without annotations are drawn as before (the hash of the demo frames is unchanged).
+- `examples/01_build_a_network.py` annotates its random projections with *p* = 0.1.
 
 ### Verified
 
@@ -30,7 +36,10 @@ All notable changes are listed here. The format follows [Keep a Changelog](https
 
 ### Known limits
 
-- Reference network 1 was trained with one seed; the comparison with the article is defined on the mean of 10. Identical results for one seed were checked on one machine only.
+- Reference network 1: four of the ten seeds are finished (provisional mean 69.1 %, `results/summary.json`); the comparison with the article is defined on the mean of 10 and is not made yet. Identical results for one seed were checked on one machine only.
+- Edge annotations are plain text: the bundled font has no overline and no strike-out, so a constant parameter and a prohibited constraint are not typeset as in Senk et al. (2022). The width of a text is estimated from its number of characters. The NIR adapter writes no annotation.
+- Event-based NIRData were tested on data built in the tests and written by `nir` itself, not on a file exported by another tool.
+- The new legend raster hash was read on Windows only.
 - The NIR export of reference network 1 was not checked by a third-party simulator: Norse 1.1.0 and snnTorch 1.0.0 do not import `CubaLI`.
 - The first video shows mean firing rates over 20 test recordings; the indicators of the `train` module are in its numbers file, not drawn.
 - Narrative R5 draws the dead neuron ratio only. Layer sparsity and the temporal gradient signature need the spikes of every time step and the gradient norms, which `train_srnn.py` does not record.

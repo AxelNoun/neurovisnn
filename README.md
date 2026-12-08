@@ -113,18 +113,18 @@ Two complete examples are in [`examples/`](examples): describing a network in Py
 | | State |
 |---|---|
 | Data model with full validation (networks, recordings, trial designs) | works, tested |
-| Notation and legend after Senk et al. (2022) | works; checked against Fig 8 of the article. Bidirectional edges and edge annotations are in the legend but **not drawn on diagrams** |
+| Notation and legend after Senk et al. (2022) | works; checked against Fig 8 of the article. Edge annotations are drawn as plain text, the concept above the edge and the parameterization below: no overline and no strike-out. Bidirectional edges are in the legend but **not drawn on diagrams** |
 | Diagram drawing, `flow` layout | works; crossings are not minimised, large recurrent networks are unreadable |
 | Firing rates, with an independent recount before rendering | works, tested against cases with a known answer |
 | Video (SVG, resvg, ffmpeg), stills, numbers file | works on Linux, Windows and macOS, with identical frames on the three systems (checked in continuous integration) |
-| NIR adapter: flat and nested graphs, time-gridded spikes | works on the four graphs of the NIR article (single neuron, convolutional network, two recurrent networks), tested against the sizes the article gives; event-based NIRData is **not read yet** |
+| NIR adapter: flat and nested graphs, time-gridded and event-based spikes | works on the four graphs of the NIR article (single neuron, convolutional network, two recurrent networks), tested against the sizes the article gives. Event-based NIRData are put on the time grid: events outside the window or sharing a time step are counted and reported, tested on cases built by hand, not on a file from another tool. Valued events are **not read** |
 | Reader for the Spiking Heidelberg Digits files | experimental, tested on a small file of the same structure; the real test file was read once by hand (8 recordings) |
 | Module plug-in mechanism | works, tested with a third-party module |
 | `train` module: dead neuron ratio, layer sparsity, temporal gradient signature | computed from arrays, each tested against a case with a known answer and against the outputs of neurovis3d |
 | `train` module: a training run epoch by epoch (narrative R5) | works from a log of spike fractions per epoch: accuracies, dead neuron ratio, share of silent units and mean rate, recounted before rendering. Layer sparsity and the temporal gradient signature are **not drawn**; there is no command for it yet, only `references/shd/make_training_video.py` |
 | `circuit` module: drive of a projection | proxy only, **not a synaptic current** |
 | Layouts `anatomy` and `motif`, several conditions side by side, interactive page | **not implemented** |
-| Reference network 1: recurrent network on Spiking Heidelberg Digits (`references/shd`, outside the package) | trained with **one seed**: test accuracy 69.0 %, against 71.4 ± 1.9 % over 10 runs in Cramer et al. (2022); the comparison needs the nine other seeds. Exported to NIR and rendered as a first video from real data; the video shows mean firing rates, not training |
+| Reference network 1: recurrent network on Spiking Heidelberg Digits (`references/shd`, outside the package) | **four of ten seeds** finished on 8 December 2026 (test accuracy 69.0, 71.3, 67.2 and 69.0 %; provisional mean 69.1 %), against 71.4 ± 1.9 % over 10 runs in Cramer et al. (2022); six seeds are running and `aggregate_seeds.py` gives no verdict before the ten are there. Exported to NIR and rendered as a first video from real data; the video shows mean firing rates, not training |
 | Reference network 2 (cortical microcircuit) | **not started** |
 
 ## Where it is going

@@ -29,15 +29,15 @@ Critères de sortie restants :
 
 - les trois graphes d'exemple de l'article NIR comme tests de conformité de l'adaptateur (fait le 4 décembre 2026)
 - graphes NIR imbriqués (fait le 4 décembre 2026)
-- données NIRData événementielles
+- données NIRData événementielles (fait le 8 décembre 2026 : chaque événement va à son pas de temps, les événements hors fenêtre ou confondus dans un pas sont comptés et signalés, D031 ; les événements à valeur ne sont pas lus)
 - chaque élément de la notation comparé à la figure 8 de Senk et al. (2022) ; page `docs/notation.md` corrigée (fait le 4 décembre 2026)
-- annotations d'arêtes dessinées sur le schéma
+- annotations d'arêtes dessinées sur le schéma (fait le 8 décembre 2026 : concept au-dessus, paramétrisation au-dessous, en texte simple, D032 ; images regardées)
 
 Critère de sortie : `neurovisnn inspect` donne un schéma correct pour les trois graphes, sans réglage manuel. Constaté le 4 décembre 2026 sur les quatre fichiers (le réseau récurrent existe en deux variantes) : schémas regardés, ordre des populations et boucle récurrente conformes à l'article.
 
 ## Palier 2. Réseau de référence 1 et première vidéo
 
-- script d'entraînement du réseau récurrent sur SHD, dans `references/shd` (écrit et lancé avec une graine le 5 décembre 2026 : 69,0 % en test, l'article donne 71,4 ± 1,9 % sur 10 exécutions ; neuf graines restent à lancer avant de conclure sur l'écart)
+- script d'entraînement du réseau récurrent sur SHD, dans `references/shd` (écrit et lancé avec une graine le 5 décembre 2026 : 69,0 % en test, l'article donne 71,4 ± 1,9 % sur 10 exécutions ; le 8 décembre 2026 quatre graines sont terminées, moyenne provisoire 69,1 %, et six tournent ; `aggregate_seeds.py` rend le verdict de D027 quand les dix sont là, selon l'analyse fixée en D030)
 - module `train` : les trois indicateurs portés depuis neurovis3d, chacun avec son oracle (fait le 4 décembre 2026)
 - première vidéo sur données réelles, avec son fichier de chiffres (fait le 5 décembre 2026 : taux moyens sur 20 enregistrements de test ; les indicateurs du module `train` sont dans le fichier de chiffres, pas dessinés)
 - récit R5 (au fil de l'entraînement) (fait le 8 décembre 2026 pour les exactitudes et le taux de neurones morts, sur la graine 0 ; la parcimonie par pas de temps et la signature du gradient ne sont pas enregistrées pendant l'entraînement : à ajouter à `train_srnn.py` une fois les dix graines terminées, puis réentraîner une graine)
