@@ -49,11 +49,41 @@ On the machine it was written on (laptop graphics card with 6 GB), an epoch take
 |---|---|---|
 | Test accuracy | 69.0 % (1,563 of 2,264; Wilson 95 % interval 67.1 to 70.9 %) | 71.4 ± 1.9 % (mean and standard deviation of 10 experiments) |
 
-One seed only: the result is 2.4 points below the mean of the paper, 1.26 of its standard deviations. The threshold fixed before training (D027) bears on the mean of 10 seeds and cannot be evaluated yet; the other nine seeds were not run.
+One seed only: the result is 2.4 points below the mean of the paper, 1.26 of its standard deviations. The threshold fixed before training (D027) bears on the mean of 10 seeds and cannot be evaluated yet: see the next section.
 
 The weights are those of epoch 112 of 200, the best validation accuracy (86.4 % of 816 recordings; the training accuracy at the end is 99.5 %). The validation recordings come from the same speakers as the training ones, the test file adds speakers who are in neither. With the weights of the last epoch the test accuracy is 69.3 %; it is given for information and was not used for anything. Recomputed on the processor instead of the graphics card, the kept weights give the same 1,563 correct answers.
 
 The run took 7.3 hours of computation (26,280 s), in several sittings: it was stopped several times by lack of memory on a machine in use for other things, and continued from the last finished epoch each time. Full numbers: `results/seed_0.json`.
+
+### Aggregate the seeds
+
+```bash
+python references/shd/aggregate_seeds.py
+```
+
+Reads every `results/seed_<n>.json` and writes `results/summary.json`: per seed the test accuracy, the number of correct answers and the kept epoch; then the mean, the sample standard deviation (denominator n - 1), a 95 % Student interval of the mean, the difference with the 71.4 % of the article, and the verdict on the threshold of D027 (mean within 71.4 ± 3.8 %, bounds included). Standard library only. The analysis was fixed on 8 December 2026, with four seeds finished and six running (`docs/gouvernance/DECISIONS.md`, D030).
+
+- **A verdict needs the ten seeds, 0 to 9.** With fewer, the summary is marked `provisional` and has no verdict.
+- **The runs must be one procedure.** The script refuses to compute (status `refused`, exit code 1) when the result files do not carry the same sha256 of `train_srnn.py` and of `hparams.toml`, when a run does not have its 200 epochs, or when a file does not match its name.
+- **The Student interval assumes roughly normal accuracies across seeds**, which ten values cannot confirm. A percentile bootstrap interval (100,000 resamples, fixed seed) is written next to it as a check; it assumes no distribution but is too narrow with so few values, and it decides nothing.
+- **No test against the article.** It reports a mean and a standard deviation of 10 experiments, without the individual values.
+- All seeds are tested on the same 2,264 recordings: the intervals are about the training procedure, not about another test set.
+
+Run on 8 December 2026 with the four seeds that were finished (provisional, no verdict):
+
+```
+status: provisional
+seed 0: 69.04 % (1563/2264), epoch 112
+seed 1: 71.33 % (1615/2264), epoch 153
+seed 2: 67.18 % (1521/2264), epoch 188
+seed 3: 68.95 % (1561/2264), epoch 156
+n = 4, mean 69.13 %
+sample sd 1.70 points
+95 % Student interval of the mean: 66.42 to 71.83 % (t = 3.1824, df = 3)
+95 % percentile bootstrap interval: 67.65 to 70.74 % (100000 resamples)
+mean minus the article (71.4 %): -2.27 points
+no verdict on D027: seeds missing (4, 5, 6, 7, 8, 9)
+```
 
 ## Export and render
 
