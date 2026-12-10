@@ -16,22 +16,38 @@ From the spike fractions this file derives one value per epoch:
 Layer sparsity and the temporal gradient signature need the spikes of every
 time step and the gradient norms: a log of spike fractions does not hold them,
 and nothing here estimates them.
+
+A log is exchanged as a JSON file, so that a training script can write it
+without Neurovisnn and without NumPy (see :func:`save_training_log`)::
+
+    {"format": "neurovisnn-training-log", "version": 1,
+     "dt_ms": 0.5, "evaluated_on": "816 validation recordings",
+     "epochs": [1, 2],
+     "scalars": {"validation": [0.10, 0.20]},
+     "spike_fraction": {"hidden": [[0.0, 0.01], [0.0, 0.02]]}}
 """
 
 from __future__ import annotations
 
+import json
 from dataclasses import dataclass, field
+from pathlib import Path
 
 import numpy as np
 
 from neurovisnn.modules.train.indicators import DEFAULT_TAU_DEAD
+
+LOG_FORMAT = "neurovisnn-training-log"
+LOG_VERSION = 1
 
 __all__ = [
     "TrainingLog",
     "TrainingLogError",
     "check_series_against_log",
     "dead_neuron_ratio_by_epoch",
+    "load_training_log",
     "mean_rate_hz_by_epoch",
+    "save_training_log",
     "silent_unit_ratio_by_epoch",
 ]
 
@@ -101,6 +117,79 @@ class TrainingLog:
                 "training log is not valid:\n" + "\n".join(f"  - {p}" for p in problems)
             )
         return self
+
+
+def save_training_log(log: TrainingLog, path: str | Path) -> Path:
+    """Write a valid log as a JSON file and return its path.
+
+    Numbers are written with the full precision of a Python float: a log read
+    back gives the same series.
+    """
+    log.validate()
+    content = {
+        "format": LOG_FORMAT,
+        "version": LOG_VERSION,
+        "dt_ms": float(log.dt_ms),
+        "evaluated_on": log.evaluated_on,
+        "epochs": [int(e) for e in log.epochs],
+        "scalars": {k: np.asarray(v, dtype=float).tolist() for k, v in log.scalars.items()},
+        "spike_fraction": {
+            k: np.asarray(v, dtype=float).tolist() for k, v in log.spike_fraction.items()
+        },
+    }
+    path = Path(path)
+    path.write_text(json.dumps(content) + "\n", encoding="utf-8")
+    return path
+
+
+def load_training_log(path: str | Path) -> TrainingLog:
+    """Read a log written by :func:`save_training_log`, or by hand in the same format.
+
+    Raises :class:`TrainingLogError`, with everything that is wrong, when the
+    file is not a valid log.
+    """
+    path = Path(path)
+    try:
+        content = json.loads(path.read_text(encoding="utf-8"))
+    except json.JSONDecodeError as exc:
+        raise TrainingLogError(f"{path} is not a JSON file: {exc}") from exc
+    if not isinstance(content, dict) or content.get("format") != LOG_FORMAT:
+        raise TrainingLogError(
+            f'{path} is not a training log: it must be a JSON object with "format": "{LOG_FORMAT}"'
+        )
+    if content.get("version") != LOG_VERSION:
+        raise TrainingLogError(
+            f"{path} has version {content.get('version')!r}; this Neurovisnn reads version "
+            f"{LOG_VERSION}"
+        )
+    known = {"format", "version", "dt_ms", "evaluated_on", "epochs", "scalars", "spike_fraction"}
+    problems = [f"unknown key '{key}'" for key in sorted(set(content) - known)]
+    problems += [f"missing key '{key}'" for key in ("dt_ms", "epochs") if key not in content]
+    for key in ("scalars", "spike_fraction"):
+        if not isinstance(content.get(key, {}), dict):
+            problems.append(f"'{key}' must be an object that maps a name to a list")
+    if not isinstance(content.get("dt_ms", 1.0), (int, float)) or isinstance(
+        content.get("dt_ms"), bool
+    ):
+        problems.append(f"'dt_ms' must be a number, got {content.get('dt_ms')!r}")
+    if problems:
+        raise TrainingLogError(
+            f"{path} is not a valid training log:\n" + "\n".join(f"  - {p}" for p in problems)
+        )
+    try:
+        log = TrainingLog(
+            epochs=np.asarray(content["epochs"]),
+            dt_ms=float(content["dt_ms"]),
+            spike_fraction={
+                k: np.asarray(v, dtype=float) for k, v in content.get("spike_fraction", {}).items()
+            },
+            scalars={k: np.asarray(v, dtype=float) for k, v in content.get("scalars", {}).items()},
+            evaluated_on=str(content.get("evaluated_on", "")),
+        )
+    except (TypeError, ValueError) as exc:
+        # A ragged list or a text where a number is expected.
+        raise TrainingLogError(f"{path}: a list of numbers could not be read: {exc}") from exc
+    return log.validate()
 
 
 def _fractions(spike_fraction: np.ndarray) -> np.ndarray:

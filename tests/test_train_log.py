@@ -21,7 +21,9 @@ from neurovisnn.modules.train.log import (
     TrainingLogError,
     check_series_against_log,
     dead_neuron_ratio_by_epoch,
+    load_training_log,
     mean_rate_hz_by_epoch,
+    save_training_log,
     silent_unit_ratio_by_epoch,
 )
 from neurovisnn.modules.train.narrative import render_training
@@ -240,3 +242,67 @@ def test_a_panel_puts_its_ticks_on_the_first_position_and_on_round_values():
     svg = "".join(series_panel((0, 0, 398, 100), list(range(1, 201)), [Series("a", [0.5] * 200)]))
     ticks = re.findall(r'text-anchor="middle"[^>]*>([^<]+)</text>', svg)
     assert ticks == ["1", "50", "100", "150", "200"]
+
+
+def test_a_log_written_to_a_file_is_read_back_identical(tmp_path):
+    # 0.1 + 0.2 is not 0.3 in floating point: the file must keep every digit.
+    log = _log(scalars={"validation": np.array([0.1 + 0.2, 1 / 3, 0.8])})
+    back = load_training_log(save_training_log(log, tmp_path / "log.json"))
+    assert np.array_equal(back.epochs, log.epochs) and back.dt_ms == log.dt_ms
+    assert back.evaluated_on == log.evaluated_on
+    assert np.array_equal(back.scalars["validation"], log.scalars["validation"])
+    assert np.array_equal(back.spike_fraction["hidden"], log.spike_fraction["hidden"])
+
+
+def test_a_log_file_can_be_written_without_neurovisnn(tmp_path):
+    path = tmp_path / "by_hand.json"
+    path.write_text(
+        '{"format": "neurovisnn-training-log", "version": 1, "dt_ms": 0.5, "epochs": [1, 2], '
+        '"spike_fraction": {"hidden": [[0.0, 0.01], [0.0, 0.02]]}}',
+        encoding="utf-8",
+    )
+    log = load_training_log(path)
+    assert log.n_epochs == 2 and log.scalars == {} and log.evaluated_on == ""
+    assert dead_neuron_ratio_by_epoch(log.spike_fraction["hidden"]).tolist() == [0.5, 0.5]
+
+
+@pytest.mark.parametrize(
+    ("content", "message"),
+    [
+        ("not json", "is not a JSON file"),
+        ("[1, 2]", "is not a training log"),
+        ('{"format": "something else"}', "is not a training log"),
+        ('{"format": "neurovisnn-training-log", "version": 2}', "reads version 1"),
+        (
+            '{"format": "neurovisnn-training-log", "version": 1, "epoch": [1], "dt_ms": "x"}',
+            "unknown key 'epoch'",
+        ),
+        (
+            '{"format": "neurovisnn-training-log", "version": 1, "dt_ms": 1, "epochs": [1, 2], '
+            '"spike_fraction": {"hidden": [[0.1, 0.2], [0.1]]}}',
+            "could not be read|expected",
+        ),
+        (
+            '{"format": "neurovisnn-training-log", "version": 1, "dt_ms": 1, "epochs": [1], '
+            '"spike_fraction": {"hidden": [[1.5]]}}',
+            r"must be in \[0, 1\]",
+        ),
+    ],
+)
+def test_a_bad_log_file_is_refused_with_the_reason(tmp_path, content, message):
+    path = tmp_path / "bad.json"
+    path.write_text(content, encoding="utf-8")
+    with pytest.raises(TrainingLogError, match=message):
+        load_training_log(path)
+
+
+def test_a_bad_log_file_lists_all_its_structural_problems(tmp_path):
+    path = tmp_path / "bad.json"
+    path.write_text(
+        '{"format": "neurovisnn-training-log", "version": 1, "epoch": [1], "dt_ms": "x"}',
+        encoding="utf-8",
+    )
+    with pytest.raises(TrainingLogError) as caught:
+        load_training_log(path)
+    text = str(caught.value)
+    assert all(part in text for part in ("unknown key 'epoch'", "missing key 'epochs'", "'dt_ms'"))

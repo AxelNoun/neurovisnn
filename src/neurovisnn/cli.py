@@ -136,6 +136,65 @@ def _cmd_demo(args: argparse.Namespace) -> int:
     return 0
 
 
+def _cmd_render_training(args: argparse.Namespace) -> int:
+    from neurovisnn.core.scene import Scene
+    from neurovisnn.io import nir_adapter
+    from neurovisnn.modules.train.log import load_training_log
+    from neurovisnn.modules.train.narrative import render_training
+
+    try:
+        log = load_training_log(args.log)
+        marks: dict[str, int] = {}
+        for item in args.mark:
+            label, sep, epoch = item.partition("=")
+            if not (sep and label and epoch.lstrip("-").isdigit()):
+                raise ValueError(f"--mark expects LABEL=EPOCH, for instance kept=112; got '{item}'")
+            marks[label] = int(epoch)
+        population = args.population
+        if population is None:
+            if len(log.spike_fraction) != 1:
+                raise ValueError(
+                    f"the log holds spike fractions for {sorted(log.spike_fraction)}: "
+                    "choose one with --population"
+                )
+            population = next(iter(log.spike_fraction))
+        scene = load_scene(args.scene) if args.scene else Scene(title=args.title, narrative="R5")
+        network = nir_adapter.load(args.network, refine_kinds=not args.raw_kinds)
+        result = render_training(
+            network,
+            log,
+            scene,
+            args.output,
+            population=population,
+            accuracies=tuple(args.accuracy),
+            marks=marks,
+            frames_per_epoch=args.frames_per_epoch,
+            footer=args.footer,
+            video=not args.no_video,
+            still_at_epoch=args.still_at_epoch,
+            extra_numbers={
+                "log_file": Path(args.log).name,
+                "network_file": Path(args.network).name,
+            },
+        )
+    except (MissingExtra, ModelError, SceneError, NotImplementedError, FileNotFoundError):
+        raise
+    except ValueError as exc:
+        print(f"error: {exc}", file=sys.stderr)
+        return 2
+    if result.audit_problems:
+        print("AUDIT FAILED, nothing was rendered:")
+        for problem in result.audit_problems:
+            print(f"  - {problem}")
+        return 1
+    print("audit: series recounted from the spike fractions, pass")
+    for name in result.files.values():
+        print(f"wrote {Path(args.output) / name}")
+    if result.frames_sha256:
+        print(f"{result.n_frames} frames, sha256 of frames: {result.frames_sha256}")
+    return 0
+
+
 def _cmd_doctor(_: argparse.Namespace) -> int:
     """Check the installation. Exit code 1 only when the core is broken."""
     ok = True
@@ -225,6 +284,37 @@ def _parser() -> argparse.ArgumentParser:
     demo.add_argument("--scene", help="scene file to use instead of the default")
     demo.add_argument("--no-video", action="store_true", help="write the SVG and JSON only")
     demo.set_defaults(run=_cmd_demo)
+
+    training = sub.add_parser(
+        "render-training",
+        help="render a training run epoch by epoch from a log file and a .nir file",
+    )
+    training.add_argument("log", help="training log (JSON, see neurovisnn.modules.train.log)")
+    training.add_argument("network", help=".nir file of the network, for the diagram")
+    training.add_argument("-o", "--output", default="out/training")
+    training.add_argument("--population", help="population of the log to show (if it has several)")
+    training.add_argument(
+        "--accuracy",
+        action="append",
+        default=[],
+        metavar="NAME",
+        help="scalar of the log drawn as a share in [0, 1]; repeat it, the first is emphasised",
+    )
+    training.add_argument(
+        "--mark",
+        action="append",
+        default=[],
+        metavar="LABEL=EPOCH",
+        help="vertical line at an epoch, for instance kept=112; can be repeated",
+    )
+    training.add_argument("--still-at-epoch", type=int, help="default: the last epoch")
+    training.add_argument("--frames-per-epoch", type=int, default=3)
+    training.add_argument("--title", default="")
+    training.add_argument("--footer", default="")
+    training.add_argument("--scene", help="scene file (narrative R5) instead of --title")
+    training.add_argument("--raw-kinds", action="store_true", help="do not infer E/I from weights")
+    training.add_argument("--no-video", action="store_true", help="write the SVG and JSON only")
+    training.set_defaults(run=_cmd_render_training)
 
     sub.add_parser("doctor", help="check the installation").set_defaults(run=_cmd_doctor)
     return parser
