@@ -17,17 +17,29 @@ from collections.abc import Iterator
 from dataclasses import asdict, dataclass, field
 from pathlib import Path
 
-from neurovisnn.core import audit, render
-from neurovisnn.core.draw import diagram_svg
-from neurovisnn.core.layout import LAYOUTS
+from neurovisnn.core import audit, conditions, render
+from neurovisnn.core.draw import conditions_svg, diagram_svg
+from neurovisnn.core.layout import LAYOUTS, Positions
 from neurovisnn.core.model import Design, Network, Recording
-from neurovisnn.core.scene import Scene
+from neurovisnn.core.scene import CONDITIONS_SHOWN, Scene
 from neurovisnn.core.timeline import Timeline, frame_count, frame_states
 from neurovisnn.modules.circuit.derive import drive_proxy, population_rate
 
-__all__ = ["Outputs", "build_timeline", "frames_svg", "render_all", "subtitle_for"]
+__all__ = [
+    "Outputs",
+    "build_timeline",
+    "frames_svg",
+    "render_all",
+    "render_conditions",
+    "subtitle_for",
+]
 
 SIZE = (1920, 1080)
+
+# Panels of R2 and R3: room kept above the nodes for the heading of each panel,
+# and the share of the width of a panel left empty on each side.
+_PANEL_TOP = 270.0
+_PANEL_MARGIN = 0.21
 
 
 def build_timeline(
@@ -119,6 +131,28 @@ def render_all(
     them. It must hold JSON types only.
     """
     scene.validate()
+    if scene.narrative in CONDITIONS_SHOWN:
+        return render_conditions(
+            network,
+            recording,
+            design,
+            scene,
+            out_dir,
+            footer=footer,
+            video=video,
+            still_at_ms=still_at_ms,
+            extra_numbers=extra_numbers,
+        )
+    if scene.narrative != "R1":
+        # Rendering R1 under another name would show something the scene did not ask for.
+        hint = (
+            "use neurovisnn.modules.train.narrative.render_training"
+            if scene.narrative == "R5"
+            else "it is not implemented yet"
+        )
+        raise NotImplementedError(
+            f"render_all draws the narratives R1, R2 and R3; for '{scene.narrative}', {hint}"
+        )
     network.validate()
     recording.validate(network)
     design.validate(recording)
@@ -204,6 +238,188 @@ def render_all(
         "drive_proxy": {
             "->".join(key): [round(float(v), 6) for v in d] for key, d in timeline.drives.items()
         },
+        "normalisation_divisors": {k: round(v, 6) for k, v in norms.items()},
+    }
+    if extra_numbers is not None:
+        numbers["extra"] = extra_numbers
+    (out / "numbers.json").write_text(json.dumps(numbers, indent=2) + "\n", encoding="utf-8")
+    result.files["numbers"] = "numbers.json"
+    return result
+
+
+def _panel_positions(network: Network, scene: Scene, n_panels: int) -> list[Positions]:
+    """The layout of the network, once per panel, the panels side by side."""
+    panel_w = SIZE[0] / n_panels
+    base = LAYOUTS[scene.layout](
+        network, panel_w, SIZE[1], margin=_PANEL_MARGIN * panel_w, top=_PANEL_TOP
+    )
+    return [{pid: (x + k * panel_w, y) for pid, (x, y) in base.items()} for k in range(n_panels)]
+
+
+def render_conditions(
+    network: Network,
+    recording: Recording,
+    design: Design,
+    scene: Scene,
+    out_dir: str | Path,
+    *,
+    footer: str = "",
+    video: bool = True,
+    still_at_ms: float | None = None,
+    extra_numbers: dict[str, object] | None = None,
+) -> Outputs:
+    """Narratives R2 and R3: the conditions of the design side by side, on one clock.
+
+    Each panel shows the mean over the trials of one condition. All panels are
+    divided by the same numbers (:func:`neurovisnn.core.conditions.shared_scale`).
+    The audit runs first, condition by condition; if it fails, nothing is
+    rendered. Trials of a condition that the scene does not show are left out,
+    and ``numbers.json`` says how many.
+    """
+    scene.validate()
+    network.validate()
+    recording.validate(network)
+    design.validate(recording)
+    if scene.layout not in LAYOUTS:
+        raise NotImplementedError(
+            f"layout '{scene.layout}' is not implemented yet; available: {sorted(LAYOUTS)}"
+        )
+    names = conditions.condition_order(scene, design)
+    roles = conditions.roles(scene, design, names)
+    if video:
+        render.require_video()
+    out = Path(out_dir)
+    result = Outputs()
+
+    parts = conditions.split_recording(recording, design, names)
+    timelines = {
+        name: build_timeline(network, part, design, scene.bin_ms) for name, part in parts.items()
+    }
+    result.audit_problems = audit.check_conditions_against_design(recording, design, parts)
+    for name in names:
+        found = timelines[name].problems() + audit.check_rates_against_counts(
+            parts[name], timelines[name]
+        )
+        result.audit_problems += [f"condition '{name}': {problem}" for problem in found]
+    if result.audit_problems:
+        return result
+    out.mkdir(parents=True, exist_ok=True)
+
+    status = "ILLUSTRATION" if scene.status == "illustration" else "EVIDENCE"
+    footer = f"{status} - {footer}" if footer else status
+    scale = (
+        "one scale for all populations and all conditions"
+        if scene.normalisation == "global"
+        else "each population on its own scale, the same in every condition"
+    )
+    subtitle = (
+        f"Mean of the trials of each condition - {scene.bin_ms:g} ms bins - "
+        f"slowed {scene.slowdown:g}x - {scale}"
+    )
+    positions = _panel_positions(network, scene, len(names))
+    headings = [
+        (
+            name,
+            f"{role} - {parts[name].n_trials} trials" if role else f"{parts[name].n_trials} trials",
+        )
+        for name, role in zip(names, roles, strict=True)
+    ]
+    first = timelines[names[0]]
+
+    def picture(states: tuple | None) -> str:
+        panels = [
+            (heading, subheading, positions[k], states[k] if states else None)
+            for k, (heading, subheading) in enumerate(headings)
+        ]
+        return conditions_svg(
+            network,
+            panels,
+            epochs=first.epochs,
+            duration_ms=first.duration_ms,
+            title=scene.title,
+            subtitle=subtitle if states else "",
+            footer=footer,
+            size=SIZE,
+        )
+
+    (out / "network.svg").write_text(picture(None), encoding="utf-8")
+    result.files["network"] = "network.svg"
+
+    scaled, norms = conditions.shared_scale(timelines, scene.normalisation)
+
+    def all_states() -> Iterator[tuple]:
+        return zip(
+            *(
+                frame_states(
+                    timelines[name], fps=scene.fps, slowdown=scene.slowdown, scaled=scaled[name]
+                )
+                for name in names
+            ),
+            strict=True,
+        )
+
+    states = list(all_states())
+    result.n_frames = len(states)
+    assert result.n_frames == frame_count(first.duration_ms, scene.fps, scene.slowdown)
+    target = first.duration_ms / 2 if still_at_ms is None else still_at_ms
+    still = picture(min(states, key=lambda s: abs(s[0].t_ms - target)))
+    (out / "still.svg").write_text(still, encoding="utf-8")
+    result.files["still_svg"] = "still.svg"
+
+    if video:
+        (out / "still.png").write_bytes(render.rasterize(still))
+        result.files["still_png"] = "still.png"
+        hashes: list[bytes] = []
+
+        def png_frames() -> Iterator[bytes]:
+            for frame in states:
+                png = render.rasterize(picture(frame))
+                hashes.append(render.sha256_of([png]).encode())
+                yield png
+
+        render.encode_mp4(png_frames(), out / "video.mp4", fps=scene.fps)
+        result.files["video"] = "video.mp4"
+        result.frames_sha256 = render.sha256_of(hashes)
+
+    shown = sum(part.n_trials for part in parts.values())
+    numbers = {
+        "provenance": audit.provenance(
+            scene=asdict(scene),
+            network=network.name,
+            n_trials=recording.n_trials,
+            dt_ms=recording.dt_ms,
+            n_frames=result.n_frames,
+            frames_sha256=result.frames_sha256,
+            video_sha256=audit.sha256_file(out / "video.mp4") if video else None,
+        ),
+        "audit": {
+            "rates_recounted_from_spikes": "pass",
+            "trials_of_each_condition_recounted": "pass",
+        },
+        "what_this_is": (
+            "mean over the trials of each condition, side by side on one scale; "
+            "a description, no statistical test"
+        ),
+        "step_ms": first.step_ms,
+        "epochs": [asdict(e) for e in first.epochs],
+        "trials_not_shown": recording.n_trials - shown,
+        "conditions": [
+            {
+                "name": name,
+                "role": role,
+                "n_trials": parts[name].n_trials,
+                "trials": conditions.trials_of(design, name),
+                "rates_hz": {
+                    pid: [round(float(v), 6) for v in r]
+                    for pid, r in timelines[name].rates_hz.items()
+                },
+                "drive_proxy": {
+                    "->".join(key): [round(float(v), 6) for v in d]
+                    for key, d in timelines[name].drives.items()
+                },
+            }
+            for name, role in zip(names, roles, strict=True)
+        ],
         "normalisation_divisors": {k: round(v, 6) for k, v in norms.items()},
     }
     if extra_numbers is not None:

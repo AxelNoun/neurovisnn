@@ -113,10 +113,18 @@ def _cmd_demo(args: argparse.Namespace) -> int:
     from neurovisnn.core.pipeline import render_all
 
     scene = load_scene(args.scene) if args.scene else demo.demo_scene()
+    if args.narrative:
+        scene.narrative = args.narrative
+    if scene.narrative in ("R2", "R3"):
+        recording, design = demo.demo_conditions(scene.narrative)
+        if not scene.conditions:
+            scene.conditions = list(dict.fromkeys(design.conditions))
+    else:
+        recording, design = demo.demo_recording(), demo.demo_design()
     result = render_all(
         demo.demo_network(),
-        demo.demo_recording(),
-        demo.demo_design(),
+        recording,
+        design,
         scene,
         args.output,
         footer=demo.FOOTER,
@@ -282,6 +290,11 @@ def _parser() -> argparse.ArgumentParser:
     demo = sub.add_parser("demo", help="render the synthetic demo")
     demo.add_argument("-o", "--output", default="out/demo")
     demo.add_argument("--scene", help="scene file to use instead of the default")
+    demo.add_argument(
+        "--narrative",
+        choices=("R1", "R2", "R3"),
+        help="R2: two made-up conditions side by side; R3: three (default: that of the scene)",
+    )
     demo.add_argument("--no-video", action="store_true", help="write the SVG and JSON only")
     demo.set_defaults(run=_cmd_demo)
 

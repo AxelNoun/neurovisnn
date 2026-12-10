@@ -17,10 +17,15 @@ from pathlib import Path
 import numpy as np
 
 from neurovisnn import __version__
-from neurovisnn.core.model import Recording
+from neurovisnn.core.model import Design, Recording
 from neurovisnn.core.timeline import Timeline
 
-__all__ = ["check_rates_against_counts", "provenance", "sha256_file"]
+__all__ = [
+    "check_conditions_against_design",
+    "check_rates_against_counts",
+    "provenance",
+    "sha256_file",
+]
 
 
 def sha256_file(path: str | Path) -> str:
@@ -75,4 +80,37 @@ def check_rates_against_counts(
                     f"counted {expected:.6f} Hz"
                 )
                 break
+    return problems
+
+
+def check_conditions_against_design(
+    recording: Recording, design: Design, parts: dict[str, Recording]
+) -> list[str]:
+    """Check that each condition holds exactly its own trials.
+
+    Walks the trials one by one, without the function that made ``parts``: the
+    k-th trial labelled with a condition must be the k-th trial of the
+    recording of that condition, spike for spike. Returns the disagreements.
+    """
+    problems: list[str] = []
+    seen = dict.fromkeys(parts, 0)
+    for trial, label in enumerate(design.conditions):
+        if label not in parts:
+            continue
+        k = seen[label]
+        seen[label] = k + 1
+        for pid, spikes in recording.spikes.items():
+            part = parts[label].spikes.get(pid)
+            if part is None or k >= part.shape[0] or not np.array_equal(part[k], spikes[trial]):
+                problems.append(
+                    f"condition '{label}': trial {trial} of the recording is not trial {k} of "
+                    f"the condition for population '{pid}'"
+                )
+                return problems
+    for label, part in parts.items():
+        if part.n_trials != seen[label]:
+            problems.append(
+                f"condition '{label}': {part.n_trials} trials shown, {seen[label]} trials "
+                "carry this label"
+            )
     return problems

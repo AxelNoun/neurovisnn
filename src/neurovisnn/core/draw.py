@@ -9,6 +9,7 @@ reproducible byte for byte.
 
 from __future__ import annotations
 
+import itertools
 import math
 from collections.abc import Sequence
 from dataclasses import dataclass
@@ -20,7 +21,7 @@ from neurovisnn.core.model import Epoch, Network, Projection
 from neurovisnn.core.notation import NodeShape
 from neurovisnn.core.timeline import FrameState
 
-__all__ = ["Series", "annotation_svg", "diagram_svg", "series_panel"]
+__all__ = ["Series", "annotation_svg", "conditions_svg", "diagram_svg", "series_panel"]
 
 Point = tuple[float, float]
 
@@ -453,27 +454,52 @@ def diagram_svg(
     theme = notation.THEME
     if radius is None:
         radius = _auto_radius(positions)
-    shapes = {
-        pid: notation.node_shape(pop.kind, *positions[pid], radius)
-        for pid, pop in network.populations.items()
-    }
-
+    defs, body = _network_elements(network, positions, state, radius, size, "nv-clip")
     out: list[str] = [
         f'<svg xmlns="http://www.w3.org/2000/svg" width="{width}" height="{height}" '
         f'viewBox="0 0 {width} {height}">',
         "<defs>",
         notation.marker_defs(),
+        *defs,
+        "</defs>",
+        f'<rect width="{width}" height="{height}" fill="{theme["background"]}"/>',
     ]
-    out += [
-        f'<clipPath id="nv-clip-{i}"><path d="{shapes[pid].d}"/></clipPath>'
-        for i, pid in enumerate(network.populations)
-    ]
-    out.append("</defs>")
-    out.append(f'<rect width="{width}" height="{height}" fill="{theme["background"]}"/>')
     if title:
         out.append(notation.text(80, 86, title, 40, weight="bold"))
     if subtitle:
         out.append(notation.text(80, 130, subtitle, 26, fill=theme["muted"]))
+    out += body
+    if epochs and duration_ms:
+        out += _epoch_bar(epochs, duration_ms, state.t_ms if state else None, width, height)
+    out += extra
+    if footer:
+        out.append(notation.text(80, height - 40, footer, 20, fill=theme["muted"]))
+    out.append("</svg>")
+    return "".join(out)
+
+
+def _network_elements(
+    network: Network,
+    positions: Positions,
+    state: FrameState | None,
+    radius: float,
+    size: tuple[int, int],
+    clip_prefix: str,
+) -> tuple[list[str], list[str]]:
+    """Edges, annotations, nodes and labels of one network, and the clip paths they need.
+
+    ``clip_prefix`` keeps the clip paths of two networks drawn in one picture apart.
+    """
+    theme = notation.THEME
+    shapes = {
+        pid: notation.node_shape(pop.kind, *positions[pid], radius)
+        for pid, pop in network.populations.items()
+    }
+    defs = [
+        f'<clipPath id="{clip_prefix}-{i}"><path d="{shapes[pid].d}"/></clipPath>'
+        for i, pid in enumerate(network.populations)
+    ]
+    out: list[str] = []
 
     # Geometry of every edge, computed before anything is drawn.
     curves: dict[tuple[str, str], list[Point]] = {}
@@ -559,7 +585,7 @@ def diagram_svg(
                 f'<rect x="{shape.x_min - 4:.2f}" y="{top:.2f}" '
                 f'width="{shape.x_max - shape.x_min + 8:.2f}" '
                 f'height="{shape.y_max - top:.2f}" fill="{notation.fill_colour(pop.kind)}" '
-                f'fill-opacity="0.38" clip-path="url(#nv-clip-{i})"/>'
+                f'fill-opacity="0.38" clip-path="url(#{clip_prefix}-{i})"/>'
             )
         out.append(
             f'<path d="{shape.d}" fill="none" stroke="{theme["stroke"]}" '
@@ -587,9 +613,88 @@ def diagram_svg(
                 )
             )
 
+    return defs, out
+
+
+def conditions_svg(
+    network: Network,
+    panels: Sequence[tuple[str, str, Positions, FrameState | None]],
+    *,
+    epochs: Sequence[Epoch] = (),
+    duration_ms: float | None = None,
+    title: str = "",
+    subtitle: str = "",
+    footer: str = "",
+    size: tuple[int, int] = (1920, 1080),
+    radius: float | None = None,
+) -> str:
+    """The same network once per condition, side by side, at the same instant.
+
+    Each panel is ``(heading, subheading, positions, state)``; the positions
+    are already those of the panel on the whole canvas. All panels use one node
+    size, and the caller scales their states on one scale: a fuller node or a
+    thicker edge in one panel then means a higher value than in the other.
+    The epoch bar is drawn once: the panels share their clock.
+    """
+    width, height = size
+    theme = notation.THEME
+    if not panels:
+        raise ValueError("conditions_svg needs at least one panel")
+    if radius is None:
+        radius = min(_auto_radius(positions) for _, _, positions, _ in panels)
+    defs: list[str] = []
+    body: list[str] = []
+    edges: list[float] = []
+    for k, (heading, subheading, positions, state) in enumerate(panels):
+        panel_defs, panel_body = _network_elements(
+            network, positions, state, radius, size, f"nv-clip-{k}"
+        )
+        defs += panel_defs
+        xs = [x for x, _ in positions.values()]
+        centre = (min(xs) + max(xs)) / 2
+        edges.append(centre)
+        body.append(
+            notation.text(centre, _HEADER_HEIGHT + 44, heading, 30, weight="bold", anchor="middle")
+        )
+        if subheading:
+            body.append(
+                notation.text(
+                    centre,
+                    _HEADER_HEIGHT + 78,
+                    subheading,
+                    22,
+                    fill=theme["muted"],
+                    anchor="middle",
+                )
+            )
+        body += panel_body
+    # A thin line half-way between two neighbouring panels.
+    for left, right in itertools.pairwise(edges):
+        x = (left + right) / 2
+        y0, y1 = _HEADER_HEIGHT + 10.0, height - _FOOTER_HEIGHT - 10.0
+        body.append(
+            f'<path d="M{x:.2f} {y0:.2f}L{x:.2f} {y1:.2f}" '
+            f'stroke="{theme["panel_alt"]}" stroke-width="2"/>'
+        )
+    out: list[str] = [
+        f'<svg xmlns="http://www.w3.org/2000/svg" width="{width}" height="{height}" '
+        f'viewBox="0 0 {width} {height}">',
+        "<defs>",
+        notation.marker_defs(),
+        *defs,
+        "</defs>",
+        f'<rect width="{width}" height="{height}" fill="{theme["background"]}"/>',
+    ]
+    if title:
+        out.append(notation.text(80, 86, title, 40, weight="bold"))
+    if subtitle:
+        out.append(notation.text(80, 130, subtitle, 26, fill=theme["muted"]))
+    out += body
+    first_state = panels[0][3]
     if epochs and duration_ms:
-        out += _epoch_bar(epochs, duration_ms, state.t_ms if state else None, width, height)
-    out += extra
+        out += _epoch_bar(
+            epochs, duration_ms, first_state.t_ms if first_state else None, width, height
+        )
     if footer:
         out.append(notation.text(80, height - 40, footer, 20, fill=theme["muted"]))
     out.append("</svg>")

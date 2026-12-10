@@ -17,13 +17,21 @@ Two regimes exist:
 from __future__ import annotations
 
 import tomllib
-from dataclasses import dataclass, fields
+from dataclasses import dataclass, field, fields
 from pathlib import Path
 from typing import get_args
 
 from neurovisnn.core.vocab import Normalisation, Status
 
-__all__ = ["GROUPINGS", "NARRATIVES", "Scene", "SceneError", "load_scene"]
+__all__ = [
+    "CONDITIONS_SHOWN",
+    "GROUPINGS",
+    "NARRATIVES",
+    "R3_ROLES",
+    "Scene",
+    "SceneError",
+    "load_scene",
+]
 
 #: Standard narratives. A module may add its own.
 NARRATIVES = {
@@ -33,6 +41,12 @@ NARRATIVES = {
     "R4": "One route of the circuit at a time",
     "R5": "Over the course of training",
 }
+
+#: Narratives that show conditions side by side, and how many.
+CONDITIONS_SHOWN = {"R2": 2, "R3": 3}
+
+#: What each panel of R3 is, in the order of ``Scene.conditions``.
+R3_ROLES = ("reference", "perturbation", "rescue")
 
 #: Standard grouping rules, and whether each may support a claim of evidence.
 GROUPINGS = {
@@ -62,6 +76,9 @@ class Scene:
     grouping: str = "label"
     grouping_fixed_before_results: bool = False
     reference_condition: str | None = None
+    #: Conditions shown by the narratives R2 and R3, in the order of the panels.
+    #: R3 reads them as reference, perturbation, rescue.
+    conditions: list[str] = field(default_factory=list)
 
     def problems(self) -> list[str]:
         out: list[str] = []
@@ -79,6 +96,28 @@ class Scene:
             out.append("slowdown must be > 0")
         if not self.bin_ms > 0:
             out.append("bin_ms must be > 0")
+        names = self.conditions
+        if not (isinstance(names, list) and all(isinstance(n, str) and n for n in names)):
+            out.append("conditions must be a list of non-empty texts")
+        else:
+            if len(set(names)) != len(names):
+                out.append(f"conditions holds a name twice: {names}")
+            wanted = CONDITIONS_SHOWN.get(self.narrative)
+            if names and wanted is None:
+                out.append(
+                    f"conditions is set, but narrative '{self.narrative}' shows no conditions "
+                    f"side by side; use one of {sorted(CONDITIONS_SHOWN)}"
+                )
+            elif names and len(names) != wanted:
+                out.append(
+                    f"narrative '{self.narrative}' shows {wanted} conditions, "
+                    f"conditions names {len(names)}"
+                )
+            if names and self.reference_condition not in (None, names[0]):
+                out.append(
+                    f"reference_condition is '{self.reference_condition}', but the first of "
+                    f"conditions is '{names[0]}': the reference comes first"
+                )
         if self.status == "evidence":
             if self.grouping == "clustering":
                 out.append("clusters found in activity are exploratory: they cannot be evidence")

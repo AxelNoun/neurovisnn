@@ -1,0 +1,154 @@
+"""Several conditions of one experiment, shown side by side (narratives R2 and R3).
+
+A :class:`~neurovisnn.core.model.Design` labels every trial with a condition.
+The functions here say which conditions a scene shows and in which order,
+split a recording into one recording per condition, and put the timelines of
+the conditions on one scale.
+
+One scale is the point of the picture: each panel is divided by the same
+numbers, so that a fuller node in one panel means a higher rate than in the
+other. Scaling each condition on its own maximum would make two different
+rates look the same.
+
+What the picture is: the mean over the trials of each condition, drawn next
+to each other. It is a description. It holds no test, and a visible difference
+between two panels says nothing about what a new set of trials would give.
+"""
+
+from __future__ import annotations
+
+import numpy as np
+
+from neurovisnn.core.model import Design, Recording
+from neurovisnn.core.scene import CONDITIONS_SHOWN, R3_ROLES, Scene
+from neurovisnn.core.timeline import ProjectionKey, Timeline
+from neurovisnn.core.vocab import Normalisation
+
+__all__ = ["condition_order", "roles", "shared_scale", "split_recording", "trials_of"]
+
+Scaled = tuple[dict[str, np.ndarray], dict[ProjectionKey, np.ndarray]]
+
+
+def trials_of(design: Design, condition: str) -> list[int]:
+    """Indices of the trials that carry this condition, in order."""
+    return [i for i, label in enumerate(design.conditions) if label == condition]
+
+
+def condition_order(scene: Scene, design: Design) -> list[str]:
+    """The conditions a scene shows, in the order of the panels.
+
+    ``Scene.conditions`` decides when it is set. Without it, R2 takes the two
+    conditions of the design, the reference first if the design names one,
+    else in the order in which they first label a trial. R3 always needs
+    ``Scene.conditions``: which condition is the perturbation and which is the
+    rescue cannot be guessed.
+
+    Raises ``ValueError`` with everything that is wrong.
+    """
+    wanted = CONDITIONS_SHOWN.get(scene.narrative)
+    if wanted is None:
+        raise ValueError(
+            f"narrative '{scene.narrative}' shows no conditions side by side; "
+            f"use one of {sorted(CONDITIONS_SHOWN)}"
+        )
+    present = list(dict.fromkeys(design.conditions))
+    if not present:
+        raise ValueError(
+            f"narrative '{scene.narrative}' needs the condition of each trial: "
+            "set Design.conditions, one label per trial"
+        )
+    problems: list[str] = []
+    names = list(scene.conditions)
+    if not names:
+        if scene.narrative == "R3":
+            problems.append(
+                "R3 needs conditions = [reference, perturbation, rescue] in the scene; "
+                f"the design has {present}"
+            )
+        elif len(present) != wanted:
+            problems.append(
+                f"the design has {len(present)} conditions ({present}) and R2 shows two: "
+                "name them in the scene, conditions = [first, second]"
+            )
+        else:
+            first = design.reference or scene.reference_condition
+            names = sorted(present, key=lambda n: n != first) if first in present else present
+    for name in names:
+        if name not in present:
+            problems.append(f"condition '{name}' labels no trial; the design has {present}")
+    if len(names) != wanted and not problems:
+        problems.append(f"narrative '{scene.narrative}' shows {wanted} conditions, got {names}")
+    for source, reference in (("design", design.reference), ("scene", scene.reference_condition)):
+        if names and reference is not None and reference != names[0]:
+            problems.append(
+                f"the {source} names '{reference}' as the reference, but the first panel is "
+                f"'{names[0]}': the reference comes first"
+            )
+    if problems:
+        raise ValueError(
+            "cannot show the conditions side by side:\n" + "\n".join(f"  - {p}" for p in problems)
+        )
+    return names
+
+
+def roles(scene: Scene, design: Design, names: list[str]) -> list[str | None]:
+    """What each panel is: the three roles of R3; for R2, the reference if one is named."""
+    if scene.narrative == "R3":
+        return list(R3_ROLES)
+    reference = design.reference or scene.reference_condition
+    return ["reference" if name == reference else None for name in names]
+
+
+def split_recording(recording: Recording, design: Design, names: list[str]) -> dict[str, Recording]:
+    """One recording per condition, holding the trials of that condition only."""
+    out: dict[str, Recording] = {}
+    for name in names:
+        trials = trials_of(design, name)
+        if not trials:
+            raise ValueError(f"condition '{name}' labels no trial")
+        out[name] = Recording(
+            dt_ms=recording.dt_ms,
+            spikes={pid: spikes[trials] for pid, spikes in recording.spikes.items()},
+        )
+    return out
+
+
+def shared_scale(
+    timelines: dict[str, Timeline], mode: Normalisation = "global"
+) -> tuple[dict[str, Scaled], dict[str, float]]:
+    """Scale the rates and drives of several conditions to [0, 1] with common divisors.
+
+    ``global``: one divisor for all populations and all conditions (resp. all
+    projections), the largest value anywhere. ``local``: one divisor per
+    population (resp. projection), its largest value over all conditions; the
+    levels of one population are then comparable between conditions, not
+    between populations.
+
+    Returns, for each condition, the scaled rates and drives, and the divisors.
+    """
+
+    def divisors(series_of: dict[str, dict], prefix: str) -> tuple[dict, dict[str, float]]:
+        keys = list(dict.fromkeys(key for series in series_of.values() for key in series))
+        top = {
+            key: max(float(np.max(series[key])) for series in series_of.values() if key in series)
+            for key in keys
+        }
+        if mode == "global":
+            overall = max(top.values(), default=0.0)
+            top = dict.fromkeys(keys, overall)
+        top = {key: value or 1.0 for key, value in top.items()}
+        named = {
+            f"{prefix}:{key if isinstance(key, str) else '->'.join(key)}": value
+            for key, value in top.items()
+        }
+        return top, named
+
+    rate_top, rate_norms = divisors({c: t.rates_hz for c, t in timelines.items()}, "rate_hz")
+    drive_top, drive_norms = divisors({c: t.drives for c, t in timelines.items()}, "drive")
+    scaled: dict[str, Scaled] = {}
+    for condition, timeline in timelines.items():
+        scaled[condition] = (
+            {k: np.asarray(v, dtype=float) / rate_top[k] for k, v in timeline.rates_hz.items()},
+            {k: np.asarray(v, dtype=float) / drive_top[k] for k, v in timeline.drives.items()},
+        )
+    return scaled, {**rate_norms, **drive_norms}

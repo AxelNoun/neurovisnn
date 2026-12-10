@@ -120,13 +120,21 @@ def frame_states(
     slowdown: float = 10.0,
     normalisation: Normalisation = "global",
     bead_cycles_per_second: float = 0.6,
+    scaled: tuple[dict[str, np.ndarray], dict[ProjectionKey, np.ndarray]] | None = None,
 ) -> Iterator[FrameState]:
     """Yield the state of every frame, in order.
 
     Beads advance faster on an edge whose drive is higher: their phase is the
     running sum of ``0.15 + 0.85 * drive_level``.
+
+    ``scaled`` gives the levels and the drive levels, already in [0, 1], in
+    place of those of ``normalisation``: several timelines shown together must
+    be divided by the same numbers (see :mod:`neurovisnn.core.conditions`).
     """
-    levels, drive_levels, _ = timeline.normalised(normalisation)
+    if scaled is None:
+        levels, drive_levels, _ = timeline.normalised(normalisation)
+    else:
+        levels, drive_levels = scaled
     phase = {key: 0.0 for key in timeline.drives}
     n_frames = frame_count(timeline.duration_ms, fps, slowdown)
     for k in range(n_frames):
