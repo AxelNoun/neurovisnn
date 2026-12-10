@@ -175,6 +175,8 @@ def test_r3_names_the_three_roles_and_leaves_out_the_other_trials(tmp_path: Path
     assert numbers["trials_not_shown"] == 1
     still = (tmp_path / "still.svg").read_text(encoding="utf-8")
     assert all(f"{role} - 1 trials" in still for role in ("reference", "perturbation", "rescue"))
+    # One trial each: no interval anywhere, and the picture does not announce one.
+    assert still.count("no interval") == 3 and "\u00b1" not in still
 
 
 def test_render_all_draws_r2_and_refuses_what_it_does_not_draw(tmp_path: Path) -> None:

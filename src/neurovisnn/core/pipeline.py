@@ -17,7 +17,9 @@ from collections.abc import Iterator
 from dataclasses import asdict, dataclass, field
 from pathlib import Path
 
-from neurovisnn.core import audit, conditions, render
+import numpy as np
+
+from neurovisnn.core import audit, conditions, render, stats
 from neurovisnn.core.draw import conditions_svg, diagram_svg
 from neurovisnn.core.layout import LAYOUTS, Positions
 from neurovisnn.core.model import Design, Network, Recording
@@ -247,6 +249,15 @@ def render_all(
     return result
 
 
+def _rounded(values: np.ndarray) -> list[float]:
+    return [round(float(v), 6) for v in values]
+
+
+def _first(found: dict[str, dict | None], key: str) -> float | int | None:
+    """The value of ``key`` shared by the populations of a condition, ``None`` without interval."""
+    return next((item[key] for item in found.values() if item), None)
+
+
 def _panel_positions(network: Network, scene: Scene, n_panels: int) -> list[Positions]:
     """The layout of the network, once per panel, the panels side by side."""
     panel_w = SIZE[0] / n_panels
@@ -301,6 +312,22 @@ def render_conditions(
             parts[name], timelines[name]
         )
         result.audit_problems += [f"condition '{name}': {problem}" for problem in found]
+    # Spread between the trials of each condition. The mean of the rates of
+    # the trials must be the rate that is drawn: a third path to the same number.
+    by_trial = {
+        name: {
+            pid: conditions.trial_rates(spikes, recording.dt_ms, scene.bin_ms)
+            for pid, spikes in parts[name].spikes.items()
+        }
+        for name in names
+    }
+    for name in names:
+        for pid, rates in by_trial[name].items():
+            if not np.allclose(rates.mean(axis=0), timelines[name].rates_hz[pid], atol=1e-9):
+                result.audit_problems.append(
+                    f"condition '{name}', population '{pid}': the mean of the rates of the "
+                    "trials is not the rate of the timeline"
+                )
     if result.audit_problems:
         return result
     out.mkdir(parents=True, exist_ok=True)
@@ -312,15 +339,39 @@ def render_conditions(
         if scene.normalisation == "global"
         else "each population on its own scale, the same in every condition"
     )
-    subtitle = (
-        f"Mean of the trials of each condition - {scene.bin_ms:g} ms bins - "
-        f"slowed {scene.slowdown:g}x - {scale}"
+    student = {
+        name: {pid: stats.mean_interval(rates) for pid, rates in by_trial[name].items()}
+        for name in names
+    }
+    bootstrap = {
+        name: {pid: stats.bootstrap_interval(rates) for pid, rates in by_trial[name].items()}
+        for name in names
+    }
+    # A condition with one trial has no interval; its panel says so.
+    has_interval = {name: parts[name].n_trials >= 2 for name in names}
+    half_widths = {
+        name: {pid: found["half_width"] for pid, found in student[name].items() if found}
+        for name in names
+    }
+    shown = (
+        f"Mean over trials \u00b1 {100 * stats.CONFIDENCE:g} % interval of the mean"
+        if any(has_interval.values())
+        else "Mean of the trials of each condition"
     )
+    subtitle = f"{shown} - {scene.bin_ms:g} ms bins - slowed {scene.slowdown:g}x - {scale}"
     positions = _panel_positions(network, scene, len(names))
     headings = [
         (
             name,
-            f"{role} - {parts[name].n_trials} trials" if role else f"{parts[name].n_trials} trials",
+            " - ".join(
+                part
+                for part in (
+                    role,
+                    f"{parts[name].n_trials} trials",
+                    None if has_interval[name] else "no interval",
+                )
+                if part
+            ),
         )
         for name, role in zip(names, roles, strict=True)
     ]
@@ -351,7 +402,11 @@ def render_conditions(
         return zip(
             *(
                 frame_states(
-                    timelines[name], fps=scene.fps, slowdown=scene.slowdown, scaled=scaled[name]
+                    timelines[name],
+                    fps=scene.fps,
+                    slowdown=scene.slowdown,
+                    scaled=scaled[name],
+                    half_widths_hz=half_widths[name],
                 )
                 for name in names
             ),
@@ -417,9 +472,33 @@ def render_conditions(
                     "->".join(key): [round(float(v), 6) for v in d]
                     for key, d in timelines[name].drives.items()
                 },
+                "between_trials": {
+                    pid: {
+                        "sd_hz": _rounded(found["sd"]),
+                        "student_half_width_hz": _rounded(found["half_width"]),
+                        "bootstrap_low_hz": _rounded(bootstrap[name][pid]["low"]),
+                        "bootstrap_high_hz": _rounded(bootstrap[name][pid]["high"]),
+                    }
+                    for pid, found in student[name].items()
+                    if found
+                },
+                "student_t": _first(student[name], "t"),
+                "student_df": _first(student[name], "df"),
             }
             for name, role in zip(names, roles, strict=True)
         ],
+        "intervals": {
+            "confidence": stats.CONFIDENCE,
+            "shown_on_the_picture": "mean +/- student_half_width_hz",
+            "student": "mean +/- t * sd / sqrt(n_trials), sd with n - 1; assumes independent "
+            "trials with roughly normal rates, which is approximate for small counts",
+            "bootstrap": "percentile bootstrap of the mean, whole trials resampled; given as a "
+            "check, too narrow with few trials",
+            "bootstrap_resamples": stats.BOOTSTRAP_RESAMPLES,
+            "bootstrap_seed": stats.BOOTSTRAP_SEED,
+            "scope": "one interval per bin, pointwise: not corrected for the number of bins, "
+            "and not a test of a difference between conditions",
+        },
         "normalisation_divisors": {k: round(v, 6) for k, v in norms.items()},
     }
     if extra_numbers is not None:

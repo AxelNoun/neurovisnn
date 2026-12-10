@@ -24,7 +24,14 @@ from neurovisnn.core.scene import CONDITIONS_SHOWN, R3_ROLES, Scene
 from neurovisnn.core.timeline import ProjectionKey, Timeline
 from neurovisnn.core.vocab import Normalisation
 
-__all__ = ["condition_order", "roles", "shared_scale", "split_recording", "trials_of"]
+__all__ = [
+    "condition_order",
+    "roles",
+    "shared_scale",
+    "split_recording",
+    "trial_rates",
+    "trials_of",
+]
 
 Scaled = tuple[dict[str, np.ndarray], dict[ProjectionKey, np.ndarray]]
 
@@ -111,6 +118,28 @@ def split_recording(recording: Recording, design: Design, names: list[str]) -> d
             spikes={pid: spikes[trials] for pid, spikes in recording.spikes.items()},
         )
     return out
+
+
+def trial_rates(spikes: np.ndarray, dt_ms: float, bin_ms: float) -> np.ndarray:
+    """Firing rate of a population in each trial and each bin, in Hz.
+
+    ``spikes`` has shape ``(n_trials, n_steps, n_units)``; the result has shape
+    ``(n_trials, n_bins)``. The mean over the trials is the rate of the
+    population as the pictures show it: every trial has the same number of
+    units and of time steps, so the mean of the rates is the rate of the pool.
+    """
+    if spikes.ndim != 3:
+        raise ValueError(f"expected (trials, steps, units), got shape {spikes.shape}")
+    steps_per_bin = round(bin_ms / dt_ms)
+    if steps_per_bin < 1 or abs(steps_per_bin * dt_ms - bin_ms) > 1e-9:
+        raise ValueError(f"bin_ms={bin_ms} is not a whole number of steps of dt_ms={dt_ms}")
+    n_trials, n_steps, n_units = spikes.shape
+    n_bins = n_steps // steps_per_bin
+    if n_bins == 0:
+        raise ValueError("the recording is shorter than one bin")
+    used = spikes[:, : n_bins * steps_per_bin, :]
+    counts = used.reshape(n_trials, n_bins, steps_per_bin, n_units).sum(axis=(2, 3))
+    return counts / (n_units * bin_ms / 1000.0)
 
 
 def shared_scale(

@@ -96,6 +96,8 @@ class FrameState:
     drive_levels: dict[ProjectionKey, float]
     bead_phase: dict[ProjectionKey, float]
     epoch: str | None = None
+    #: Half-width of the interval of each rate, in Hz, when the caller gives one.
+    half_width_hz: dict[str, float] = field(default_factory=dict)
 
 
 def frame_count(duration_ms: float, fps: int, slowdown: float) -> int:
@@ -121,6 +123,7 @@ def frame_states(
     normalisation: Normalisation = "global",
     bead_cycles_per_second: float = 0.6,
     scaled: tuple[dict[str, np.ndarray], dict[ProjectionKey, np.ndarray]] | None = None,
+    half_widths_hz: dict[str, np.ndarray] | None = None,
 ) -> Iterator[FrameState]:
     """Yield the state of every frame, in order.
 
@@ -130,6 +133,8 @@ def frame_states(
     ``scaled`` gives the levels and the drive levels, already in [0, 1], in
     place of those of ``normalisation``: several timelines shown together must
     be divided by the same numbers (see :mod:`neurovisnn.core.conditions`).
+    ``half_widths_hz`` gives, on the grid of the timeline, the half-width of
+    the interval of each rate; it is sampled like the rate itself.
     """
     if scaled is None:
         levels, drive_levels, _ = timeline.normalised(normalisation)
@@ -152,4 +157,5 @@ def frame_states(
             drive_levels=drive_now,
             bead_phase=dict(phase),
             epoch=epoch,
+            half_width_hz={pid: _sample(v, position) for pid, v in (half_widths_hz or {}).items()},
         )

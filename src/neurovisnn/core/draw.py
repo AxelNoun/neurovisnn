@@ -478,6 +478,14 @@ def diagram_svg(
     return "".join(out)
 
 
+def _value_text(state: FrameState, pid: str) -> str:
+    """The rate of a node, with the half-width of its interval when the state has one."""
+    value = f"{state.values_hz[pid]:.1f}"
+    if pid in state.half_width_hz:
+        value += f" \u00b1 {state.half_width_hz[pid]:.1f}"
+    return f"{value} Hz"
+
+
 def _network_elements(
     network: Network,
     positions: Positions,
@@ -606,7 +614,7 @@ def _network_elements(
                 notation.text(
                     label.x,
                     label.baseline + 10.0 + _VALUE_SIZE,
-                    f"{state.values_hz[pid]:.1f} Hz",
+                    _value_text(state, pid),
                     _VALUE_SIZE,
                     fill=theme["muted"],
                     anchor=label.anchor,
