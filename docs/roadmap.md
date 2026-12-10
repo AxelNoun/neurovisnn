@@ -24,7 +24,7 @@ Exit criteria:
 
 ## 2. First reference network: recurrent network on Spiking Heidelberg Digits
 
-- training script kept outside the package, in `references/shd`: written and run with one seed on 5 December 2026 (test accuracy 69.0 %; the article reports 71.4 ± 1.9 % over 10 runs); on 8 December 2026 four of the ten seeds are finished and six are running; `aggregate_seeds.py` gives the verdict on the threshold fixed in advance once the ten are there
+- training script kept outside the package, in `references/shd`: written and run with one seed on 5 December 2026 (test accuracy 69.0 %; the article reports 71.4 ± 1.9 % over 10 runs); the ten seeds were finished on 10 December 2026: mean 69.3 %, standard deviation 2.0 points, inside the range fixed in advance (67.6 to 75.2 %), 2.1 points under the article
 - `train` module: the three indicators ported from neurovis3d, each with its oracle: done on 4 December 2026
 - first video from real data, with its numbers file: done on 5 December 2026 (mean firing rates on 20 test recordings)
 - narrative R5 (over the course of training): done on 8 December 2026 for the accuracies and the dead neuron ratio; layer sparsity and the temporal gradient signature are not recorded during training yet

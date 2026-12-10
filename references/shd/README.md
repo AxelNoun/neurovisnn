@@ -49,7 +49,7 @@ On the machine it was written on (laptop graphics card with 6 GB), an epoch take
 |---|---|---|
 | Test accuracy | 69.0 % (1,563 of 2,264; Wilson 95 % interval 67.1 to 70.9 %) | 71.4 ± 1.9 % (mean and standard deviation of 10 experiments) |
 
-One seed only: the result is 2.4 points below the mean of the paper, 1.26 of its standard deviations. The threshold fixed before training (D027) bears on the mean of 10 seeds and cannot be evaluated yet: see the next section.
+One seed only: the result is 2.4 points below the mean of the paper, 1.26 of its standard deviations. The threshold fixed before training (D027) bears on the mean of 10 seeds: see the next section.
 
 The weights are those of epoch 112 of 200, the best validation accuracy (86.4 % of 816 recordings; the training accuracy at the end is 99.5 %). The validation recordings come from the same speakers as the training ones, the test file adds speakers who are in neither. With the weights of the last epoch the test accuracy is 69.3 %; it is given for information and was not used for anything. Recomputed on the processor instead of the graphics card, the kept weights give the same 1,563 correct answers.
 
@@ -69,21 +69,34 @@ Reads every `results/seed_<n>.json` and writes `results/summary.json`: per seed 
 - **No test against the article.** It reports a mean and a standard deviation of 10 experiments, without the individual values.
 - All seeds are tested on the same 2,264 recordings: the intervals are about the training procedure, not about another test set.
 
-Run on 8 December 2026 with the four seeds that were finished (provisional, no verdict):
+Run on 10 December 2026 with the ten seeds:
 
 ```
-status: provisional
+status: final
 seed 0: 69.04 % (1563/2264), epoch 112
 seed 1: 71.33 % (1615/2264), epoch 153
 seed 2: 67.18 % (1521/2264), epoch 188
 seed 3: 68.95 % (1561/2264), epoch 156
-n = 4, mean 69.13 %
-sample sd 1.70 points
-95 % Student interval of the mean: 66.42 to 71.83 % (t = 3.1824, df = 3)
-95 % percentile bootstrap interval: 67.65 to 70.74 % (100000 resamples)
-mean minus the article (71.4 %): -2.27 points
-no verdict on D027: seeds missing (4, 5, 6, 7, 8, 9)
+seed 4: 68.20 % (1544/2264), epoch 150
+seed 5: 69.08 % (1564/2264), epoch 196
+seed 6: 72.26 % (1636/2264), epoch 138
+seed 7: 66.12 % (1497/2264), epoch 147
+seed 8: 68.90 % (1560/2264), epoch 181
+seed 9: 71.82 % (1626/2264), epoch 185
+n = 10, mean 69.29 %
+sample sd 1.98 points
+95 % Student interval of the mean: 67.87 to 70.71 % (t = 2.2622, df = 9)
+95 % percentile bootstrap interval: 68.14 to 70.46 % (100000 resamples)
+mean minus the article (71.4 %): -2.11 points
+D027: the mean is inside 67.6 to 75.2 %
 ```
+
+What this says and what it does not:
+
+- **The threshold fixed in advance is met**: the mean of the ten seeds is within 71.4 ± 3.8 %. The spread between seeds (1.98 points) is close to the 1.9 points of the article.
+- **The mean is 2.1 points under the article, and 71.4 % is outside the 95 % interval of our mean.** The difference is therefore unlikely to be an effect of the choice of seeds alone. Its cause was not looked for. Candidates are what the article leaves open and `hparams.toml` lists under `[not_in_the_article]`: steepness of the surrogate gradient (40 in the text, 100 in the table), number of epochs, a validation split that removes 10 % of the training recordings, gradient through the reset.
+- All ten runs come from the same `train_srnn.py` and `hparams.toml` (same sha256 in every result file). The ten runs took 65 hours of computation in total.
+- Seeds 0, 4, 7 and 8 were interrupted (lack of memory, restarts of the machine) and continued from their last finished epoch; seeds 1, 2, 3, 5, 6 and 9 ran in one go. That a continued run gives the same result as an uninterrupted one was checked on two epochs only (T009).
 
 ## Export and render
 

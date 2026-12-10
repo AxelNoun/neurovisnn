@@ -34,9 +34,11 @@ All notable changes are listed here. The format follows [Keep a Changelog](https
 - `references/shd/fetch_shd.py` downloads both files and their MD5 sums match; `read_shd` reads recordings of the real test file.
 - Reference network 1, seed 0, 200 epochs: test accuracy 69.0 % (1,563 of 2,264, Wilson 95 % interval 67.1 to 70.9 %), against 71.4 ± 1.9 % over 10 runs in the article. The same count is obtained on the processor and on the graphics card. The exported NIR graph, simulated in NumPy, gives the hidden spikes of the trained model in every cell.
 
+- Reference network 1, ten seeds (0 to 9), 200 epochs each: mean test accuracy of the ten seeds 69.3 % (standard deviation 2.0 points, 95 % interval of the mean 67.9 to 70.7 %), against 71.4 ± 1.9 % over 10 runs in Cramer et al. (2022); individual values from 66.1 to 72.3 %. The mean is inside the range fixed before training, 71.4 ± 3.8 % (`results/summary.json`, `results/seed_<n>.json`).
+
 ### Known limits
 
-- Reference network 1: four of the ten seeds are finished (provisional mean 69.1 %, `results/summary.json`); the comparison with the article is defined on the mean of 10 and is not made yet. Identical results for one seed were checked on one machine only.
+- Reference network 1: the mean of the ten seeds is 2.1 points under the article and the article's mean is outside the 95 % interval of our mean; the cause was not looked for, because the threshold fixed in advance is met. Four of the ten runs were interrupted and continued from their last finished epoch; that a continued run equals an uninterrupted one was checked on two epochs and on one machine only.
 - Edge annotations are plain text: the bundled font has no overline and no strike-out, so a constant parameter and a prohibited constraint are not typeset as in Senk et al. (2022). The width of a text is estimated from its number of characters. The NIR adapter writes no annotation.
 - Event-based NIRData were tested on data built in the tests and written by `nir` itself, not on a file exported by another tool.
 - The new legend raster hash was read on Windows only.

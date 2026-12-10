@@ -6,7 +6,7 @@ Data and simulation outputs are never committed (see `.gitignore`). Each subdire
 
 | Directory | Network | Module it exercises | State |
 |---|---|---|---|
-| `shd/` | recurrent spiking network trained on Spiking Heidelberg Digits | `train` | trained with one seed (test accuracy 69.0 %, against 71.4 ± 1.9 % in the article), exported to NIR, first video rendered (5 December 2026); nine more seeds to run. See `shd/README.md` |
+| `shd/` | recurrent spiking network trained on Spiking Heidelberg Digits | `train` | trained with ten seeds (mean test accuracy 69.3 %, standard deviation 2.0 points, against 71.4 ± 1.9 % in the article; 10 December 2026), exported to NIR, two videos rendered for seed 0. See `shd/README.md` |
 | `pd14/` | cortical microcircuit of Potjans and Diesmann (2014) | `circuit` | notes only (milestone 4) |
 
 A third reference network is planned for milestone 6.
