@@ -14,6 +14,7 @@ All notable changes are listed here. The format follows [Keep a Changelog](https
 - `render_all` takes `extra_numbers`: values written as given under `extra` in `numbers.json`.
 - `train` module, narrative R5: `TrainingLog` holds what was measured at each epoch (`neurovisnn.modules.train.log`); `render_training` draws the run epoch by epoch, with the accuracies, the dead neuron ratio, the share of silent units and the mean rate of a population, after an independent recount (`neurovisnn.modules.train.narrative`). `series_panel` in `core/draw.py` draws curves over a shared axis; `diagram_svg` takes `extra` elements.
 - `references/shd/make_training_video.py` renders the training run of a seed; `video/seed_0_training/numbers.json` is committed.
+- Command `neurovisnn render-training LOG NETWORK.nir`: renders a training run epoch by epoch (narrative R5) from a log file and a NIR file, with `--accuracy`, `--mark LABEL=EPOCH`, `--still-at-epoch`, `--population`, `--scene` and `--no-video`. The log is a JSON file (`"format": "neurovisnn-training-log"`, version 1) that a training script can write without Neurovisnn; `save_training_log` and `load_training_log` write and read it, and a file that is not valid is refused with the list of what is wrong. On seed 0 of the reference network the command gives the same series as `make_training_video.py`.
 - `references/shd/aggregate_seeds.py` writes `results/summary.json` from the result files of the seeds: accuracy per seed, mean, sample standard deviation, Student and bootstrap 95 % intervals of the mean, difference with the article, and the verdict on the threshold fixed in advance once the ten seeds are there. It refuses result files that do not come from one complete, identical procedure. Standard library only.
 - The NIR adapter reads event-based NIRData (`nir.EventData`): `recording_from_nir_data` takes `time_unit_ms` and `event_counts`, and `events_to_grid` puts events on the time grid. Events outside the window and events that share a time step are counted (`EventCount`) and reported by an `EventsNotOnGrid` warning. The data of a nested graph are read under the names `<graph>.<node>`.
 - Edge annotations after Senk et al. (2022), Fig 8: `Projection` has `concept` (drawn above the edge) and `parameterization` (drawn below). `annotation_svg` in `core/draw.py` places them; the legend shows an annotated edge. A concept that starts with a symbol of the article must agree with the rule of the projection.
@@ -26,6 +27,10 @@ All notable changes are listed here. The format follows [Keep a Changelog](https
 - `recording_from_nir_data` no longer raises `NotImplementedError` on event data; it still does on valued events. It raises `ValueError` when event data come without `time_unit_ms`.
 - The legend has an annotated edge and one more line of text: its raster hash printed by `neurovisnn doctor` changes again. Diagrams without annotations are drawn as before (the hash of the demo frames is unchanged).
 - `examples/01_build_a_network.py` annotates its random projections with *p* = 0.1.
+
+### Fixed
+
+- `events_to_grid` refuses event data whose `t_max` is infinite or not a number with a message that says what to set, instead of an error of the integer conversion.
 
 ### Verified
 

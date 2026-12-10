@@ -84,6 +84,7 @@ neurovisnn inspect model.nir -o model.svg   # read a NIR file, list what it hold
 neurovisnn propose                      # layouts, narratives and groupings on offer
 neurovisnn scene examples/scene.example.toml   # validate a scene file
 neurovisnn demo -o out/demo             # the synthetic demo, end to end
+neurovisnn render-training log.json model.nir -o out/training   # a training run, epoch by epoch
 neurovisnn doctor                       # check the installation
 ```
 
@@ -121,7 +122,7 @@ Two complete examples are in [`examples/`](examples): describing a network in Py
 | Reader for the Spiking Heidelberg Digits files | experimental, tested on a small file of the same structure; the real test file was read once by hand (8 recordings) |
 | Module plug-in mechanism | works, tested with a third-party module |
 | `train` module: dead neuron ratio, layer sparsity, temporal gradient signature | computed from arrays, each tested against a case with a known answer and against the outputs of neurovis3d |
-| `train` module: a training run epoch by epoch (narrative R5) | works from a log of spike fractions per epoch: accuracies, dead neuron ratio, share of silent units and mean rate, recounted before rendering. Layer sparsity and the temporal gradient signature are **not drawn**; there is no command for it yet, only `references/shd/make_training_video.py` |
+| `train` module: a training run epoch by epoch (narrative R5) | works from a log of spike fractions per epoch: accuracies, dead neuron ratio, share of silent units and mean rate, recounted before rendering. Layer sparsity and the temporal gradient signature are **not drawn**. Command: `neurovisnn render-training`, from a log file in JSON (format in `neurovisnn.modules.train.log`) and a `.nir` file |
 | `circuit` module: drive of a projection | proxy only, **not a synaptic current** |
 | Layouts `anatomy` and `motif`, several conditions side by side, interactive page | **not implemented** |
 | Reference network 1: recurrent network on Spiking Heidelberg Digits (`references/shd`, outside the package) | **ten seeds** trained (10 December 2026): mean test accuracy of the ten seeds 69.3 % (standard deviation 2.0 points, 95 % interval of the mean 67.9 to 70.7 %), against 71.4 ± 1.9 % over 10 runs in Cramer et al. (2022). The mean is inside the range fixed before training (67.6 to 75.2 %) and 2.1 points under the article; the article's mean is outside our interval, and the cause of that difference was not looked for. Exported to NIR and rendered as a first video from real data; the video shows mean firing rates, not training |
