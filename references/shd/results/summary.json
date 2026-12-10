@@ -1,0 +1,139 @@
+{
+ "script": "references/shd/aggregate_seeds.py",
+ "analysis_fixed_in": "docs/gouvernance/DECISIONS.md, D027 (threshold) and D030 (analysis)",
+ "expected_seeds": [
+  0,
+  1,
+  2,
+  3,
+  4,
+  5,
+  6,
+  7,
+  8,
+  9
+ ],
+ "seeds_present": [
+  0,
+  1,
+  2,
+  3,
+  4,
+  5,
+  6,
+  7,
+  8,
+  9
+ ],
+ "seeds_missing": [],
+ "ignored_files": [],
+ "status": "final",
+ "sha256": {
+  "train_srnn.py": {
+   "in_the_results": "9c489905c1cc20bb71c139ba483b118d3c655c6871aed0bd152088803bea38ba",
+   "same_as_the_file_today": true
+  },
+  "hparams": {
+   "in_the_results": "602f2b4830b10183f3cc46b93bb4b16b0efd598c5cbbd846b7ba50ff1159507c",
+   "same_as_the_file_today": true
+  }
+ },
+ "n_test": 2264,
+ "per_seed": [
+  {
+   "seed": 0,
+   "test_accuracy": 0.6903710247349824,
+   "n_correct": 1563,
+   "kept_epoch": 112
+  },
+  {
+   "seed": 1,
+   "test_accuracy": 0.713339222614841,
+   "n_correct": 1615,
+   "kept_epoch": 153
+  },
+  {
+   "seed": 2,
+   "test_accuracy": 0.6718197879858657,
+   "n_correct": 1521,
+   "kept_epoch": 188
+  },
+  {
+   "seed": 3,
+   "test_accuracy": 0.6894876325088339,
+   "n_correct": 1561,
+   "kept_epoch": 156
+  },
+  {
+   "seed": 4,
+   "test_accuracy": 0.6819787985865724,
+   "n_correct": 1544,
+   "kept_epoch": 150
+  },
+  {
+   "seed": 5,
+   "test_accuracy": 0.6908127208480566,
+   "n_correct": 1564,
+   "kept_epoch": 196
+  },
+  {
+   "seed": 6,
+   "test_accuracy": 0.7226148409893993,
+   "n_correct": 1636,
+   "kept_epoch": 138
+  },
+  {
+   "seed": 7,
+   "test_accuracy": 0.6612190812720848,
+   "n_correct": 1497,
+   "kept_epoch": 147
+  },
+  {
+   "seed": 8,
+   "test_accuracy": 0.6890459363957597,
+   "n_correct": 1560,
+   "kept_epoch": 181
+  },
+  {
+   "seed": 9,
+   "test_accuracy": 0.7181978798586572,
+   "n_correct": 1626,
+   "kept_epoch": 185
+  }
+ ],
+ "n_seeds": 10,
+ "mean": 0.6928886925795054,
+ "sd_sample": 0.019847457552032422,
+ "confidence": 0.95,
+ "student_interval_of_the_mean": {
+  "low": 0.6786906767536991,
+  "high": 0.7070867084053116,
+  "t": 2.2621571627982364,
+  "df": 9
+ },
+ "bootstrap_percentile_interval_of_the_mean": {
+  "low": 0.6813604240282686,
+  "high": 0.7046378091872791,
+  "n_resamples": 100000,
+  "seed": 20261208
+ },
+ "reference": {
+  "article": "Cramer et al. (2022), doi:10.1109/TNNLS.2020.3044364, Table 1",
+  "mean": 0.714,
+  "sd": 0.019,
+  "n_experiments": 10
+ },
+ "mean_minus_reference": -0.0211113074204947,
+ "notes": [
+  "The Student interval assumes roughly normal accuracies across seeds; n = 10 is too small to check it.",
+  "The percentile bootstrap interval assumes no distribution but is too narrow with so few values; it is a check, not the reported interval.",
+  "No test against the article: it gives a mean and a standard deviation of 10 experiments, not the individual values.",
+  "All seeds are tested on the same 2264 recordings: the intervals are about the training procedure, not about another test set."
+ ],
+ "criterion_D027": {
+  "rule": "mean of the ten seeds within 71.4 \u00b1 3.8 %, bounds included",
+  "low": 0.676,
+  "high": 0.752,
+  "mean_within": true
+ }
+}
