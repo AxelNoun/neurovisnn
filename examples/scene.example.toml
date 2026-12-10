@@ -22,6 +22,10 @@ bin_ms = 10.0     # width of the bins in which rates are counted
 # Narrative, from the standard list (R1 to R5).
 narrative = "R1"
 
+# For R2 (two conditions side by side) and R3 (reference, perturbation,
+# rescue): the conditions to show, in the order of the panels. R3 needs it.
+# conditions = ["control", "weak inhibition"]
+
 # How cells are grouped: label, input_weights, selectivity or clustering.
 grouping = "label"
 grouping_fixed_before_results = false
