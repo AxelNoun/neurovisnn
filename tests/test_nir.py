@@ -340,3 +340,10 @@ def test_data_of_a_nested_graph_are_read_under_the_inlined_names() -> None:
     )
     assert list(recording.spikes) == ["block.hidden"]
     assert recording.spikes["block.hidden"][0, 1, 2] == 1
+
+
+@pytest.mark.parametrize("t_max", [float("inf"), float("nan")])
+def test_events_without_a_finite_t_max_are_refused_with_what_to_do(t_max: float) -> None:
+    events = nir.EventData(idx=np.array([[0]]), time=np.array([[0.0]]), n_neurons=1, t_max=t_max)
+    with pytest.raises(ValueError, match="not a finite number"):
+        nir_adapter.events_to_grid(events, dt_ms=1.0, time_unit_ms=1000.0)

@@ -260,6 +260,11 @@ def events_to_grid(
         )
     idx = raw_idx.astype(np.int64)
     n_units = int(events.n_neurons)
+    if not np.isfinite(events.t_max):
+        raise ValueError(
+            f"t_max = {events.t_max!r} is not a finite number: the grid needs the length of "
+            "the recording; set t_max in the event data"
+        )
     n_steps = math.floor(float(events.t_max) * time_unit_ms / dt_ms + _STEP_TOLERANCE)
     if n_steps < 1:
         raise ValueError(
