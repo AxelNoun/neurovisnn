@@ -150,3 +150,46 @@ def test_the_norms_are_repeatable_and_feed_the_indicator() -> None:
     signature = temporal_gradient_signature(first)
     assert (signature.window_start, signature.window_end) == (N_STEPS // 2 + 1, N_STEPS)
     assert signature.regime in ("stable", "vanishing", "exploding")
+
+
+def test_the_sparsity_trace_is_the_count_of_silent_units() -> None:
+    from neurovisnn.modules.train.indicators import layer_sparsity
+
+    weights, x, _ = _case()
+    trace = probe.sparsity_trace(weights, x, DYNAMICS)
+    with torch.no_grad():
+        _, spikes = srnn.forward(weights, x, **DYNAMICS)
+    expected = layer_sparsity(spikes.numpy()).mean(axis=0)
+    assert trace.shape == (N_STEPS,)
+    assert 0.0 < trace.min() < 1.0, "the case must have steps with some units active, not all"
+    assert trace == pytest.approx(expected, abs=1e-15)
+    # No unit can spike at the first step: every potential starts at zero.
+    assert trace[0] == 1.0
+
+
+def test_the_sparsity_trace_of_a_silent_network_is_one() -> None:
+    weights, x, _ = _case(scale=0.0)
+    assert np.array_equal(probe.sparsity_trace(weights, x, DYNAMICS), np.ones(N_STEPS))
+
+
+def test_the_sparsity_trace_counts_a_spike_placed_by_hand() -> None:
+    # One input channel, one recording, weights chosen so that exactly unit 0
+    # spikes, once. With w = 100 from the input to unit 0, an input spike at
+    # step 0 gives syn = 100 at step 1, mem = (1 - lam) * 100 = 10 at step 2:
+    # unit 0 spikes at step 2. The reset then puts mem to (1 - lam) * syn again
+    # at step 3, still above 1, so it spikes at every later step too.
+    weights = {
+        "w_in": torch.tensor([[100.0, 0.0]], requires_grad=True),
+        "v_rec": torch.zeros((2, 2), requires_grad=True),
+        "w_out": torch.zeros((2, N_OUT), requires_grad=True),
+    }
+    x = srnn.InputBatch(
+        rows=torch.tensor([0]),
+        steps=torch.tensor([0]),
+        channels=torch.tensor([0]),
+        n_recordings=1,
+        n_steps=4,
+        n_inputs=1,
+    )
+    trace = probe.sparsity_trace(weights, x, DYNAMICS)
+    assert trace.tolist() == [1.0, 1.0, 0.5, 0.5]

@@ -19,6 +19,9 @@ bit for bit.
 The probe changes nothing: it draws no random number, and it leaves the
 weights and their ``.grad`` as it found them.
 
+The file also holds :func:`sparsity_trace`, the share of silent hidden units
+at each time step for one batch, the input of the two sparsity indicators.
+
 Not part of the installed package, and not called by ``train_srnn.py`` yet.
 """
 
@@ -111,3 +114,19 @@ def membrane_gradient_norms(
     # autograd.grad, not backward: the .grad of the weights must stay untouched.
     (gradient,) = torch.autograd.grad(cross_entropy + penalty, offsets)
     return gradient.pow(2).sum(dim=(0, 2)).sqrt().cpu().numpy().astype(np.float64)
+
+
+@torch.no_grad()
+def sparsity_trace(weights: dict, x, dynamics: dict) -> np.ndarray:
+    """Share of silent hidden units at each time step, mean over the batch: shape (steps,).
+
+    At one step and for one recording the sparsity is ``1 - n_active / n_units``
+    (``neurovisnn.modules.train.indicators.layer_sparsity``). The mean over the
+    recordings of a batch is taken here, because the indicators that follow
+    (rolling mean, saturation alert) read one trace: they then describe the
+    batch, not one recording.
+    """
+    _, spikes = srnn.forward(weights, x, **dynamics)
+    n_hidden = spikes.shape[2]
+    active = spikes.sum(dim=2) / n_hidden  # (batch, steps)
+    return (1.0 - active.mean(dim=0)).cpu().numpy().astype(np.float64)
