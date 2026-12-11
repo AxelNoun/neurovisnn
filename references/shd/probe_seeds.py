@@ -63,8 +63,8 @@ srnn = probe.srnn
 
 EXPECTED_SEEDS = tuple(range(10))
 BATCH_SIZE = 256  # the batch size of training: g(t) depends on it
-DECAY_STEPS = (499, 999, 1499, 1999)  # 0-indexed: the steps 500, 1000, 1500 and 2000
-DECAY_MAX_LAG = 200  # five membrane time constants at 0.5 ms per step
+DECAY_STEPS = probe.DECAY_STEPS  # protocol of D036, kept in gradient_probe.py
+DECAY_MAX_LAG = probe.DECAY_MAX_LAG
 CONFIDENCE = 0.95
 LATE_STEP = 1000  # "share of readout maxima before": the middle of the trial
 

@@ -322,3 +322,50 @@ def test_the_ablation_changes_the_gradient_and_not_the_forward_pass() -> None:
     kept = probe._run(weights, x, offsets, **DYNAMICS)
     ablated = probe._run(weights, x, offsets, **DYNAMICS, recurrent_gradient=False)
     assert torch.equal(kept[0], ablated[0]) and torch.equal(kept[1], ablated[1])
+
+
+def test_the_parts_of_the_gradient_add_up_and_the_cross_entropy_stops_at_the_last_maximum() -> None:
+    weights, x, labels = _case()
+    parts = probe.loss_gradient_parts(weights, x, labels, TRAINING, DYNAMICS)
+    whole = probe.membrane_gradient_norms(weights, x, labels, TRAINING, DYNAMICS)
+    np.testing.assert_allclose(parts["g"], whole, rtol=1e-10, atol=1e-18)
+    readout, _ = srnn.forward(weights, x, **DYNAMICS)
+    last = int(readout.detach().argmax(dim=1).max())
+    assert parts["last_readout_max"] == last
+    # A spike of step n reaches the readout at n + 2: nothing after last - 2 can matter.
+    assert last >= 2 and (parts["cross_entropy"][last - 1 :] == 0).all()
+    assert parts["cross_entropy"][: last - 1].max() > 0 and parts["penalty"].max() > 0
+    for name, w in weights.items():
+        assert w.grad is None, name
+
+
+def test_the_probes_of_an_epoch_are_the_single_probes(monkeypatch: pytest.MonkeyPatch) -> None:
+    # The protocol of D036 is written for 2000 steps; the same code on 12 steps here.
+    monkeypatch.setattr(probe, "DECAY_STEPS", (5, N_STEPS - 1))
+    monkeypatch.setattr(probe, "DECAY_MAX_LAG", 4)
+    weights, x, labels = _case()
+    state = torch.random.get_rng_state()
+    out = probe.epoch_probes(weights, x, labels, TRAINING, DYNAMICS)
+    assert torch.equal(torch.random.get_rng_state(), state)
+    parts = probe.loss_gradient_parts(weights, x, labels, TRAINING, DYNAMICS)
+    assert out["g"].dtype == np.float32 and out["g"].shape == (N_STEPS,)
+    np.testing.assert_array_equal(out["g"], parts["g"].astype(np.float32))
+    np.testing.assert_array_equal(
+        out["sparsity"], probe.sparsity_trace(weights, x, DYNAMICS).astype(np.float32)
+    )
+    assert out["decay"].shape == (2, 5)
+    for row, step in zip(out["decay"], (5, N_STEPS - 1), strict=True):
+        expected = probe.backward_decay(weights, x, _decay_dynamics(), step=step, max_lag=4)
+        np.testing.assert_array_equal(row, expected.astype(np.float32))
+    assert out["last_readout_max"] == parts["last_readout_max"]
+    above = parts["penalty"] > parts["cross_entropy"]
+    first = out["penalty_above_from"]
+    assert above[first:].all() and (first == 0 or not above[first - 1])
+    for name, w in weights.items():
+        assert w.grad is None, name
+
+
+def test_the_probes_of_an_epoch_refuse_a_trial_shorter_than_the_protocol() -> None:
+    weights, x, labels = _case()
+    with pytest.raises(ValueError, match="steps only"):
+        probe.epoch_probes(weights, x, labels, TRAINING, DYNAMICS)

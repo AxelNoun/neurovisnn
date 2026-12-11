@@ -40,6 +40,11 @@ import torch
 
 HERE = Path(__file__).resolve().parent
 
+# Protocol of the backward decay, fixed before any value was read (D036 in
+# docs/gouvernance/DECISIONS.md). The steps are 0-indexed: 500, 1000, 1500, 2000.
+DECAY_STEPS = (499, 999, 1499, 1999)
+DECAY_MAX_LAG = 200  # five membrane time constants at 0.5 ms per step
+
 
 def _load_train_srnn():
     """``train_srnn.py`` as a module, whether or not ``references/shd`` is on the path."""
@@ -144,6 +149,71 @@ def membrane_gradient_norms(
     # autograd.grad, not backward: the .grad of the weights must stay untouched.
     (gradient,) = torch.autograd.grad(cross_entropy + penalty, offsets)
     return gradient.pow(2).sum(dim=(0, 2)).sqrt().cpu().numpy().astype(np.float64)
+
+
+def loss_gradient_parts(
+    weights: dict, x, labels: torch.Tensor, training: dict, dynamics: dict
+) -> dict:
+    """``g(t)`` with its cross-entropy part and its penalty part, and where the loss stops acting.
+
+    Returns ``g``, ``cross_entropy`` and ``penalty``, each of shape (steps,),
+    and ``last_readout_max``, the last step at which a readout unit of the
+    batch reaches its maximum over time. The loss reads that maximum, so the
+    cross-entropy part is exactly zero from ``last_readout_max - 1`` on: a
+    spike of step n reaches the readout potential at step n + 2. ``g`` is the
+    norm of the sum of the two gradients; it is ``membrane_gradient_norms`` up
+    to rounding.
+    """
+    n_hidden = weights["w_out"].shape[0]
+    offsets = torch.zeros(
+        (x.n_recordings, x.n_steps, n_hidden),
+        device=weights["w_out"].device,
+        dtype=weights["w_out"].dtype,
+        requires_grad=True,
+    )
+    readout, spikes = forward_with_offsets(weights, x, offsets, **dynamics)
+    cross_entropy, penalty = srnn.loss_terms(readout, spikes, labels, training)
+    (from_cross_entropy,) = torch.autograd.grad(cross_entropy, offsets, retain_graph=True)
+    (from_penalty,) = torch.autograd.grad(penalty, offsets)
+
+    def norm(gradient: torch.Tensor) -> np.ndarray:
+        return gradient.pow(2).sum(dim=(0, 2)).sqrt().cpu().numpy().astype(np.float64)
+
+    return {
+        "g": norm(from_cross_entropy + from_penalty),
+        "cross_entropy": norm(from_cross_entropy),
+        "penalty": norm(from_penalty),
+        "last_readout_max": int(readout.detach().argmax(dim=1).max()),
+    }
+
+
+def epoch_probes(weights: dict, x, labels: torch.Tensor, training: dict, dynamics: dict) -> dict:
+    """What ``train_srnn.py --probes`` records after each epoch, on one fixed batch.
+
+    ``g`` and ``sparsity``: shape (steps,). ``decay``: shape (len(DECAY_STEPS),
+    DECAY_MAX_LAG + 1), the backward decay at the steps of D036.
+    ``last_readout_max`` and ``penalty_above_from``, the first step from which
+    the penalty part of ``g`` stays above its cross-entropy part: the two marks
+    drawn on the curve of ``g``. Arrays in single precision, to keep the files small.
+    """
+    if x.n_steps <= max(DECAY_STEPS):
+        raise ValueError(
+            f"the backward decay is defined at the steps {DECAY_STEPS}; "
+            f"the batch has {x.n_steps} steps only"
+        )
+    parts = loss_gradient_parts(weights, x, labels, training, dynamics)
+    not_above = np.flatnonzero(parts["penalty"] <= parts["cross_entropy"])
+    decay = [
+        backward_decay(weights, x, dynamics, step=step, max_lag=DECAY_MAX_LAG)
+        for step in DECAY_STEPS
+    ]
+    return {
+        "g": parts["g"].astype(np.float32),
+        "sparsity": sparsity_trace(weights, x, dynamics).astype(np.float32),
+        "decay": np.stack(decay).astype(np.float32),
+        "last_readout_max": parts["last_readout_max"],
+        "penalty_above_from": int(not_above.max()) + 1 if not_above.size else 0,
+    }
 
 
 def backward_decay(
