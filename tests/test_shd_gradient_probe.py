@@ -265,3 +265,39 @@ def test_the_slope_refuses_a_cut_gradient() -> None:
         probe.decay_slope(np.array([1.0, 0.5, 0.0, 0.0]))
     with pytest.raises(ValueError, match="at least 2 lags"):
         probe.decay_slope(np.array([1.0, 0.5]))
+
+
+def test_the_membrane_path_is_the_backward_decay_of_a_network_without_recurrence() -> None:
+    weights, x, _ = _case()
+    weights["v_rec"] = torch.zeros_like(weights["v_rec"])
+    step = N_STEPS - 1
+    path = probe.membrane_path_decay(weights, x, _decay_dynamics(), step=step, max_lag=8)
+    decay = probe.backward_decay(weights, x, _decay_dynamics(), step=step, max_lag=8)
+    assert path.shape == (9,) and path[0] == 1.0
+    np.testing.assert_allclose(path, decay, rtol=1e-12, atol=1e-15)
+
+
+def test_the_membrane_path_ignores_the_recurrent_weights_and_stays_under_the_leak() -> None:
+    # Spikes placed by hand: recording 0, unit 0 fires at step 9; nothing else fires.
+    weights, x, _ = _case()
+    weights["w_in"] = torch.zeros_like(weights["w_in"])  # silent network, recurrence kept
+    lam = DYNAMICS["lam"]
+    silent = probe.membrane_path_decay(weights, x, _decay_dynamics(), step=10, max_lag=6)
+    np.testing.assert_allclose(silent, lam ** np.arange(7), rtol=1e-12)
+    recurrent = probe.backward_decay(weights, x, _decay_dynamics(), step=10, max_lag=6)
+    assert not np.allclose(recurrent, silent, rtol=1e-6)  # the recurrent path is left out
+
+    weights, x, _ = _case()
+    path = probe.membrane_path_decay(weights, x, _decay_dynamics(), step=N_STEPS - 1, max_lag=8)
+    assert (path <= lam ** np.arange(9) + 1e-15).all()
+    assert (path[1:] < lam ** np.arange(1, 9)).any()  # the case fires, so the path is cut
+
+
+def test_the_membrane_path_refuses_a_reset_that_is_not_detached() -> None:
+    weights, x, _ = _case()
+    with pytest.raises(ValueError, match="detached reset"):
+        probe.membrane_path_decay(
+            weights, x, _decay_dynamics() | {"detach_reset": False}, step=5, max_lag=2
+        )
+    with pytest.raises(ValueError, match="max_lag <= step"):
+        probe.membrane_path_decay(weights, x, _decay_dynamics(), step=3, max_lag=4)

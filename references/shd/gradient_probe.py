@@ -173,6 +173,36 @@ def backward_decay(weights: dict, x, dynamics: dict, *, step: int, max_lag: int)
     return mean_square.sqrt().flip(0).cpu().numpy().astype(np.float64)
 
 
+@torch.no_grad()
+def membrane_path_decay(weights: dict, x, dynamics: dict, *, step: int, max_lag: int) -> np.ndarray:
+    """:func:`backward_decay` along the membrane alone, no recurrent path: shape (max_lag + 1,).
+
+    With a detached reset, the potential of a unit at step n reaches step
+    n + 1 multiplied by ``lam`` if the unit was silent at n, and by 0 if it
+    fired. Entry ``d`` is the root mean square, over recordings and units, of
+    the product of these factors over the ``d`` steps before ``step``. It is
+    what :func:`backward_decay` would give if the spikes of the network stayed
+    the same and the recurrent weights carried no gradient; the difference
+    between the two is what the recurrent path carries. It is at most
+    ``lam ** d``.
+    """
+    if not dynamics["detach_reset"]:
+        raise ValueError(
+            "the membrane path is defined here for a detached reset only; "
+            "without it the reset is one more way back for the gradient"
+        )
+    if not 0 <= max_lag <= step < x.n_steps:
+        raise ValueError(
+            f"need 0 <= max_lag <= step < {x.n_steps} steps, got step={step}, max_lag={max_lag}"
+        )
+    _, spikes = srnn.forward(weights, x, **dynamics)
+    kept = dynamics["lam"] * (1.0 - spikes[:, step - max_lag : step])  # (batch, max_lag, hidden)
+    # After the flip, index d - 1 holds the product over the steps step - d .. step - 1.
+    products = kept.flip(1).cumprod(dim=1)
+    rms = products.pow(2).mean(dim=(0, 2)).sqrt().cpu().numpy().astype(np.float64)
+    return np.concatenate([[1.0], rms])
+
+
 def decay_slope(decay: np.ndarray) -> float:
     """Least-squares slope of ``log decay[d]`` on the lag ``d``, lag 0 left out, per step.
 

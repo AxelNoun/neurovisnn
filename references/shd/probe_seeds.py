@@ -17,7 +17,9 @@ Consumes: ``data/shd_train.h5``, ``data/srnn_seed_<n>.pt`` (kept weights) and
   logarithm per step and its ratio to ``-dt / tau_mem``, the slope of the leak
   alone; no regime, no threshold. If the gradient is zero inside the window,
   the first lag where it is, and no slope. Then, per step, the mean of the
-  ratio over the seeds with its 95 % Student interval.
+  ratio over the seeds with its 95 % Student interval. Added after the curves
+  were seen, so exploratory (T028): next to each curve, what the membrane
+  alone would carry with the same spikes (``membrane_path``).
 
 Working hypothesis: exploratory for ``loss`` (the quantities were written down
 on 10 December 2026 when only seed 0 had been looked at, T026); fixed in
@@ -189,6 +191,7 @@ def measure_decay(seeds, device: torch.device) -> dict:
         )
         for step in DECAY_STEPS:
             decay = probe.backward_decay(weights, x, dynamics, step=step, max_lag=DECAY_MAX_LAG)
+            path = probe.membrane_path_decay(weights, x, dynamics, step=step, max_lag=DECAY_MAX_LAG)
             zero = np.flatnonzero(decay <= 0)
             slope = None if zero.size else probe.decay_slope(decay)
             rows.append(
@@ -201,9 +204,12 @@ def measure_decay(seeds, device: torch.device) -> dict:
                     "ratio_to_leak": None if slope is None else slope / leak_slope,
                     "decay_at_max_lag": float(decay[-1]),
                     "decay": decay.tolist(),
+                    # What the membrane alone would carry, spikes unchanged (T028).
+                    "membrane_path": path.tolist(),
                 }
             )
-            print(json.dumps({k: v for k, v in rows[-1].items() if k != "decay"}), flush=True)
+            shown = {k: v for k, v in rows[-1].items() if k not in ("decay", "membrane_path")}
+            print(json.dumps(shown), flush=True)
     per_step = []
     for step in DECAY_STEPS:
         ratios = np.array(
