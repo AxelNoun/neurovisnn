@@ -66,12 +66,15 @@ def _run(
     beta: float,
     detach_reset: bool,
     membrane_step: int | None = None,
+    recurrent_gradient: bool = True,
 ):
     """The loop of ``train_srnn.forward`` with ``offsets[:, n]`` added to the potential of step n.
 
     With ``membrane_step`` the loop stops at that step and returns its hidden
     membrane potentials, shape (batch, hidden); otherwise it returns the
-    readout and the spikes of the whole trial.
+    readout and the spikes of the whole trial. Without ``recurrent_gradient``
+    the forward pass is the same but no gradient goes through the recurrent
+    weights.
     """
     batch = x.n_recordings
     n_hidden, n_out = weights["w_out"].shape
@@ -90,9 +93,10 @@ def _run(
         reset = spk.detach() if detach_reset else spk
         spikes.append(spk)
         readout.append(mem_out)
+        recurrent_spk = spk if recurrent_gradient else spk.detach()
         mem, syn = (
             lam * mem * (1.0 - reset) + (1.0 - lam) * syn,
-            kappa * syn + drive[n] + spk @ weights["v_rec"],
+            kappa * syn + drive[n] + recurrent_spk @ weights["v_rec"],
         )
         mem_out, syn_out = (
             lam * mem_out + (1.0 - lam) * syn_out,
@@ -142,7 +146,15 @@ def membrane_gradient_norms(
     return gradient.pow(2).sum(dim=(0, 2)).sqrt().cpu().numpy().astype(np.float64)
 
 
-def backward_decay(weights: dict, x, dynamics: dict, *, step: int, max_lag: int) -> np.ndarray:
+def backward_decay(
+    weights: dict,
+    x,
+    dynamics: dict,
+    *,
+    step: int,
+    max_lag: int,
+    recurrent_gradient: bool = True,
+) -> np.ndarray:
     """How a gradient set at one time step fades on its way back in time: shape (max_lag + 1,).
 
     A gradient of one is set on every hidden membrane potential of ``step``
@@ -155,6 +167,11 @@ def backward_decay(weights: dict, x, dynamics: dict, *, step: int, max_lag: int)
     included. Without recurrent weights and without spikes it is ``lam ** d``,
     the leak of the membrane. The vector of ones is a convention: another
     direction of the injected gradient gives other numbers.
+
+    With ``recurrent_gradient=False`` the recurrent weights carry no gradient
+    (the forward pass is unchanged): this ablation of the backward pass leaves
+    the membrane as the only way back and, with a detached reset, gives
+    :func:`membrane_path_decay`.
     """
     if not 0 <= max_lag <= step < x.n_steps:
         raise ValueError(
@@ -167,7 +184,14 @@ def backward_decay(weights: dict, x, dynamics: dict, *, step: int, max_lag: int)
         dtype=weights["w_out"].dtype,
         requires_grad=True,
     )
-    membrane = _run(weights, x, offsets, **dynamics, membrane_step=step)
+    membrane = _run(
+        weights,
+        x,
+        offsets,
+        **dynamics,
+        membrane_step=step,
+        recurrent_gradient=recurrent_gradient,
+    )
     (gradient,) = torch.autograd.grad(membrane.sum(), offsets)
     mean_square = gradient[:, step - max_lag : step + 1].pow(2).mean(dim=(0, 2))
     return mean_square.sqrt().flip(0).cpu().numpy().astype(np.float64)

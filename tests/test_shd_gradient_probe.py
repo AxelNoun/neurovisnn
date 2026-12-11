@@ -301,3 +301,24 @@ def test_the_membrane_path_refuses_a_reset_that_is_not_detached() -> None:
         )
     with pytest.raises(ValueError, match="max_lag <= step"):
         probe.membrane_path_decay(weights, x, _decay_dynamics(), step=3, max_lag=4)
+
+
+def test_the_backward_decay_without_recurrent_gradient_is_the_membrane_path() -> None:
+    # The recurrent weights are kept: the spikes are those of the full network.
+    weights, x, _ = _case()
+    step = N_STEPS - 1
+    full = probe.backward_decay(weights, x, _decay_dynamics(), step=step, max_lag=8)
+    ablated = probe.backward_decay(
+        weights, x, _decay_dynamics(), step=step, max_lag=8, recurrent_gradient=False
+    )
+    path = probe.membrane_path_decay(weights, x, _decay_dynamics(), step=step, max_lag=8)
+    np.testing.assert_allclose(ablated, path, rtol=1e-12, atol=1e-15)
+    assert not np.allclose(full, ablated, rtol=1e-6)  # the recurrent path does carry gradient
+
+
+def test_the_ablation_changes_the_gradient_and_not_the_forward_pass() -> None:
+    weights, x, _ = _case()
+    offsets = torch.zeros((BATCH, N_STEPS, N_HID), dtype=torch.float64)
+    kept = probe._run(weights, x, offsets, **DYNAMICS)
+    ablated = probe._run(weights, x, offsets, **DYNAMICS, recurrent_gradient=False)
+    assert torch.equal(kept[0], ablated[0]) and torch.equal(kept[1], ablated[1])
