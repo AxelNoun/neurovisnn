@@ -43,6 +43,8 @@ The script sets aside 10 % of the training file for validation, keeps the epoch 
 
 On the machine it was written on (laptop graphics card with 6 GB), an epoch takes 2 to 4 minutes and the run needs about 2 GB on the card. With the same seed, two runs gave identical logs there; this was not checked on another machine.
 
+With `--probes` the script also runs the probes of `gradient_probe.py` after each epoch, on the first 256 validation recordings, and writes `results/seed_0_probes.npz`: one row per epoch for the norm `g(t)` of the gradient of the loss with respect to the hidden membrane potentials, for the sparsity of the hidden layer, and for the backward decay described below. The probes read the weights and change nothing: 2-epoch runs with the script before this option, with it off and with it on gave the same weights, bit for bit (`docs/gouvernance/DECISIONS.md`, D037). They add about 19 s to an epoch and 0.6 GB on the card. The ten published seeds were trained before this option existed, so their result files carry another sha256 of the script.
+
 ### Result (seed 0)
 
 | | This repository, seed 0 | Cramer et al. (2022), Table 1 |

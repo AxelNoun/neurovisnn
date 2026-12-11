@@ -31,7 +31,7 @@
  "sha256": {
   "train_srnn.py": {
    "in_the_results": "9c489905c1cc20bb71c139ba483b118d3c655c6871aed0bd152088803bea38ba",
-   "same_as_the_file_today": true
+   "same_as_the_file_today": false
   },
   "hparams": {
    "in_the_results": "602f2b4830b10183f3cc46b93bb4b16b0efd598c5cbbd846b7ba50ff1159507c",

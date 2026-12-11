@@ -27,6 +27,14 @@ Not part of the installed package. Needs ``torch``, ``numpy`` and ``h5py``
 
 A run that was interrupted continues with the same command. The test file is
 read once, after the last epoch.
+
+With ``--probes`` the probes of ``gradient_probe.py`` are run after each epoch
+on one fixed batch, the first validation recordings in index order, and
+written to ``results/seed_<seed>_probes.npz``: the norm of the gradient of the
+loss with respect to the hidden membrane potentials at each time step, the
+sparsity of the hidden layer at each time step, and the backward decay of
+D036 (``docs/gouvernance/DECISIONS.md``). They read the weights and change
+nothing: the weights of a run with the probes are those of a run without.
 """
 
 from __future__ import annotations
@@ -362,6 +370,11 @@ def main() -> int:
         "--epochs", type=int, help="override n_epochs (for a trial run; written to the result)"
     )
     parser.add_argument("--tag", default="", help="suffix of the output files (for a trial run)")
+    parser.add_argument(
+        "--probes",
+        action="store_true",
+        help="record the gradient and sparsity probes after each epoch (changes no weight)",
+    )
     args = parser.parse_args()
 
     with open(args.hparams, "rb") as handle:
@@ -394,6 +407,7 @@ def main() -> int:
     name = f"seed_{args.seed}{args.tag}"
     state_path = args.data / f"srnn_{name}.pt"
     result_path = args.results / f"{name}.json"
+    probes_path = args.results / f"{name}_probes.npz"
 
     torch.manual_seed(args.seed)
     torch.use_deterministic_algorithms(True, warn_only=True)
@@ -414,6 +428,18 @@ def main() -> int:
     log: list[dict] = []
     best = {"epoch": 0, "valid_accuracy": -1.0, "weights": None}
     seconds = 0.0
+    probes: list[dict] = []
+    probe_seconds = 0.0
+    if args.probes:
+        # Imported here: a run without the probes must not depend on that file.
+        import gradient_probe
+
+        # One batch, the same at every epoch, because g(t) depends on the batch
+        # size; validation recordings, never the test file.
+        probe_idx = valid_idx[: tr["batch_size"]]
+        probe_x, probe_y = make_batch(
+            train_events, probe_idx, cfg["n_steps"], net["n_inputs"], device
+        )
 
     if state_path.exists():
         state = torch.load(state_path, map_location=device, weights_only=False)
@@ -428,6 +454,13 @@ def main() -> int:
         optimiser.load_state_dict(state["optimiser"])
         rng.bit_generator.state = state["rng"]
         log, best, seconds = state["log"], state["best"], state["seconds"]
+        if args.probes != ("probes" in state):
+            sys.exit(
+                f"{state_path} was written {'with' if 'probes' in state else 'without'} --probes; "
+                "continue it the same way or use --tag to start a separate run"
+            )
+        if args.probes:
+            probes, probe_seconds = state["probes"], state["probe_seconds"]
         print(f"continuing after epoch {len(log)}", flush=True)
 
     for epoch in range(len(log) + 1, n_epochs + 1):
@@ -467,21 +500,27 @@ def main() -> int:
                 "valid_accuracy": valid["accuracy"],
                 "weights": {k: v.detach().clone() for k, v in weights.items()},
             }
+        saved = {
+            "hparams": hp,
+            "n_epochs": n_epochs,
+            "seed": args.seed,
+            "weights": {k: v.detach() for k, v in weights.items()},
+            "optimiser": optimiser.state_dict(),
+            "rng": rng.bit_generator.state,
+            "log": log,
+            "best": best,
+            "seconds": seconds,
+        }
+        if args.probes:
+            # After the timing of the epoch and outside it: weights of the end of the epoch.
+            probe_started = time.perf_counter()
+            probes.append(
+                gradient_probe.epoch_probes(weights, probe_x, probe_y, tr, cfg["dynamics"])
+            )
+            probe_seconds += time.perf_counter() - probe_started
+            saved["probes"], saved["probe_seconds"] = probes, probe_seconds
         args.data.mkdir(parents=True, exist_ok=True)
-        torch.save(
-            {
-                "hparams": hp,
-                "n_epochs": n_epochs,
-                "seed": args.seed,
-                "weights": {k: v.detach() for k, v in weights.items()},
-                "optimiser": optimiser.state_dict(),
-                "rng": rng.bit_generator.state,
-                "log": log,
-                "best": best,
-                "seconds": seconds,
-            },
-            state_path,
-        )
+        torch.save(saved, state_path)
         print(
             f"epoch {epoch:3d}/{n_epochs}  loss {entry['train_cross_entropy']:.4f}  "
             f"train {entry['train_accuracy_running']:.4f}  valid {valid['accuracy']:.4f}  "
@@ -559,6 +598,26 @@ def main() -> int:
         "epochs": log,
     }
     args.results.mkdir(parents=True, exist_ok=True)
+    if args.probes:
+        np.savez_compressed(
+            probes_path,
+            g=np.stack([p["g"] for p in probes]),
+            sparsity=np.stack([p["sparsity"] for p in probes]),
+            decay=np.stack([p["decay"] for p in probes]),
+            last_readout_max=np.array([p["last_readout_max"] for p in probes]),
+            penalty_above_from=np.array([p["penalty_above_from"] for p in probes]),
+            decay_steps=np.array(gradient_probe.DECAY_STEPS),
+            recordings=probe_idx,
+        )
+        result["probes"] = {
+            "file": probes_path.name,
+            "recordings": "the first validation recordings in index order, one batch",
+            "n_recordings": len(probe_idx),
+            "arrays": "one row per epoch: g and sparsity (steps), decay (steps of D036, lags)",
+            "decay_steps": list(gradient_probe.DECAY_STEPS),
+            "decay_max_lag": gradient_probe.DECAY_MAX_LAG,
+            "seconds": round(probe_seconds, 1),
+        }
     # Bytes, not text: the file must end with LF on every system.
     result_path.write_bytes((json.dumps(result, indent=1) + "\n").encode("utf-8"))
     print(
