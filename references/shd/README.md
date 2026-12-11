@@ -98,6 +98,20 @@ What this says and what it does not:
 - All ten runs come from the same `train_srnn.py` and `hparams.toml` (same sha256 in every result file). The ten runs took 65 hours of computation in total.
 - Seeds 0, 4, 7 and 8 were interrupted (lack of memory, restarts of the machine) and continued from their last finished epoch; seeds 1, 2, 3, 5, 6 and 9 ran in one go. That a continued run gives the same result as an uninterrupted one was checked on two epochs only (T009).
 
+### Probe the trained networks
+
+```bash
+python references/shd/probe_seeds.py --measure loss
+python references/shd/probe_seeds.py --measure decay --device cpu
+```
+
+Both read the kept weights of every seed (`data/srnn_seed_<n>.pt`) and validation recordings only; the test file is never read. `gradient_probe.py` holds the probes themselves, tested in `tests/test_shd_gradient_probe.py`.
+
+- `--measure loss` writes `results/probes_loss_gradient.json`: for each seed and each full batch of 256 validation recordings, where the norm `g(t)` of the gradient of the training loss with respect to the hidden membrane potentials peaks, where its cross-entropy part ends, from which step the penalties dominate it, and the sparsity of the hidden layer. On the ten seeds (30 batches) the cross-entropy part is exactly zero from two steps before the last maximum of a readout: the loss reads the maximum over time, so the late fall of `g(t)` comes from the loss, not from the backward pass. The slope of `log g(t)` is therefore not used as a sign of a vanishing gradient for this network (`docs/gouvernance/DECISIONS.md`, T022, T026). Exploratory.
+- `--measure decay` writes `results/backward_decay.json`: a gradient of one is set on the hidden membrane potentials of one step and followed back over 200 steps, at the steps 500, 1000, 1500 and 2000. The protocol was fixed before any value was read (D036). It never reaches zero. Where the network is active (steps 500 and 1000) the gradient first falls faster than the leak of the membrane alone, for 22 to 44 steps depending on the seed, then much more slowly: after 200 steps 0.11 to 0.28 of it is left, against 0.0067 for the leak. At step 2000, where the network is almost silent, it follows the leak. The curve is not an exponential there, so its single slope (0.24 to 0.26 of the slope of the leak on average at steps 500 and 1000) summarises it poorly: read the curves in the file (T024, T027).
+
+The numbers of the two files were computed with torch 2.15.0, the first on a graphics card, the second on the processor; another device can change the last digits.
+
 ## Export and render
 
 ```bash
