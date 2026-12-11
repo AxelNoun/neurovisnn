@@ -22,6 +22,10 @@ weights and their ``.grad`` as it found them.
 The file also holds :func:`sparsity_trace`, the share of silent hidden units
 at each time step for one batch, the input of the two sparsity indicators.
 
+:func:`backward_decay` is a second reading of the backward pass, which does
+not go through the training loss: a gradient set at one step, followed back
+in time.
+
 Not part of the installed package, and not called by ``train_srnn.py`` yet.
 """
 
@@ -52,6 +56,51 @@ def _load_train_srnn():
 srnn = _load_train_srnn()
 
 
+def _run(
+    weights: dict,
+    x,
+    offsets: torch.Tensor,
+    *,
+    kappa: float,
+    lam: float,
+    beta: float,
+    detach_reset: bool,
+    membrane_step: int | None = None,
+):
+    """The loop of ``train_srnn.forward`` with ``offsets[:, n]`` added to the potential of step n.
+
+    With ``membrane_step`` the loop stops at that step and returns its hidden
+    membrane potentials, shape (batch, hidden); otherwise it returns the
+    readout and the spikes of the whole trial.
+    """
+    batch = x.n_recordings
+    n_hidden, n_out = weights["w_out"].shape
+    drive = srnn.InputDrive.apply(weights["w_in"], x).unbind(dim=1)
+    shift = offsets.unbind(dim=1)
+    syn = drive[0].new_zeros((batch, n_hidden))
+    mem = drive[0].new_zeros((batch, n_hidden))
+    syn_out = drive[0].new_zeros((batch, n_out))
+    mem_out = drive[0].new_zeros((batch, n_out))
+    spikes, readout = [], []
+    for n in range(len(drive)):
+        mem = mem + shift[n]
+        if n == membrane_step:
+            return mem
+        spk = srnn.FastSigmoidSpike.apply(mem - 1.0, beta)
+        reset = spk.detach() if detach_reset else spk
+        spikes.append(spk)
+        readout.append(mem_out)
+        mem, syn = (
+            lam * mem * (1.0 - reset) + (1.0 - lam) * syn,
+            kappa * syn + drive[n] + spk @ weights["v_rec"],
+        )
+        mem_out, syn_out = (
+            lam * mem_out + (1.0 - lam) * syn_out,
+            kappa * syn_out + spk @ weights["w_out"],
+        )
+    return torch.stack(readout, dim=1), torch.stack(spikes, dim=1)
+
+
 def forward_with_offsets(
     weights: dict,
     x,
@@ -67,30 +116,7 @@ def forward_with_offsets(
     ``offsets`` has shape (batch, steps, hidden). With zeros it gives exactly
     the readout and the spikes of ``train_srnn.forward``.
     """
-    batch = x.n_recordings
-    n_hidden, n_out = weights["w_out"].shape
-    drive = srnn.InputDrive.apply(weights["w_in"], x).unbind(dim=1)
-    shift = offsets.unbind(dim=1)
-    syn = drive[0].new_zeros((batch, n_hidden))
-    mem = drive[0].new_zeros((batch, n_hidden))
-    syn_out = drive[0].new_zeros((batch, n_out))
-    mem_out = drive[0].new_zeros((batch, n_out))
-    spikes, readout = [], []
-    for n in range(len(drive)):
-        mem = mem + shift[n]
-        spk = srnn.FastSigmoidSpike.apply(mem - 1.0, beta)
-        reset = spk.detach() if detach_reset else spk
-        spikes.append(spk)
-        readout.append(mem_out)
-        mem, syn = (
-            lam * mem * (1.0 - reset) + (1.0 - lam) * syn,
-            kappa * syn + drive[n] + spk @ weights["v_rec"],
-        )
-        mem_out, syn_out = (
-            lam * mem_out + (1.0 - lam) * syn_out,
-            kappa * syn_out + spk @ weights["w_out"],
-        )
-    return torch.stack(readout, dim=1), torch.stack(spikes, dim=1)
+    return _run(weights, x, offsets, kappa=kappa, lam=lam, beta=beta, detach_reset=detach_reset)
 
 
 def membrane_gradient_norms(
@@ -114,6 +140,56 @@ def membrane_gradient_norms(
     # autograd.grad, not backward: the .grad of the weights must stay untouched.
     (gradient,) = torch.autograd.grad(cross_entropy + penalty, offsets)
     return gradient.pow(2).sum(dim=(0, 2)).sqrt().cpu().numpy().astype(np.float64)
+
+
+def backward_decay(weights: dict, x, dynamics: dict, *, step: int, max_lag: int) -> np.ndarray:
+    """How a gradient set at one time step fades on its way back in time: shape (max_lag + 1,).
+
+    A gradient of one is set on every hidden membrane potential of ``step``
+    (0-indexed), for every recording of the batch; entry ``d`` is the root mean
+    square, over recordings and units, of the gradient that reaches the
+    potentials of ``step - d``. Entry 0 is therefore 1, whatever the batch.
+
+    Unlike ``g(t)``, this does not depend on where the training loss acts: it
+    reads the backward pass alone, surrogate derivative and detached reset
+    included. Without recurrent weights and without spikes it is ``lam ** d``,
+    the leak of the membrane. The vector of ones is a convention: another
+    direction of the injected gradient gives other numbers.
+    """
+    if not 0 <= max_lag <= step < x.n_steps:
+        raise ValueError(
+            f"need 0 <= max_lag <= step < {x.n_steps} steps, got step={step}, max_lag={max_lag}"
+        )
+    n_hidden = weights["w_out"].shape[0]
+    offsets = torch.zeros(
+        (x.n_recordings, x.n_steps, n_hidden),
+        device=weights["w_out"].device,
+        dtype=weights["w_out"].dtype,
+        requires_grad=True,
+    )
+    membrane = _run(weights, x, offsets, **dynamics, membrane_step=step)
+    (gradient,) = torch.autograd.grad(membrane.sum(), offsets)
+    mean_square = gradient[:, step - max_lag : step + 1].pow(2).mean(dim=(0, 2))
+    return mean_square.sqrt().flip(0).cpu().numpy().astype(np.float64)
+
+
+def decay_slope(decay: np.ndarray) -> float:
+    """Least-squares slope of ``log decay[d]`` on the lag ``d``, lag 0 left out, per step.
+
+    To be read against ``log(lam) = -dt / tau_mem``, the slope of the leak alone.
+    """
+    values = np.asarray(decay, dtype=np.float64)[1:]
+    if values.size < 2:
+        raise ValueError(f"a slope needs at least 2 lags after lag 0, got {values.size}")
+    if not (np.isfinite(values).all() and (values > 0).all()):
+        raise ValueError(
+            "the decay must be finite and positive at every lag; "
+            "a zero means the gradient is cut, report the lag where it happens instead of a slope"
+        )
+    lags = np.arange(1, values.size + 1, dtype=np.float64)
+    centred = lags - lags.mean()
+    logs = np.log(values)
+    return float((centred * (logs - logs.mean())).sum() / (centred * centred).sum())
 
 
 @torch.no_grad()

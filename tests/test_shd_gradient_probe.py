@@ -193,3 +193,75 @@ def test_the_sparsity_trace_counts_a_spike_placed_by_hand() -> None:
     )
     trace = probe.sparsity_trace(weights, x, DYNAMICS)
     assert trace.tolist() == [1.0, 1.0, 0.5, 0.5]
+
+
+def _decay_dynamics() -> dict:
+    return dict(DYNAMICS)
+
+
+def test_the_backward_decay_of_a_silent_network_without_recurrence_is_the_leak() -> None:
+    weights, x, _ = _case()
+    weights["w_in"] = torch.zeros_like(weights["w_in"])
+    weights["v_rec"] = torch.zeros_like(weights["v_rec"])
+    decay = probe.backward_decay(weights, x, _decay_dynamics(), step=N_STEPS - 1, max_lag=8)
+    np.testing.assert_allclose(decay, DYNAMICS["lam"] ** np.arange(9), rtol=1e-12)
+    assert probe.decay_slope(decay) == pytest.approx(np.log(DYNAMICS["lam"]), rel=1e-12)
+
+
+def test_the_backward_decay_of_a_silent_recurrent_network_is_the_linear_recursion() -> None:
+    # No input: every potential is 0, no unit fires, and the surrogate derivative
+    # is the same constant everywhere. The network is then linear around 0 and a
+    # perturbation of the potentials can be followed by hand, step by step.
+    weights, x, _ = _case()
+    weights["w_in"] = torch.zeros_like(weights["w_in"])
+    lam, kappa, beta = DYNAMICS["lam"], DYNAMICS["kappa"], DYNAMICS["beta"]
+    surrogate = 1.0 / (1.0 + beta * 1.0) ** 2
+    v_rec = weights["v_rec"].detach().numpy()
+    expected = [1.0]
+    for lag in range(1, 9):
+        mem, syn = np.eye(N_HID), np.zeros((N_HID, N_HID))  # one row per perturbed unit
+        for _ in range(lag):
+            mem, syn = lam * mem + (1.0 - lam) * syn, kappa * syn + surrogate * mem @ v_rec
+        expected.append(float(np.sqrt((mem.sum(axis=1) ** 2).mean())))
+    decay = probe.backward_decay(weights, x, _decay_dynamics(), step=N_STEPS - 2, max_lag=8)
+    np.testing.assert_allclose(decay, expected, rtol=1e-12)
+    assert not np.allclose(decay, lam ** np.arange(9), rtol=1e-6)  # the recurrence is seen
+
+
+def test_the_backward_decay_is_cut_by_the_spikes_when_the_reset_is_detached() -> None:
+    # Without recurrent weights the only way back is the membrane itself, and a
+    # unit that fires at step n is reset: nothing of its potential reaches n + 1.
+    weights, x, _ = _case()
+    weights["v_rec"] = torch.zeros_like(weights["v_rec"])
+    _, spikes = srnn.forward(weights, x, **DYNAMICS)
+    spikes = spikes.detach().numpy()
+    step = N_STEPS - 1
+    assert 0 < spikes[:, :step].mean() < 1  # the case does fire
+    expected = [1.0]
+    for lag in range(1, 9):
+        kept = np.prod(DYNAMICS["lam"] * (1.0 - spikes[:, step - lag : step]), axis=1)
+        expected.append(float(np.sqrt((kept**2).mean())))
+    decay = probe.backward_decay(weights, x, _decay_dynamics(), step=step, max_lag=8)
+    np.testing.assert_allclose(decay, expected, rtol=1e-12, atol=1e-15)
+
+
+def test_the_backward_decay_leaves_the_weights_alone_and_refuses_a_lag_before_the_start() -> None:
+    weights, x, _ = _case()
+    before = {name: w.detach().clone() for name, w in weights.items()}
+    first = probe.backward_decay(weights, x, _decay_dynamics(), step=5, max_lag=5)
+    second = probe.backward_decay(weights, x, _decay_dynamics(), step=5, max_lag=5)
+    assert first.shape == (6,) and first[0] == 1.0
+    np.testing.assert_array_equal(first, second)
+    for name, w in weights.items():
+        assert w.grad is None and torch.equal(w.detach(), before[name])
+    with pytest.raises(ValueError, match="max_lag <= step"):
+        probe.backward_decay(weights, x, _decay_dynamics(), step=3, max_lag=4)
+    with pytest.raises(ValueError, match="max_lag <= step"):
+        probe.backward_decay(weights, x, _decay_dynamics(), step=N_STEPS, max_lag=1)
+
+
+def test_the_slope_refuses_a_cut_gradient() -> None:
+    with pytest.raises(ValueError, match="cut"):
+        probe.decay_slope(np.array([1.0, 0.5, 0.0, 0.0]))
+    with pytest.raises(ValueError, match="at least 2 lags"):
+        probe.decay_slope(np.array([1.0, 0.5]))
