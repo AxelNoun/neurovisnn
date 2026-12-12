@@ -26,7 +26,7 @@ from neurovisnn.modules.train.log import (
     save_training_log,
     silent_unit_ratio_by_epoch,
 )
-from neurovisnn.modules.train.narrative import render_training
+from neurovisnn.modules.train.narrative import MAX_TRACES, EpochTrace, render_training
 
 
 def _fractions() -> np.ndarray:
@@ -306,3 +306,110 @@ def test_a_bad_log_file_lists_all_its_structural_problems(tmp_path):
         load_training_log(path)
     text = str(caught.value)
     assert all(part in text for part in ("unknown key 'epoch'", "missing key 'epochs'", "'dt_ms'"))
+
+
+def test_a_panel_can_hide_its_values_and_write_its_marks_at_the_top():
+    box, xs, curve = (100, 100, 400, 200), [1, 2, 3, 4, 5], [Series("a", [0, 0.01, 0.02, 0.01, 0])]
+    plain = "".join(series_panel(box, xs, curve, y_max=0.02, marks=[(2, "one"), (4, "two")]))
+    quiet = "".join(
+        series_panel(
+            box,
+            xs,
+            curve,
+            y_max=0.02,
+            marks=[(2, "one"), (4, "two")],
+            show_values=False,
+            marks_at_top=True,
+        )
+    )
+    assert "a: 0.0 %" in plain and "a: " not in quiet and ">a<" in quiet
+    # A panel that stops at 2 % has its ticks at 0.5 %, not at a rounded "0 %" twice.
+    for label in ("0 %", "0.5 %", "1 %", "1.5 %", "2 %"):
+        assert f">{label}<" in plain
+    # Bottom: 12 above the lower edge, the second label 26 higher. Top: 26 and 52 under the edge.
+    assert 'y="288.00"' in plain and 'y="262.00"' in plain
+    assert 'y="126.00"' in quiet and 'y="152.00"' in quiet
+    assert 'y="288.00"' not in quiet
+
+
+def _traces(n_epochs: int = 3) -> list[EpochTrace]:
+    steps = np.arange(1, 6)
+    rising = np.outer(np.arange(1, n_epochs + 1) / n_epochs, np.linspace(0.0, 1.0, 5))
+    return [
+        EpochTrace(
+            title="Made-up trace",
+            x_values=steps,
+            x_label="time step",
+            curves={"first": rising, "second": rising / 2},
+            marks={"here": np.arange(2, 2 + n_epochs)},
+            note="made up",
+        )
+    ]
+
+
+def test_render_training_draws_the_traces_of_the_current_epoch(tmp_path):
+    scene = Scene(title="Made-up run", narrative="R5")
+    common = dict(population="hidden", video=False, still_at_epoch=2)
+    render_training(_network(), _log(), scene, tmp_path / "plain", **common)
+    result = render_training(
+        _network(),
+        _log(),
+        scene,
+        tmp_path / "traces",
+        traces=_traces(),
+        not_shown=["something else"],
+        **common,
+    )
+    assert result.audit_problems == []
+    still = (tmp_path / "traces" / "still.svg").read_text(encoding="utf-8")
+    plain = (tmp_path / "plain" / "still.svg").read_text(encoding="utf-8")
+    assert "Made-up trace" in still and "Made-up trace" not in plain
+    assert ">first<" in still and ">second<" in still and ">here<" in still
+    # Epoch 2 of 3: the first curve ends at 2/3 of the panel, the mark is at step 3.
+    panel_left, panel_width, top, height = 150.0, 400.0, 824.0, 120.0
+    assert f"{panel_left + panel_width:.2f},{top + height - 2 / 3 * height:.2f}" in still
+    assert f'd="M{panel_left + panel_width / 2:.2f} {top:.2f}L' in still
+    assert "stroke-dasharray" not in still
+    numbers = json.loads((tmp_path / "traces" / "numbers.json").read_text(encoding="utf-8"))
+    assert numbers["not_shown"] == ["something else"]
+    assert numbers["traces"] == [
+        {
+            "title": "Made-up trace",
+            "x_label": "time step",
+            "note": "made up",
+            "audit": "drawn as given by the caller, not recounted",
+            "curves": ["first", "second"],
+            "marks_by_epoch": {"here": [2.0, 3.0, 4.0]},
+        }
+    ]
+    plain_numbers = json.loads((tmp_path / "plain" / "numbers.json").read_text(encoding="utf-8"))
+    assert "traces" not in plain_numbers and len(plain_numbers["not_shown"]) == 2
+
+
+def test_render_training_refuses_a_trace_it_would_have_to_change():
+    good = _traces()[0]
+    bad = [
+        EpochTrace("too high", good.x_values, "x", {"a": np.full((3, 5), 1.5)}),
+        EpochTrace("wrong shape", good.x_values, "x", {"a": np.zeros((2, 5))}),
+        EpochTrace("no curve", good.x_values, "x", {}),
+        EpochTrace("bad mark", good.x_values, "x", {"a": np.zeros((3, 5))}, marks={"m": [1.0]}),
+    ]
+    with pytest.raises(ValueError) as error:
+        render_training(
+            _network(),
+            _log(),
+            Scene(narrative="R5"),
+            "unused",
+            population="hidden",
+            video=False,
+            traces=bad,
+        )
+    message = str(error.value)
+    assert f"at most {MAX_TRACES} traces" in message
+    for expected in (
+        "'too high', curve 'a' must be finite and in [0, 1]",
+        "'wrong shape', curve 'a' has shape (2, 5), expected (3, 5)",
+        "'no curve' holds no curve",
+        "'bad mark', mark 'm' needs one finite position per epoch",
+    ):
+        assert expected in message

@@ -299,6 +299,8 @@ def series_panel(
     y_max: float = 1.0,
     percent: bool = True,
     marks: Sequence[tuple[float, str]] = (),
+    show_values: bool = True,
+    marks_at_top: bool = False,
 ) -> list[str]:
     """Curves over a shared x axis, drawn up to position ``upto`` (included).
 
@@ -308,7 +310,10 @@ def series_panel(
     stop there, a cursor is drawn, and the value of each curve at that
     position is written next to its name; a mark is drawn once it is reached.
     The values are joined by straight segments: nothing is measured between
-    two positions.
+    two positions. Without ``show_values`` the names of the curves are written
+    alone, for a panel whose last position is not the one of interest. The
+    labels of several marks are written one above the other, at the bottom of
+    the panel or, with ``marks_at_top``, under its upper edge.
     """
     theme = notation.THEME
     left, top, width, height = box
@@ -338,7 +343,8 @@ def series_panel(
                 f'<path d="M{left:.2f} {py(y):.2f}L{left + width:.2f} {py(y):.2f}" '
                 f'stroke="{theme["panel"]}" stroke-width="2"/>'
             )
-        label = f"{100.0 * y:.0f} %" if percent else f"{y:g}"
+        # ``g``, not a fixed number of decimals: a panel that stops at 2 % has ticks at 0.5 %.
+        label = f"{round(100.0 * y, 6):g} %" if percent else f"{y:g}"
         out.append(
             notation.text(left - 14, py(y) + 7, label, 20, fill=theme["muted"], anchor="end")
         )
@@ -373,6 +379,7 @@ def series_panel(
         )
     if title:
         out.append(notation.text(left, top - 54, title, 24, weight="bold"))
+    n_drawn_marks = 0
     for x, label in marks:
         if x > float(x_values[last]):
             continue
@@ -382,11 +389,15 @@ def series_panel(
         )
         anchor = "end" if px(x) > left + width / 2 else "start"
         offset = -8.0 if anchor == "end" else 8.0
-        out.append(
-            notation.text(
-                px(x) + offset, top + height - 12, label, 20, fill=theme["muted"], anchor=anchor
-            )
+        label_y = (
+            top + 26 + 26 * n_drawn_marks
+            if marks_at_top
+            else top + height - 12 - 26 * n_drawn_marks
         )
+        out.append(
+            notation.text(px(x) + offset, label_y, label, 20, fill=theme["muted"], anchor=anchor)
+        )
+        n_drawn_marks += 1
     legend_x = left
     for curve in series:
         if len(curve.values) != len(x_values):
@@ -413,10 +424,12 @@ def series_panel(
             f'<path d="M{legend_x:.2f} {top - 24:.2f}L{legend_x + 44:.2f} {top - 24:.2f}" '
             f'stroke="{colour}" stroke-width="{stroke_width:.2f}"/>'
         )
-        label = f"{curve.name}: {shown(float(curve.values[last]))}"
+        label = curve.name
+        if show_values:
+            label = f"{curve.name}: {shown(float(curve.values[last]))}"
         out.append(notation.text(legend_x + 54, top - 17, label, 20))
         # Room for the widest value, so that the names do not move between frames.
-        legend_x += 54 + 0.62 * 20 * (len(curve.name) + 10) + 30
+        legend_x += 54 + 0.62 * 20 * (len(curve.name) + (10 if show_values else 1)) + 30
     if upto is not None:
         x = px(float(x_values[last]))
         out.append(

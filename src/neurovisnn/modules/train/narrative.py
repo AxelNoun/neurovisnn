@@ -11,14 +11,19 @@ Time in the video is the epoch: each epoch is held for a whole number of
 frames. Nothing is interpolated between two epochs, because nothing was
 measured there.
 
-What it does not show: layer sparsity and the temporal gradient signature. A
-log of spike fractions per epoch does not hold what they need.
+What it does not show by itself: layer sparsity and the temporal gradient
+signature. A log of spike fractions per epoch does not hold what they need.
+A caller that measured something along another axis at each epoch (a gradient
+norm at each time step, for instance) can pass it as :class:`EpochTrace`: a
+second row of panels then shows, for the current epoch, the curves it was
+given. They are drawn as given and are not recounted by the audit.
 """
 
 from __future__ import annotations
 
 import json
-from dataclasses import asdict
+from collections.abc import Sequence
+from dataclasses import asdict, dataclass
 from pathlib import Path
 
 import numpy as np
@@ -39,7 +44,7 @@ from neurovisnn.modules.train.log import (
     silent_unit_ratio_by_epoch,
 )
 
-__all__ = ["render_training"]
+__all__ = ["EpochTrace", "render_training"]
 
 # The diagram keeps the upper part of the picture, the panels the lower part.
 _DIAGRAM_BOTTOM = 480.0  # passed to the layout as the room left under the nodes
@@ -47,6 +52,72 @@ _PANEL_TOP = 690.0
 _PANEL_HEIGHT = 250.0
 _PANEL_LEFT = (150.0, 1060.0)
 _PANEL_WIDTH = 710.0
+# With traces: two rows of lower panels, and the diagram pushed up.
+_TRACES_DIAGRAM_BOTTOM = 500.0  # the loop of a recurrent population stays under the subtitle
+_TRACES_EPOCH_TOP = 586.0
+_TRACES_EPOCH_HEIGHT = 90.0
+_TRACES_TOP = 824.0
+_TRACES_HEIGHT = 120.0
+_TRACES_LEFT = (150.0, 760.0, 1370.0)
+_TRACES_WIDTH = 400.0
+MAX_TRACES = len(_TRACES_LEFT)
+# Written to the file of numbers unless the caller says otherwise.
+_NOT_SHOWN = (
+    "layer sparsity (needs the spikes of every time step)",
+    "temporal gradient signature (needs the gradient norms)",
+)
+
+
+@dataclass(frozen=True)
+class EpochTrace:
+    """One panel whose curves change with the epoch.
+
+    ``x_values`` is the axis of the panel (time steps, lags): the same at every
+    epoch. ``curves`` maps the name of a curve to an array of shape
+    ``(n_epochs, len(x_values))``, with values in ``[0, y_max]``; the first one
+    is emphasised. ``marks`` maps a label to one position on the x axis per
+    epoch, drawn as a vertical line. ``note`` says in words what the curves
+    are and how they were scaled; it is written to the file of numbers.
+    """
+
+    title: str
+    x_values: Sequence[float]
+    x_label: str
+    curves: dict[str, np.ndarray]
+    y_max: float = 1.0
+    percent: bool = True
+    marks: dict[str, np.ndarray] | None = None
+    note: str = ""
+
+    def problems(self, n_epochs: int) -> list[str]:
+        out: list[str] = []
+        n_x = len(self.x_values)
+        if n_x < 2:
+            out.append(f"trace '{self.title}' needs at least 2 positions on its axis")
+        if not self.y_max > 0:
+            out.append(f"trace '{self.title}': y_max must be > 0, got {self.y_max!r}")
+        if not self.curves:
+            out.append(f"trace '{self.title}' holds no curve")
+        for name, values in self.curves.items():
+            arr = np.asarray(values, dtype=float)
+            if arr.shape != (n_epochs, n_x):
+                out.append(
+                    f"trace '{self.title}', curve '{name}' has shape {arr.shape}, "
+                    f"expected ({n_epochs}, {n_x})"
+                )
+            elif not np.isfinite(arr).all() or (arr < 0).any() or (arr > self.y_max).any():
+                # Refused, not clipped: a clipped curve would show a value that was not given.
+                out.append(
+                    f"trace '{self.title}', curve '{name}' must be finite and in "
+                    f"[0, {self.y_max:g}]; scale it before passing it"
+                )
+        for label, positions in (self.marks or {}).items():
+            arr = np.asarray(positions, dtype=float)
+            if arr.shape != (n_epochs,) or not np.isfinite(arr).all():
+                out.append(
+                    f"trace '{self.title}', mark '{label}' needs one finite position per epoch"
+                )
+        return out
 
 
 def render_training(
@@ -64,6 +135,8 @@ def render_training(
     video: bool = True,
     still_at_epoch: int | None = None,
     extra_numbers: dict[str, object] | None = None,
+    traces: Sequence[EpochTrace] = (),
+    not_shown: Sequence[str] = _NOT_SHOWN,
 ) -> Outputs:
     """Render a training run epoch by epoch and write the files into ``out_dir``.
 
@@ -72,6 +145,9 @@ def render_training(
     shares in [0, 1]; the first one is emphasised. ``marks`` maps a label to an
     epoch number, drawn as a vertical line once that epoch is reached. The
     still shows the run up to ``still_at_epoch``, the last epoch by default.
+    ``traces`` adds a second row of at most three panels, each showing the
+    curves of the current epoch (see :class:`EpochTrace`). ``not_shown`` is
+    written to the file of numbers: say there what the picture leaves out.
 
     The audit runs first. If it fails, nothing is rendered.
     """
@@ -98,6 +174,10 @@ def render_training(
         problems.append(f"still_at_epoch = {still_at_epoch} is not an epoch of the log")
     if frames_per_epoch < 1:
         problems.append("frames_per_epoch must be at least 1")
+    if len(traces) > MAX_TRACES:
+        problems.append(f"at most {MAX_TRACES} traces fit on the picture, got {len(traces)}")
+    for trace in traces:
+        problems += trace.problems(log.n_epochs)
     if scene.layout not in LAYOUTS:
         raise NotImplementedError(
             f"layout '{scene.layout}' is not implemented yet; available: {sorted(LAYOUTS)}"
@@ -129,7 +209,10 @@ def render_training(
         f"One value per epoch, on {log.evaluated_on or 'the evaluation set'} - "
         f"fill: mean rate of the population, scaled to its maximum over the run"
     )
-    positions = LAYOUTS[scene.layout](network, *SIZE, bottom=_DIAGRAM_BOTTOM)
+    diagram_bottom = _TRACES_DIAGRAM_BOTTOM if traces else _DIAGRAM_BOTTOM
+    epoch_top = _TRACES_EPOCH_TOP if traces else _PANEL_TOP
+    epoch_height = _TRACES_EPOCH_HEIGHT if traces else _PANEL_HEIGHT
+    positions = LAYOUTS[scene.layout](network, *SIZE, bottom=diagram_bottom)
     epochs = [float(e) for e in log.epochs]
     top_rate = float(rate_hz.max()) or 1.0
     mark_list = [
@@ -148,7 +231,7 @@ def render_training(
         panels: list[str] = []
         if accuracy_series:
             panels += series_panel(
-                (_PANEL_LEFT[0], _PANEL_TOP, _PANEL_WIDTH, _PANEL_HEIGHT),
+                (_PANEL_LEFT[0], epoch_top, _PANEL_WIDTH, epoch_height),
                 epochs,
                 accuracy_series,
                 upto=index,
@@ -157,7 +240,7 @@ def render_training(
                 marks=mark_list,
             )
         panels += series_panel(
-            (_PANEL_LEFT[1], _PANEL_TOP, _PANEL_WIDTH, _PANEL_HEIGHT),
+            (_PANEL_LEFT[1], epoch_top, _PANEL_WIDTH, epoch_height),
             epochs,
             unit_series,
             upto=index,
@@ -165,6 +248,25 @@ def render_training(
             x_label="epoch",
             marks=mark_list,
         )
+        for left, trace in zip(_TRACES_LEFT, traces, strict=False):
+            panels += series_panel(
+                (left, _TRACES_TOP, _TRACES_WIDTH, _TRACES_HEIGHT),
+                [float(x) for x in trace.x_values],
+                [
+                    Series(name, [float(v) for v in np.asarray(values)[index]], emphasis=i == 0)
+                    for i, (name, values) in enumerate(trace.curves.items())
+                ],
+                title=trace.title,
+                x_label=trace.x_label,
+                y_max=trace.y_max,
+                percent=trace.percent,
+                marks=[
+                    (float(np.asarray(where)[index]), label)
+                    for label, where in (trace.marks or {}).items()
+                ],
+                show_values=False,
+                marks_at_top=True,
+            )
         state = FrameState(
             index=frame_number,
             t_ms=0.0,
@@ -233,10 +335,7 @@ def render_training(
         "tau_dead_in_hz_at_this_dt": tau_hz,
         "marks": dict(marks or {}),
         "still_at_epoch": int(log.epochs[still_index]),
-        "not_shown": [
-            "layer sparsity (needs the spikes of every time step)",
-            "temporal gradient signature (needs the gradient norms)",
-        ],
+        "not_shown": list(not_shown),
         "epochs": [int(e) for e in log.epochs],
         "dead_neuron_ratio": [round(float(v), 6) for v in dead],
         "silent_unit_ratio": [round(float(v), 6) for v in silent],
@@ -244,6 +343,22 @@ def render_training(
         "fill_divisor_hz": round(top_rate, 6),
         "scalars": {name: [round(float(v), 6) for v in log.scalars[name]] for name in accuracies},
     }
+    if traces:
+        # What the second row shows at the epoch of the still, and what it is.
+        numbers["traces"] = [
+            {
+                "title": trace.title,
+                "x_label": trace.x_label,
+                "note": trace.note,
+                "audit": "drawn as given by the caller, not recounted",
+                "curves": list(trace.curves),
+                "marks_by_epoch": {
+                    label: [float(v) for v in np.asarray(where)]
+                    for label, where in (trace.marks or {}).items()
+                },
+            }
+            for trace in traces
+        ]
     if extra_numbers is not None:
         numbers["extra"] = extra_numbers
     (out / "numbers.json").write_text(json.dumps(numbers, indent=2) + "\n", encoding="utf-8")
