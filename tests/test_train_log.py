@@ -330,6 +330,18 @@ def test_a_panel_can_hide_its_values_and_write_its_marks_at_the_top():
     assert 'y="288.00"' in plain and 'y="262.00"' in plain
     assert 'y="126.00"' in quiet and 'y="152.00"' in quiet
     assert 'y="288.00"' not in quiet
+    assert 'stroke-width="7"' not in plain + quiet
+    haloed = series_panel(box, xs, curve, y_max=0.02, marks=[(2, "one")], mark_halo=True)
+    joined = "".join(haloed)
+    # The halo, then the label, both before the curve: a label never hides a value.
+    assert joined.count(">one<") == 2 and joined.count('stroke="#ffffff" stroke-width="7"') == 1
+    assert joined.rindex(">one<") < joined.index("<polyline")
+    under = "".join(
+        series_panel(box, xs, curve, y_max=0.02, marks=[(2, "one"), (4, "two")], marks_below=True)
+    )
+    # Both labels on one line under the axis (300 + 60), none inside the panel.
+    assert 'x="100.00" y="360.00"' in under and ">one - two<" in under
+    assert ">one<" not in under and ">two<" not in under
 
 
 def _traces(n_epochs: int = 3) -> list[EpochTrace]:

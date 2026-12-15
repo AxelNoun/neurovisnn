@@ -301,6 +301,8 @@ def series_panel(
     marks: Sequence[tuple[float, str]] = (),
     show_values: bool = True,
     marks_at_top: bool = False,
+    mark_halo: bool = False,
+    marks_below: bool = False,
 ) -> list[str]:
     """Curves over a shared x axis, drawn up to position ``upto`` (included).
 
@@ -313,7 +315,13 @@ def series_panel(
     two positions. Without ``show_values`` the names of the curves are written
     alone, for a panel whose last position is not the one of interest. The
     labels of several marks are written one above the other, at the bottom of
-    the panel or, with ``marks_at_top``, under its upper edge.
+    the panel or, with ``marks_at_top``, under its upper edge. With
+    ``mark_halo`` they are written after all the lines of the marks, on a halo
+    of the background colour, so that the line of another mark does not cross
+    them; the curves are still drawn over them, a label never hides a value.
+    With ``marks_below`` the labels are written together under the axis, on
+    the left, and nothing is written inside the panel: for a small panel whose
+    curves would cross them. The labels must then say where their mark is.
     """
     theme = notation.THEME
     left, top, width, height = box
@@ -380,6 +388,8 @@ def series_panel(
     if title:
         out.append(notation.text(left, top - 54, title, 24, weight="bold"))
     n_drawn_marks = 0
+    late_labels: list[str] = []
+    below: list[str] = []
     for x, label in marks:
         if x > float(x_values[last]):
             continue
@@ -394,10 +404,22 @@ def series_panel(
             if marks_at_top
             else top + height - 12 - 26 * n_drawn_marks
         )
-        out.append(
-            notation.text(px(x) + offset, label_y, label, 20, fill=theme["muted"], anchor=anchor)
+        written = notation.text(
+            px(x) + offset, label_y, label, 20, fill=theme["muted"], anchor=anchor
         )
+        if marks_below:
+            below.append(label)
+        elif mark_halo:
+            halo = f'<text stroke="{theme["background"]}" stroke-width="7" stroke-linejoin="round" '
+            late_labels += [written.replace("<text ", halo, 1), written]
+        else:
+            out.append(written)
         n_drawn_marks += 1
+    out += late_labels
+    if below:
+        out.append(
+            notation.text(left, top + height + 60, " - ".join(below), 20, fill=theme["muted"])
+        )
     legend_x = left
     for curve in series:
         if len(curve.values) != len(x_values):

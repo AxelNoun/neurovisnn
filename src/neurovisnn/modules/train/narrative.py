@@ -238,6 +238,7 @@ def render_training(
                 title="Accuracy",
                 x_label="epoch",
                 marks=mark_list,
+                marks_below=bool(traces),
             )
         panels += series_panel(
             (_PANEL_LEFT[1], epoch_top, _PANEL_WIDTH, epoch_height),
@@ -247,6 +248,7 @@ def render_training(
             title=f"Share of the units of '{network.populations[population].name}'",
             x_label="epoch",
             marks=mark_list,
+            marks_below=bool(traces),
         )
         for left, trace in zip(_TRACES_LEFT, traces, strict=False):
             panels += series_panel(
@@ -266,6 +268,7 @@ def render_training(
                 ],
                 show_values=False,
                 marks_at_top=True,
+                mark_halo=True,
             )
         state = FrameState(
             index=frame_number,
