@@ -26,7 +26,9 @@
   9
  ],
  "seeds_missing": [],
- "ignored_files": [],
+ "ignored_files": [
+  "seed_8_probes.json"
+ ],
  "status": "final",
  "sha256": {
   "train_srnn.py": {
