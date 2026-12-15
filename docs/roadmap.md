@@ -28,7 +28,7 @@ Exit criteria:
 - `train` module: the three indicators ported from neurovis3d, each with its oracle: done on 4 December 2026
 - first video from real data, with its numbers file: done on 5 December 2026 (mean firing rates on 20 test recordings)
 - narrative R5 (over the course of training): done on 8 December 2026 for the accuracies and the dead neuron ratio, with the command `neurovisnn render-training` since 10 December 2026; layer sparsity per time step and the gradient probes can be recorded during training since 11 December 2026 (`train_srnn.py --probes`); they are drawn by `references/shd/make_training_video.py` since 12 December 2026 (three panels per epoch), rendered on the 200 epochs of seed 8 on 15 December 2026; one seed only
-- reproduction from a fresh clone, tried on 15 December 2026: installation and tests pass; the training video needs the exported network, which is not committed, so the seed has to be trained first (6 to 9 hours). Not tried by an outside person yet
+- reproduction from a fresh clone, tried on 15 December 2026: installation and tests pass; the training videos of seeds 0 and 8 come out with the frame hashes of the repository, their exported networks being committed since that day; the first video still needs a file that is written after training (6 to 9 hours). Not tried by an outside person yet
 
 ## 3. Proposals and questions
 
