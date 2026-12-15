@@ -46,8 +46,8 @@ Critère de sortie : une personne extérieure reproduit la vidéo à partir du d
 
 ## Palier 3. Propositions et questions
 
-- trois variantes par rendu, avec ce que chacune montre et cache
-- trois suggestions par variante, appliquées comme retouches du fichier de scène (application faite le 15 décembre 2026, D042 : la commande écrit un nouveau fichier de scène et ne touche pas à celui qu'on lui donne ; seule la variante `flow` a des suggestions pour l'instant)
+- trois variantes par rendu, avec ce que chacune montre et cache (dispositions `flow` et `motif` faites, `motif` le 15 décembre 2026, D043 ; `anatomy` vient au palier 4)
+- trois suggestions par variante, appliquées comme retouches du fichier de scène (application faite le 15 décembre 2026, D042 : la commande écrit un nouveau fichier de scène et ne touche pas à celui qu'on lui donne ; les variantes `flow` et `motif` ont chacune leurs trois suggestions)
 - les cinq questions standard, posées seulement quand la réponse change le sens
 - plusieurs conditions côte à côte (récits R2 et R3) (fait le 10 décembre 2026, D034 : panneaux côte à côte, une horloge et une échelle communes, audit par condition ; essayé sur des pointes fabriquées à réponse connue et sur la démonstration synthétique ; essayé avec deux conditions sur le réseau de référence 1 le 15 décembre 2026, chiffres anglais et allemands, D041, T033 ; R3 pas encore sur un réseau de référence ; la variabilité entre essais est montrée par un intervalle de la moyenne à 95 %, D035, sans test entre conditions)
 
