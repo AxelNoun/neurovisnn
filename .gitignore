@@ -18,7 +18,9 @@ out/
 *.mp4
 !docs/assets/*.mp4
 
-# Data: downloaded or simulated, never committed
+# Data: downloaded or simulated, never committed. Two exceptions, added by hand with
+# `git add -f` (D040): references/shd/data/srnn_seed_0.nir and srnn_seed_8.nir, the exported
+# networks that the training videos need for their diagram.
 data/
 references/shd/data/
 references/pd14/data/

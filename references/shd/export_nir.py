@@ -3,7 +3,8 @@
 Consumes: ``references/shd/data/srnn_seed_<seed>.pt`` (written by
 ``train_srnn.py``), ``references/shd/data/shd_test.h5`` and the hyperparameter
 file stored in the weights file.
-Produces, in ``references/shd/data/`` (not committed): ``srnn_seed_<seed>.nir``
+Produces, in ``references/shd/data/`` (not committed, except the network files
+of seeds 0 and 8, D040): ``srnn_seed_<seed>.nir``
 (the network) and ``srnn_seed_<seed>_test.nir`` (NIRData: spikes of the input
 and hidden populations and membrane potential of the readout units), plus
 ``references/shd/results/export_seed_<seed>.json`` (what was exported and the
