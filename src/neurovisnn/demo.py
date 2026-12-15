@@ -124,6 +124,15 @@ def demo_conditions(
     design = demo_design()
     design.conditions = [name for name in names for _ in range(n_trials)]
     design.reference = names[0]
+    intact = CONDITIONS[names[0]]
+    design.weight_factors = {
+        name: {
+            key: CONDITIONS[name][number] / intact[number]
+            for number, key in (("inhibition", ("inh", "exc")), ("input_gain", ("input", "exc")))
+            if CONDITIONS[name][number] != intact[number]
+        }
+        for name in names[1:]
+    }
     return recording, design
 
 

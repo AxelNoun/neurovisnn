@@ -81,7 +81,11 @@ def layout_variants() -> tuple[Variant, ...]:
                     "(levels are then not comparable between populations)",
                     {"normalisation": "local"},
                 ),
-                Suggestion("Go back to the path of the signal", {"layout": "flow"}),
+                Suggestion(
+                    "Draw the loops only, when the projections between them hide everything "
+                    "(the picture says how many are left out)",
+                    {"projections_drawn": "within_loops"},
+                ),
             ),
         ),
     )

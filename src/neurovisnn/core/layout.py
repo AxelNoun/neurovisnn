@@ -28,6 +28,7 @@ from neurovisnn.core.model import Network, Projection
 __all__ = [
     "LAYOUTS",
     "Positions",
+    "between_loops",
     "flow_layers",
     "flow_layout",
     "motif_columns",
@@ -189,6 +190,25 @@ def motif_groups(network: Network) -> list[list[str]]:
         partners[min(candidates, key=rank)].append(pid)
         paired.add(pid)
     return [[pid, *partners.get(pid, [])] for pid in pops if pid not in paired]
+
+
+def between_loops(network: Network) -> list[Projection]:
+    """Projections that join two different local loops of :func:`motif_groups`.
+
+    A local loop is a group of several populations. A projection from or to a
+    population without a partner (an input, a recorder) is not in the list. A
+    modulatory projection follows the projection it acts on.
+    """
+    loop_of = {pid: group[0] for group in motif_groups(network) if len(group) > 1 for pid in group}
+
+    def crosses(source: str, target: str) -> bool:
+        return source in loop_of and target in loop_of and loop_of[source] != loop_of[target]
+
+    return [
+        proj
+        for proj in network.projections
+        if crosses(*(proj.modulates if proj.nature == "modulatory" else proj.key))
+    ]
 
 
 def motif_columns(network: Network) -> list[list[str]]:

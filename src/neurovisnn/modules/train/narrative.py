@@ -157,6 +157,8 @@ def render_training(
     problems: list[str] = []
     if scene.narrative != "R5":
         problems.append(f"the scene has narrative '{scene.narrative}'; this rendering is 'R5'")
+    if scene.projections_drawn != "all":
+        problems.append("narrative 'R5' draws every projection: set projections_drawn = 'all'")
     if population not in network.populations:
         problems.append(f"population '{population}' is not in the network")
     if population not in log.spike_fraction:

@@ -8,8 +8,12 @@ title = "Neurovisnn demo: an excitatory-inhibitory loop"
 # "evidence": the grouping of cells must not come from the result being shown.
 status = "illustration"
 
-# Layout of the diagram. Only "flow" exists today; see `neurovisnn propose`.
+# Layout of the diagram: "flow" or "motif"; see `neurovisnn propose`.
 layout = "flow"
+
+# "all", or "within_loops": the projections between two local loops are not
+# drawn, and the picture says how many are left out.
+projections_drawn = "all"
 
 # "global": one scale for all populations, fill levels are comparable.
 # "local":  each population on its own scale, levels are NOT comparable.

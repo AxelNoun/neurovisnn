@@ -705,6 +705,8 @@ def conditions_svg(
     footer: str = "",
     size: tuple[int, int] = (1920, 1080),
     radius: float | None = None,
+    networks: Sequence[Network] | None = None,
+    notes: Sequence[Sequence[str]] | None = None,
 ) -> str:
     """The same network once per condition, side by side, at the same instant.
 
@@ -712,7 +714,9 @@ def conditions_svg(
     are already those of the panel on the whole canvas. All panels use one node
     size, and the caller scales their states on one scale: a fuller node or a
     thicker edge in one panel then means a higher value than in the other.
-    The epoch bar is drawn once: the panels share their clock.
+    The epoch bar is drawn once: the panels share their clock. ``networks``
+    gives the network of each panel when a condition changes its projections,
+    and ``notes`` the lines that say so under the heading of each panel.
     """
     width, height = size
     theme = notation.THEME
@@ -725,7 +729,7 @@ def conditions_svg(
     edges: list[float] = []
     for k, (heading, subheading, positions, state) in enumerate(panels):
         panel_defs, panel_body = _network_elements(
-            network, positions, state, radius, size, f"nv-clip-{k}"
+            networks[k] if networks else network, positions, state, radius, size, f"nv-clip-{k}"
         )
         defs += panel_defs
         xs = [x for x, _ in positions.values()]
@@ -744,6 +748,10 @@ def conditions_svg(
                     fill=theme["muted"],
                     anchor="middle",
                 )
+            )
+        for row, line in enumerate(notes[k] if notes else ()):
+            body.append(
+                notation.text(centre, _HEADER_HEIGHT + 108 + 26 * row, line, 20, anchor="middle")
             )
         body += panel_body
     # A thin line half-way between two neighbouring panels.

@@ -17,15 +17,19 @@ between two panels says nothing about what a new set of trials would give.
 
 from __future__ import annotations
 
+from dataclasses import replace
+
 import numpy as np
 
-from neurovisnn.core.model import Design, Recording
+from neurovisnn.core.model import Design, Network, Recording
 from neurovisnn.core.scene import CONDITIONS_SHOWN, R3_ROLES, Scene
 from neurovisnn.core.timeline import ProjectionKey, Timeline
 from neurovisnn.core.vocab import Normalisation
 
 __all__ = [
+    "condition_network",
     "condition_order",
+    "factor_lines",
     "roles",
     "shared_scale",
     "split_recording",
@@ -39,6 +43,50 @@ Scaled = tuple[dict[str, np.ndarray], dict[ProjectionKey, np.ndarray]]
 def trials_of(design: Design, condition: str) -> list[int]:
     """Indices of the trials that carry this condition, in order."""
     return [i for i, label in enumerate(design.conditions) if label == condition]
+
+
+def condition_network(network: Network, design: Design, condition: str) -> Network:
+    """The network as it is in one condition, after ``Design.weight_factors``.
+
+    A projection whose factor is 0 is cut: it is absent, and so is what
+    modulates it. Any other factor scales its mean weight. Raises
+    ``ValueError`` when a factor names no projection.
+    """
+    factors = design.weight_factors.get(condition, {})
+    known = {proj.key for proj in network.projections if proj.nature != "modulatory"}
+    unknown = [key for key in factors if key not in known]
+    if unknown:
+        raise ValueError(
+            f"weight_factors of condition '{condition}' name projections that the network "
+            f"does not have: {['->'.join(key) for key in unknown]}"
+        )
+    kept = []
+    for proj in network.projections:
+        if proj.nature == "modulatory":
+            if factors.get(tuple(proj.modulates), 1.0) > 0:
+                kept.append(proj)
+            continue
+        factor = factors.get(proj.key, 1.0)
+        if factor == 0:
+            continue
+        if factor != 1:
+            proj = replace(proj, weight=(1.0 if proj.weight is None else proj.weight) * factor)
+        kept.append(proj)
+    return Network(network.populations, kept, network.name)
+
+
+def factor_lines(network: Network, design: Design, condition: str) -> list[str]:
+    """What a condition does to the weights, as written above its panel.
+
+    Two lines at most, the room there is; ``numbers.json`` holds all of them.
+    """
+    changed = [
+        f"{network.populations[source].name} \u2192 {network.populations[target].name}: "
+        + ("cut" if factor == 0 else f"w \u00d7 {factor:.2f}")
+        for (source, target), factor in design.weight_factors.get(condition, {}).items()
+        if factor != 1
+    ]
+    return changed if len(changed) <= 2 else [changed[0], f"and {len(changed) - 1} more changes"]
 
 
 def condition_order(scene: Scene, design: Design) -> list[str]:

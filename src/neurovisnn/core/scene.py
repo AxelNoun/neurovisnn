@@ -28,6 +28,7 @@ __all__ = [
     "CONDITIONS_SHOWN",
     "GROUPINGS",
     "NARRATIVES",
+    "PROJECTIONS_DRAWN",
     "R3_ROLES",
     "Scene",
     "SceneError",
@@ -59,6 +60,12 @@ GROUPINGS = {
     "clustering": "Clusters found in activity",
 }
 
+#: Which projections the diagram draws. The choice never reads the activity.
+PROJECTIONS_DRAWN = {
+    "all": "Every projection",
+    "within_loops": "Projections between two different local loops are counted, not drawn",
+}
+
 _SAFE_FOR_EVIDENCE = {"label", "input_weights"}
 
 
@@ -82,6 +89,9 @@ class Scene:
     #: Conditions shown by the narratives R2 and R3, in the order of the panels.
     #: R3 reads them as reference, perturbation, rescue.
     conditions: list[str] = field(default_factory=list)
+    #: ``within_loops`` leaves out the projections between two local loops; the
+    #: footer of the picture and ``numbers.json`` then say how many and which.
+    projections_drawn: str = "all"
 
     def problems(self) -> list[str]:
         out: list[str] = []
@@ -99,6 +109,11 @@ class Scene:
             out.append("slowdown must be > 0")
         if not self.bin_ms > 0:
             out.append("bin_ms must be > 0")
+        if self.projections_drawn not in PROJECTIONS_DRAWN:
+            out.append(
+                f"unknown projections_drawn '{self.projections_drawn}'; "
+                f"known: {sorted(PROJECTIONS_DRAWN)}"
+            )
         names = self.conditions
         if not (isinstance(names, list) and all(isinstance(n, str) and n for n in names)):
             out.append("conditions must be a list of non-empty texts")

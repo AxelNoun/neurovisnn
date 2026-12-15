@@ -268,11 +268,18 @@ class Epoch:
 
 @dataclass
 class Design:
-    """Epochs of a trial and the condition of each trial."""
+    """Epochs of a trial and the condition of each trial.
+
+    ``weight_factors`` says what a condition does to the network: for a
+    condition, the factor applied to the weights of a ``(source, target)``
+    projection, 0 when it is cut. A manipulation of the weights that is not
+    declared here would leave the edges drawn as in the intact network.
+    """
 
     epochs: list[Epoch] = field(default_factory=list)
     conditions: list[str] = field(default_factory=list)
     reference: str | None = None
+    weight_factors: dict[str, dict[tuple[str, str], float]] = field(default_factory=dict)
 
     def problems(self, recording: Recording | None = None) -> list[str]:
         out = _duplicates((e.name for e in self.epochs), "epoch name")
@@ -290,6 +297,15 @@ class Design:
             out.append(f"{len(self.conditions)} condition labels for {recording.n_trials} trials")
         if self.reference is not None and self.reference not in self.conditions:
             out.append(f"reference condition '{self.reference}' labels no trial")
+        for name, factors in self.weight_factors.items():
+            if name not in self.conditions:
+                out.append(f"weight_factors: condition '{name}' labels no trial")
+            for key, factor in factors.items():
+                if not (np.isfinite(factor) and factor >= 0):
+                    out.append(
+                        f"weight_factors of '{name}', {'->'.join(key)}: "
+                        f"a factor is a finite number >= 0, got {factor!r}"
+                    )
         return out
 
     def validate(self, recording: Recording | None = None) -> Design:

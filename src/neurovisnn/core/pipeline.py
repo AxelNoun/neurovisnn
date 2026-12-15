@@ -21,8 +21,8 @@ import numpy as np
 
 from neurovisnn.core import audit, conditions, render, stats
 from neurovisnn.core.draw import conditions_svg, diagram_svg
-from neurovisnn.core.layout import LAYOUTS, Positions
-from neurovisnn.core.model import Design, Network, Recording
+from neurovisnn.core.layout import LAYOUTS, Positions, between_loops
+from neurovisnn.core.model import Design, Network, Projection, Recording
 from neurovisnn.core.scene import CONDITIONS_SHOWN, Scene
 from neurovisnn.core.timeline import Timeline, frame_count, frame_states
 from neurovisnn.modules.circuit.derive import drive_proxy, population_rate
@@ -30,7 +30,9 @@ from neurovisnn.modules.circuit.derive import drive_proxy, population_rate
 __all__ = [
     "Outputs",
     "build_timeline",
+    "drawn_network",
     "frames_svg",
+    "left_out_note",
     "render_all",
     "render_conditions",
     "subtitle_for",
@@ -61,6 +63,31 @@ def build_timeline(
     return Timeline(step_ms=bin_ms, rates_hz=rates, drives=drives, epochs=list(design.epochs))
 
 
+def drawn_network(network: Network, scene: Scene) -> tuple[Network, list[Projection]]:
+    """The network as the scene asks to draw it, and the projections left out.
+
+    Only the drawing changes. The rates, the drive proxies and the numbers they
+    are divided by are computed on the whole network, so the same edge has the
+    same width whether or not the others are drawn.
+    """
+    if scene.projections_drawn == "all":
+        return network, []
+    left_out = between_loops(network)
+    hidden = {id(proj) for proj in left_out}
+    kept = [proj for proj in network.projections if id(proj) not in hidden]
+    return Network(network.populations, kept, network.name), left_out
+
+
+def left_out_note(network: Network, left_out: list[Projection]) -> str:
+    """What the picture must say when projections are left out; empty otherwise."""
+    if not left_out:
+        return ""
+    return (
+        f"{len(left_out)} of {len(network.projections)} projections join two loops "
+        "and are not drawn"
+    )
+
+
 def subtitle_for(scene: Scene, recording: Recording) -> str:
     """The line under the title: what is shown and how it is scaled."""
     scale = (
@@ -84,11 +111,12 @@ def frames_svg(
 ) -> Iterator[str]:
     """One SVG per video frame."""
     positions = LAYOUTS[scene.layout](network, *SIZE)
+    drawn, _ = drawn_network(network, scene)
     for state in frame_states(
         timeline, fps=scene.fps, slowdown=scene.slowdown, normalisation=scene.normalisation
     ):
         yield diagram_svg(
-            network,
+            drawn,
             positions,
             state=state,
             epochs=timeline.epochs,
@@ -176,11 +204,12 @@ def render_all(
     out.mkdir(parents=True, exist_ok=True)
 
     status = "ILLUSTRATION" if scene.status == "illustration" else "EVIDENCE"
-    footer = f"{status} - {footer}" if footer else status
+    drawn, left_out = drawn_network(network, scene)
+    footer = " - ".join(part for part in (status, left_out_note(network, left_out), footer) if part)
     subtitle = subtitle_for(scene, recording)
     positions = LAYOUTS[scene.layout](network, *SIZE)
 
-    static = diagram_svg(network, positions, title=scene.title, footer=footer, size=SIZE)
+    static = diagram_svg(drawn, positions, title=scene.title, footer=footer, size=SIZE)
     (out / "network.svg").write_text(static, encoding="utf-8")
     result.files["network"] = "network.svg"
 
@@ -194,7 +223,7 @@ def render_all(
     target = timeline.duration_ms / 2 if still_at_ms is None else still_at_ms
     still_state = min(states, key=lambda s: abs(s.t_ms - target))
     still = diagram_svg(
-        network,
+        drawn,
         positions,
         state=still_state,
         epochs=timeline.epochs,
@@ -242,6 +271,8 @@ def render_all(
         },
         "normalisation_divisors": {k: round(v, 6) for k, v in norms.items()},
     }
+    if left_out:
+        numbers["projections_not_drawn"] = ["->".join(proj.key) for proj in left_out]
     if extra_numbers is not None:
         numbers["extra"] = extra_numbers
     (out / "numbers.json").write_text(json.dumps(numbers, indent=2) + "\n", encoding="utf-8")
@@ -303,8 +334,10 @@ def render_conditions(
     result = Outputs()
 
     parts = conditions.split_recording(recording, design, names)
+    networks = {name: conditions.condition_network(network, design, name) for name in names}
     timelines = {
-        name: build_timeline(network, part, design, scene.bin_ms) for name, part in parts.items()
+        name: build_timeline(networks[name], part, design, scene.bin_ms)
+        for name, part in parts.items()
     }
     result.audit_problems = audit.check_conditions_against_design(recording, design, parts)
     for name in names:
@@ -333,7 +366,8 @@ def render_conditions(
     out.mkdir(parents=True, exist_ok=True)
 
     status = "ILLUSTRATION" if scene.status == "illustration" else "EVIDENCE"
-    footer = f"{status} - {footer}" if footer else status
+    drawn, left_out = drawn_network(network, scene)
+    footer = " - ".join(part for part in (status, left_out_note(network, left_out), footer) if part)
     scale = (
         "one scale for all populations and all conditions"
         if scene.normalisation == "global"
@@ -383,8 +417,10 @@ def render_conditions(
             for k, (heading, subheading) in enumerate(headings)
         ]
         return conditions_svg(
-            network,
+            drawn,
             panels,
+            networks=[drawn_network(networks[name], scene)[0] for name in names],
+            notes=[conditions.factor_lines(network, design, name) for name in names],
             epochs=first.epochs,
             duration_ms=first.duration_ms,
             title=scene.title,
@@ -464,6 +500,10 @@ def render_conditions(
                 "role": role,
                 "n_trials": parts[name].n_trials,
                 "trials": conditions.trials_of(design, name),
+                "weight_factors": {
+                    "->".join(key): factor
+                    for key, factor in design.weight_factors.get(name, {}).items()
+                },
                 "rates_hz": {
                     pid: [round(float(v), 6) for v in r]
                     for pid, r in timelines[name].rates_hz.items()
@@ -501,6 +541,8 @@ def render_conditions(
         },
         "normalisation_divisors": {k: round(v, 6) for k, v in norms.items()},
     }
+    if left_out:
+        numbers["projections_not_drawn"] = ["->".join(proj.key) for proj in left_out]
     if extra_numbers is not None:
         numbers["extra"] = extra_numbers
     (out / "numbers.json").write_text(json.dumps(numbers, indent=2) + "\n", encoding="utf-8")
