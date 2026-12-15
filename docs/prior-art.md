@@ -31,7 +31,7 @@ Any framework that exports NIR can feed Neurovisnn without a dedicated adapter: 
 | NetworkX 3.7 | BSD-3-Clause | not needed for the current layout | candidate if graph algorithms grow |
 | CairoSVG | LGPL-3.0 | resvg preferred | |
 | Playwright | Apache-2.0 | would put a browser in the rendering path | |
-| Neo 0.14, Elephant 1.2, Viziphant 0.4, PyNWB 4.2 | BSD | planned adapters (milestone 4) | standard containers and analyses for recordings |
+| Neo 0.14, Elephant 1.2, Viziphant 0.4, PyNWB 4.2 | BSD | adapters for Neo blocks and NWB files (`neurovisnn.io`); Neo and PyNWB are used by the tests only | standard containers and analyses for recordings |
 | snnTorch 1.0 | MIT | optional, for the `train` module | |
 | Brian 2 | CeCILL-2.1 | simulator, out of scope | |
 | NEST | GPL-2.0-or-later | simulator; used only in `references/pd14`, outside the package | |
