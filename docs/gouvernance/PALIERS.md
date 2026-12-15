@@ -48,15 +48,15 @@ Critère de sortie : une personne extérieure reproduit la vidéo à partir du d
 
 - trois variantes par rendu, avec ce que chacune montre et cache (dispositions `flow` et `motif` faites, `motif` le 15 décembre 2026, D043 ; `anatomy` vient au palier 4)
 - trois suggestions par variante, appliquées comme retouches du fichier de scène (application faite le 15 décembre 2026, D042 : la commande écrit un nouveau fichier de scène et ne touche pas à celui qu'on lui donne ; les variantes `flow` et `motif` ont chacune leurs trois suggestions)
-- les cinq questions standard, posées seulement quand la réponse change le sens
-- plusieurs conditions côte à côte (récits R2 et R3) (fait le 10 décembre 2026, D034 : panneaux côte à côte, une horloge et une échelle communes, audit par condition ; essayé sur des pointes fabriquées à réponse connue et sur la démonstration synthétique ; essayé avec deux conditions sur le réseau de référence 1 le 15 décembre 2026, chiffres anglais et allemands, D041, T033 ; R3 pas encore sur un réseau de référence ; la variabilité entre essais est montrée par un intervalle de la moyenne à 95 %, D035, sans test entre conditions)
+- les cinq questions standard, posées seulement quand la réponse change le sens (fait le 15 décembre 2026, D045 : `neurovisnn scene` pose celles que le fichier laisse ouvertes ; liste validée par Axel le même jour)
+- plusieurs conditions côte à côte (récits R2 et R3) (fait le 10 décembre 2026, D034 : panneaux côte à côte, une horloge et une échelle communes, audit par condition ; essayé sur des pointes fabriquées à réponse connue et sur la démonstration synthétique ; essayé avec deux conditions sur le réseau de référence 1 le 15 décembre 2026, chiffres anglais et allemands, D041, T033 ; R3 essayé le même jour sur ce réseau, récurrence coupée puis taux moyen rétabli, D047, T034 ; la variabilité entre essais est montrée par un intervalle de la moyenne à 95 %, D035, sans test entre conditions)
 
 ## Palier 4. Réseau de référence 2
 
 - microcircuit cortical simulé hors paquet (`references/pd14`, sous sa licence)
 - disposition `anatomy`
 - entrée synaptique recalculée, à la place de l'approximation actuelle
-- adaptateurs Neo et NWB
+- adaptateurs Neo et NWB (écrits le 15 décembre 2026, D048 ; testés sur des fichiers fabriqués avec Neo et PyNWB, pas encore sur un jeu de données publié)
 
 ## Palier 5. Publication
 

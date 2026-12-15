@@ -6,6 +6,7 @@ All notable changes are listed here. The format follows [Keep a Changelog](https
 
 ### Added
 
+- Adapters for Neo blocks (`recording_from_neo`) and NWB 2 files (`recording_from_nwb`, `trials_column`), on a common function that puts lists of spike times on the time grid and counts what is lost (`recording_from_spike_times`). Experimental (D048).
 - `train` module: dead neuron ratio, layer sparsity and temporal gradient signature, ported from neurovis3d as pure NumPy functions (`neurovisnn.modules.train.indicators`). Each has an oracle test; the port is also compared with the outputs of neurovis3d on seeded inputs (`tests/fixtures/train_reference/`). The module moves from `planned` to `experimental`.
 - The NIR adapter reads nested graphs: a nested graph is inlined, its nodes are named `<graph>.<node>`, and its own `Input` and `Output` nodes are crossed like wires.
 - Conformance tests on the graphs of the NIR article (Pedersen et al. 2024): a single LIF neuron, the spiking convolutional network and both variants of the spiking recurrent network. The four files are in `tests/fixtures/nir_paper/`, copied unmodified from the NIR repository (BSD-3-Clause).
@@ -29,6 +30,11 @@ All notable changes are listed here. The format follows [Keep a Changelog](https
 - Layout `motif`: one column per local loop, each excitatory population above its inhibitory partners (`motif_groups`, `motif_columns`, `motif_layout` in `neurovisnn.core.layout`); `layout = "motif"` in a scene file. The pairing reads the structure only (D043). It comes with three suggestions, and `neurovisnn propose --apply motif` sets the layout of a scene. The `flow` layout is unchanged.
 - A suggestion can be applied: `neurovisnn propose --scene FILE --apply VARIANT.NUMBER -o NEW_FILE` writes a new scene file with the keys of the suggestion set and says what changed (`apply_suggestion`, `find_suggestion` in `neurovisnn.core.propose`; `dump_scene`, `save_scene` in `neurovisnn.core.scene`). The file given is not modified and an existing file is never replaced (D042). `neurovisnn propose` now numbers the suggestions (`suggestion flow.1:` where it wrote `suggestion:`).
 - `references/shd/make_conditions_video.py`: narrative R2 on the first reference network, English digits next to German digits, ten test recordings each, one per digit; the split is the one of the data set and was written before any rendering. An illustration: the intervals describe the spread between digits, the speakers are not balanced, nothing is tested (D041).
+- `projections_drawn = "within_loops"` in a scene file: the projections between two local loops are not drawn. The footer says how many, `numbers.json` lists them, and the scale of the remaining edges is unchanged (D044). `neurovisnn propose` offers it as suggestion `motif.3`, in place of the return to `flow`, which `--apply flow` does.
+- The five standard questions (`neurovisnn.core.questions`): `neurovisnn scene FILE` lists the ones the file leaves open and that change the meaning of the rendering (D045).
+- `Design.weight_factors`: what a condition does to the weights of the network. See "Fixed".
+- Narrative R3 on the first reference network: `references/shd/perturb_srnn.py` cuts the recurrence of the trained network, then looks for the gain of the input that restores the mean hidden rate on validation recordings; `make_rescue_video.py` renders the three conditions. Seed 0: the rate comes back (40.9, 14.4 and 42.2 Hz on the test file), the accuracy does not (69.0, 7.6 and 6.6 %, chance being 5 %). One network, an illustration (D047).
+- `references/pd14`: populations and connection probabilities of the cortical microcircuit, from Table 5 of the article, and a script that draws them. No simulation.
 - The rate of a node and its interval are written on two lines when the values of two neighbouring nodes would run into each other. The choice depends on the positions only, so a label does not change shape during a video; the demo and the pictures of the documentation are unchanged.
 - `references/shd/data/srnn_seed_0.nir` and `srnn_seed_8.nir` are committed (0.47 MB each): the training videos of these two seeds can be rendered from a fresh clone without training (D040).
 - `docs/assets/demo.gif` regenerated: its bytes depend on the versions of the rendering tools, not on the drawing, which is unchanged since 4 December 2026 (T032). The two `numbers.json` of seed 0 regenerated with the `conditions` field of the scene; same frame hashes.
@@ -61,6 +67,10 @@ All notable changes are listed here. The format follows [Keep a Changelog](https
 - Reference network 1, seed 0, 200 epochs: test accuracy 69.0 % (1,563 of 2,264, Wilson 95 % interval 67.1 to 70.9 %), against 71.4 ± 1.9 % over 10 runs in the article. The same count is obtained on the processor and on the graphics card. The exported NIR graph, simulated in NumPy, gives the hidden spikes of the trained model in every cell.
 
 - Reference network 1, ten seeds (0 to 9), 200 epochs each: mean test accuracy of the ten seeds 69.3 % (standard deviation 2.0 points, 95 % interval of the mean 67.9 to 70.7 %), against 71.4 ± 1.9 % over 10 runs in Cramer et al. (2022); individual values from 66.1 to 72.3 %. The mean is inside the range fixed before training, 71.4 ± 3.8 % (`results/summary.json`, `results/seed_<n>.json`).
+
+### Fixed
+
+- Narratives R2 and R3: every panel used the weights of the intact network, so a projection weakened or cut in one condition was drawn as if it were not. This concerned the demo (`--narrative R2` and `R3`): the rates were right, the width of the edges whose weight changed was not. Conditions now declare their changes in `Design.weight_factors` (D046). The R2 rendering on the reference network changes no weight and is not affected.
 
 ### Known limits
 
