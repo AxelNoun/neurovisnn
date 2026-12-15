@@ -10,10 +10,11 @@ import numpy as np
 import pytest
 
 from neurovisnn.core import conditions, stats
+from neurovisnn.core.draw import diagram_svg
 from neurovisnn.core.model import Design, Epoch, Network, Population, Projection, Recording
 from neurovisnn.core.pipeline import render_conditions
 from neurovisnn.core.scene import Scene
-from neurovisnn.core.timeline import Timeline, frame_states
+from neurovisnn.core.timeline import FrameState, Timeline, frame_states
 from neurovisnn.modules.circuit.derive import population_rate
 
 
@@ -136,3 +137,30 @@ def test_a_condition_with_one_trial_says_it_has_no_interval(tmp_path: Path) -> N
     assert "1 trials - no interval" in still and "3 trials - no interval" not in still
     # Only the nodes of the second panel carry an interval.
     assert still.count(" \u00b1 ") == 1 + 2
+
+
+def test_a_value_with_its_interval_takes_two_lines_when_its_neighbour_is_close() -> None:
+    network = Network.build(
+        [Population(id="a", size=2, kind="generic"), Population(id="b", size=2, kind="generic")],
+        [Projection(source="a", target="b")],
+    )
+    state = FrameState(
+        index=0,
+        t_ms=0.0,
+        levels={"a": 0.5, "b": 0.5},
+        values_hz={"a": 100.8, "b": 26.5},
+        drive_levels={},
+        bead_phase={},
+        half_width_hz={"a": 24.8, "b": 7.9},
+    )
+    # One line is about 0.6 * 26 * 15 = 234 wide: no room at 180 apart, room at 600.
+    close = diagram_svg(network, {"a": (300.0, 500.0), "b": (480.0, 500.0)}, state=state, radius=40)
+    far = diagram_svg(network, {"a": (300.0, 500.0), "b": (900.0, 500.0)}, state=state, radius=40)
+    assert ">100.8 \u00b1 24.8 Hz<" in far and ">26.5 \u00b1 7.9 Hz<" in far
+    for line in (">100.8<", ">\u00b1 24.8 Hz<", ">26.5<", ">\u00b1 7.9 Hz<"):
+        assert line in close and line not in far
+    assert ">100.8 \u00b1 24.8 Hz<" not in close
+    # Without an interval nothing is split, however close the nodes are.
+    state.half_width_hz.clear()
+    plain = diagram_svg(network, {"a": (300.0, 500.0), "b": (480.0, 500.0)}, state=state, radius=40)
+    assert ">100.8 Hz<" in plain and ">26.5 Hz<" in plain

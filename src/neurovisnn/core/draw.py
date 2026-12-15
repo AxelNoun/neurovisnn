@@ -30,6 +30,8 @@ _START_GAP = 7.0  # between a frame and the start of an edge
 _TIP_GAP = 6.0  # between the tip of an edge and the frame it points to
 _NAME_SIZE = 28.0
 _VALUE_SIZE = 26.0
+_VALUE_GAP = 12.0  # least room kept between the values of two neighbouring nodes
+_WIDEST_VALUE = "000.0 \u00b1 000.0 Hz"  # the longest value with its interval that is expected
 _ANNOTATION_SIZE = 22.0
 _ANNOTATION_GAP = 14.0  # between the middle of an edge and the box of its annotation
 _ANNOTATION_LEADING = 6.0  # between two lines of annotation on the same side
@@ -521,6 +523,37 @@ def _value_text(state: FrameState, pid: str) -> str:
     return f"{value} Hz"
 
 
+def _value_lines(state: FrameState, pid: str, crowded: bool) -> list[str]:
+    """The text under a node: one line, or the rate then its interval when there is no room."""
+    if crowded and pid in state.half_width_hz:
+        return [f"{state.values_hz[pid]:.1f}", f"\u00b1 {state.half_width_hz[pid]:.1f} Hz"]
+    return [_value_text(state, pid)]
+
+
+def _crowded_values(state: FrameState, labels: dict[str, _Label]) -> set[str]:
+    """Nodes whose one-line value would run into the value of a neighbour on the same line.
+
+    The width of a text is estimated from its length, the bundled font having
+    no metrics here: 0.6 of the font size per character, which errs on the wide
+    side for digits. A value with an interval is given the length of the
+    longest one expected, whatever it reads now: the answer then depends on
+    the positions only, and a label does not change shape during a video.
+    """
+
+    def width(pid: str) -> float:
+        text = _WIDEST_VALUE if pid in state.half_width_hz else _value_text(state, pid)
+        return 0.6 * _VALUE_SIZE * len(text)
+
+    shown = [pid for pid in labels if pid in state.values_hz and labels[pid].anchor == "middle"]
+    crowded: set[str] = set()
+    for a, b in itertools.combinations(shown, 2):
+        if abs(labels[a].baseline - labels[b].baseline) >= _VALUE_SIZE:
+            continue
+        if (width(a) + width(b)) / 2 + _VALUE_GAP > abs(labels[a].x - labels[b].x):
+            crowded |= {a, b}
+    return crowded
+
+
 def _network_elements(
     network: Network,
     positions: Positions,
@@ -619,6 +652,7 @@ def _network_elements(
 
     out += annotations
 
+    crowded = _crowded_values(state, labels) if state else set()
     for i, (pid, pop) in enumerate(network.populations.items()):
         shape = shapes[pid]
         if state and pid in state.levels:
@@ -645,16 +679,17 @@ def _network_elements(
             )
         )
         if has_value and state:
-            out.append(
-                notation.text(
-                    label.x,
-                    label.baseline + 10.0 + _VALUE_SIZE,
-                    _value_text(state, pid),
-                    _VALUE_SIZE,
-                    fill=theme["muted"],
-                    anchor=label.anchor,
+            for row, line in enumerate(_value_lines(state, pid, pid in crowded)):
+                out.append(
+                    notation.text(
+                        label.x,
+                        label.baseline + 10.0 + _VALUE_SIZE + row * (_VALUE_SIZE + 6.0),
+                        line,
+                        _VALUE_SIZE,
+                        fill=theme["muted"],
+                        anchor=label.anchor,
+                    )
                 )
-            )
 
     return defs, out
 
