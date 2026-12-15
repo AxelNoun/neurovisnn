@@ -7,8 +7,8 @@ so applying it is editing a few lines.
 
 State of this file: the data structures and the layout variants are in place,
 and a suggestion can be applied to a scene (:func:`apply_suggestion`). Only the
-``flow`` layout is implemented; the others are declared so that the interface
-is stable, and are marked as not implemented.
+``flow`` and ``motif`` layouts are implemented; ``anatomy`` is declared so that the interface
+is stable, and is marked as not implemented.
 """
 
 from __future__ import annotations
@@ -66,22 +66,45 @@ def layout_variants() -> tuple[Variant, ...]:
         ),
         Variant(
             id="motif",
-            title="Motif: excitatory and inhibitory partners grouped",
-            shows="local loops and the balance of excitation and inhibition",
-            hides="long-range pathways",
-            implemented=False,
+            title="Motif: each excitatory population above its inhibitory partners",
+            shows="local loops, one column each, and excitation next to inhibition",
+            hides="long-range pathways, which cross between the columns",
+            implemented=True,
+            suggestions=(
+                Suggestion(
+                    "Look at the order of excitation and inhibition in a loop: finer bins, "
+                    "slower video",
+                    {"bin_ms": 5.0, "slowdown": 20.0},
+                ),
+                Suggestion(
+                    "Compare the time courses of the partners rather than their levels "
+                    "(levels are then not comparable between populations)",
+                    {"normalisation": "local"},
+                ),
+                Suggestion("Go back to the path of the signal", {"layout": "flow"}),
+            ),
         ),
     )
 
 
 def find_suggestion(reference: str) -> Suggestion:
-    """The suggestion named ``<variant>.<number>``, numbered from 1 as ``propose`` lists them."""
+    """The suggestion named ``<variant>.<number>``, numbered from 1 as ``propose`` lists them.
+
+    The name of a variant alone stands for the variant itself: its patch sets
+    the layout and nothing else. A numbered suggestion sets its own keys only,
+    it does not switch the scene to its variant.
+    """
     variants = {variant.id: variant for variant in layout_variants()}
-    name, _, number = reference.partition(".")
+    name, dot, number = reference.partition(".")
+    if name in variants and not dot:
+        if not variants[name].implemented:
+            raise SceneError(f"layout '{name}' is planned, not implemented yet")
+        return Suggestion(variants[name].title, {"layout": name})
     if name not in variants or not number.isdigit():
         raise SceneError(
-            f"'{reference}' names no suggestion; write <variant>.<number>, for instance flow.1, "
-            f"with a variant among {sorted(variants)} (see 'neurovisnn propose')"
+            f"'{reference}' names no suggestion; write <variant> or <variant>.<number>, for "
+            f"instance motif or flow.1, with a variant among {sorted(variants)} "
+            "(see 'neurovisnn propose')"
         )
     suggestions = variants[name].suggestions
     if not 1 <= int(number) <= len(suggestions):

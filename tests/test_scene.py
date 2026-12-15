@@ -6,7 +6,13 @@ from pathlib import Path
 
 import pytest
 
-from neurovisnn.core.propose import Suggestion, apply_suggestion, find_suggestion
+from neurovisnn.core.layout import LAYOUTS
+from neurovisnn.core.propose import (
+    Suggestion,
+    apply_suggestion,
+    find_suggestion,
+    layout_variants,
+)
 from neurovisnn.core.scene import Scene, SceneError, dump_scene, load_scene, save_scene
 
 EXAMPLE = Path(__file__).parent.parent / "examples" / "scene.example.toml"
@@ -98,6 +104,16 @@ def test_a_suggestion_gives_a_new_scene_and_says_what_changed() -> None:
     assert (new.normalisation, new.bin_ms, new.title) == ("local", 5.0, "x")
     assert scene.normalisation == "global" and new.conditions is not scene.conditions
     assert find_suggestion("flow.1").patch == {"slowdown": 20.0}
+    assert find_suggestion("motif").patch == {"layout": "motif"}
+
+
+def test_what_is_proposed_can_be_drawn() -> None:
+    for variant in layout_variants():
+        assert variant.implemented == (variant.id in LAYOUTS)
+        assert len(variant.suggestions) == (3 if variant.implemented else 0)
+        for suggestion in variant.suggestions:
+            new, changed = apply_suggestion(Scene(layout=variant.id), suggestion)
+            assert changed and new.layout in LAYOUTS
 
 
 def test_a_suggestion_that_breaks_the_scene_is_refused() -> None:
@@ -106,6 +122,6 @@ def test_a_suggestion_that_breaks_the_scene_is_refused() -> None:
     evidence = Scene(status="evidence", grouping="label")
     with pytest.raises(SceneError, match="exploratory"):
         apply_suggestion(evidence, Suggestion("cluster", {"grouping": "clustering"}))
-    for bad in ("flow", "flow.0", "flow.x", "nowhere.1", "anatomy.1"):
+    for bad in ("anatomy", "flow.", "flow.0", "flow.x", "nowhere.1", "anatomy.1"):
         with pytest.raises(SceneError):
             find_suggestion(bad)

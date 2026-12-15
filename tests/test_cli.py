@@ -36,7 +36,9 @@ def test_propose_lists_three_layouts_with_suggestions(capsys: pytest.CaptureFixt
     assert main(["propose"]) == 0
     out = capsys.readouterr().out
     assert all(word in out for word in ("flow:", "anatomy:", "motif:", "R1:", "clustering:"))
+    # Three suggestions for each layout that can be drawn (D006).
     assert out.count("suggestion flow.") == 3 and "suggestion flow.3:" in out
+    assert out.count("suggestion motif.") == 3 and out.count("not implemented yet") == 1
     assert out.isascii()
 
 
@@ -59,7 +61,7 @@ def test_propose_applies_a_suggestion_to_a_copy_of_the_scene(
     assert "exists already" in capsys.readouterr().err and new.read_bytes() == before
     # Half a command, and a suggestion that does not exist.
     assert main(["propose", "--apply", "flow.1"]) == 2
-    assert "--scene FILE --apply VARIANT.NUMBER -o NEW_FILE" in capsys.readouterr().err
+    assert "--scene FILE --apply VARIANT[.NUMBER] -o NEW_FILE" in capsys.readouterr().err
     other = tmp_path / "other.toml"
     assert main(["propose", "--scene", str(start), "--apply", "flow.9", "-o", str(other)]) == 2
     assert "there is no number 9" in capsys.readouterr().err and not other.exists()

@@ -88,7 +88,7 @@ def _apply(args: argparse.Namespace) -> int:
     if not (args.scene and args.apply and args.output):
         raise SceneError(
             "to apply a suggestion give the three of them: "
-            "--scene FILE --apply VARIANT.NUMBER -o NEW_FILE"
+            "--scene FILE --apply VARIANT[.NUMBER] -o NEW_FILE"
         )
     suggestion = find_suggestion(args.apply)
     scene, changed = apply_suggestion(load_scene(args.scene), suggestion)
@@ -305,7 +305,9 @@ def _parser() -> argparse.ArgumentParser:
         help="list layouts, narratives and groupings, or apply a suggestion to a scene file",
     )
     propose.add_argument("--scene", help="scene file to start from (it is not modified)")
-    propose.add_argument("--apply", metavar="VARIANT.NUMBER", help="suggestion, as listed")
+    propose.add_argument(
+        "--apply", metavar="VARIANT[.NUMBER]", help="variant or suggestion, as listed"
+    )
     propose.add_argument("-o", "--output", help="new scene file to write")
     propose.set_defaults(run=_cmd_propose)
 
