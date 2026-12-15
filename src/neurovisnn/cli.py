@@ -17,6 +17,7 @@ from neurovisnn.core import notation, registry
 from neurovisnn.core.errors import MissingExtra
 from neurovisnn.core.model import ModelError
 from neurovisnn.core.propose import apply_suggestion, find_suggestion, layout_variants
+from neurovisnn.core.questions import keys_in_file, open_questions
 from neurovisnn.core.scene import GROUPINGS, NARRATIVES, SceneError, load_scene, save_scene
 
 __all__ = ["main"]
@@ -126,6 +127,15 @@ def _cmd_propose(args: argparse.Namespace) -> int:
 def _cmd_scene(args: argparse.Namespace) -> int:
     scene = load_scene(args.file)
     print(f"scene '{scene.title or args.file}' is valid ({scene.status})")
+    questions = open_questions(scene, keys_in_file(args.file))
+    if questions:
+        print(f"{len(questions)} question(s) this file does not answer; the default is used:")
+    for question in questions:
+        print(f"  {question.text}")
+        print(f"    why it matters: {question.why}")
+        for key in question.keys:
+            value = getattr(scene, key)
+            print(f"    answer with the key {key} (now {value!r})")
     return 0
 
 
@@ -311,7 +321,9 @@ def _parser() -> argparse.ArgumentParser:
     propose.add_argument("-o", "--output", help="new scene file to write")
     propose.set_defaults(run=_cmd_propose)
 
-    scene = sub.add_parser("scene", help="validate a scene file")
+    scene = sub.add_parser(
+        "scene", help="validate a scene file and list the questions it leaves open"
+    )
     scene.add_argument("file")
     scene.set_defaults(run=_cmd_scene)
 
