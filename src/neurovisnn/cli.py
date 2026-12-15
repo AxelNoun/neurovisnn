@@ -16,8 +16,8 @@ from neurovisnn import __version__
 from neurovisnn.core import notation, registry
 from neurovisnn.core.errors import MissingExtra
 from neurovisnn.core.model import ModelError
-from neurovisnn.core.propose import layout_variants
-from neurovisnn.core.scene import GROUPINGS, NARRATIVES, SceneError, load_scene
+from neurovisnn.core.propose import apply_suggestion, find_suggestion, layout_variants
+from neurovisnn.core.scene import GROUPINGS, NARRATIVES, SceneError, load_scene, save_scene
 
 __all__ = ["main"]
 
@@ -83,16 +83,37 @@ def _cmd_inspect(args: argparse.Namespace) -> int:
     return 0
 
 
-def _cmd_propose(_: argparse.Namespace) -> int:
+def _apply(args: argparse.Namespace) -> int:
+    """Write a new scene file: the one given, with one suggestion applied."""
+    if not (args.scene and args.apply and args.output):
+        raise SceneError(
+            "to apply a suggestion give the three of them: "
+            "--scene FILE --apply VARIANT.NUMBER -o NEW_FILE"
+        )
+    suggestion = find_suggestion(args.apply)
+    scene, changed = apply_suggestion(load_scene(args.scene), suggestion)
+    save_scene(scene, args.output)
+    print(f"suggestion {args.apply}: {suggestion.text}")
+    for key, (before, after) in changed.items():
+        print(f"  {key}: {before!r} -> {after!r}")
+    if not changed:
+        print("  nothing to change: the scene had these values already")
+    print(f"scene written to {args.output}; {args.scene} is left as it was")
+    return 0
+
+
+def _cmd_propose(args: argparse.Namespace) -> int:
+    if args.scene or args.apply or args.output:
+        return _apply(args)
     print("Layouts")
     for variant in layout_variants():
         state = "available" if variant.implemented else "planned, not implemented yet"
         print(f"  {variant.id}: {variant.title}  [{state}]")
         print(f"    shows: {variant.shows}")
         print(f"    hides: {variant.hides}")
-        for suggestion in variant.suggestions:
+        for number, suggestion in enumerate(variant.suggestions, start=1):
             patch = ", ".join(f"{k} = {v!r}" for k, v in suggestion.patch.items())
-            print(f"    suggestion: {suggestion.text}  ->  {patch}")
+            print(f"    suggestion {variant.id}.{number}: {suggestion.text}  ->  {patch}")
     print("Narratives")
     for key, text in NARRATIVES.items():
         print(f"  {key}: {text}")
@@ -279,9 +300,14 @@ def _parser() -> argparse.ArgumentParser:
     inspect.add_argument("--raw-kinds", action="store_true", help="do not infer E/I from weights")
     inspect.set_defaults(run=_cmd_inspect)
 
-    sub.add_parser("propose", help="list layouts, narratives and groupings").set_defaults(
-        run=_cmd_propose
+    propose = sub.add_parser(
+        "propose",
+        help="list layouts, narratives and groupings, or apply a suggestion to a scene file",
     )
+    propose.add_argument("--scene", help="scene file to start from (it is not modified)")
+    propose.add_argument("--apply", metavar="VARIANT.NUMBER", help="suggestion, as listed")
+    propose.add_argument("-o", "--output", help="new scene file to write")
+    propose.set_defaults(run=_cmd_propose)
 
     scene = sub.add_parser("scene", help="validate a scene file")
     scene.add_argument("file")

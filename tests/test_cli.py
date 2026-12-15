@@ -36,8 +36,33 @@ def test_propose_lists_three_layouts_with_suggestions(capsys: pytest.CaptureFixt
     assert main(["propose"]) == 0
     out = capsys.readouterr().out
     assert all(word in out for word in ("flow:", "anatomy:", "motif:", "R1:", "clustering:"))
-    assert out.count("suggestion:") == 3
+    assert out.count("suggestion flow.") == 3 and "suggestion flow.3:" in out
     assert out.isascii()
+
+
+def test_propose_applies_a_suggestion_to_a_copy_of_the_scene(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    start, new = tmp_path / "scene.toml", tmp_path / "new.toml"
+    text = 'title = "ok"\nbin_ms = 20.0\n'
+    start.write_text(text, encoding="utf-8")
+    command = ["propose", "--scene", str(start), "--apply", "flow.3", "-o", str(new)]
+    assert main(command) == 0
+    out = capsys.readouterr().out
+    assert "bin_ms: 20.0 -> 5.0" in out and out.isascii()
+    assert start.read_text(encoding="utf-8") == text
+    assert main(["scene", str(new)]) == 0
+    assert "bin_ms = 5.0" in new.read_text(encoding="utf-8")
+    # A second run would replace the file just written: refused, the file is kept.
+    before = new.read_bytes()
+    assert main(command) == 2
+    assert "exists already" in capsys.readouterr().err and new.read_bytes() == before
+    # Half a command, and a suggestion that does not exist.
+    assert main(["propose", "--apply", "flow.1"]) == 2
+    assert "--scene FILE --apply VARIANT.NUMBER -o NEW_FILE" in capsys.readouterr().err
+    other = tmp_path / "other.toml"
+    assert main(["propose", "--scene", str(start), "--apply", "flow.9", "-o", str(other)]) == 2
+    assert "there is no number 9" in capsys.readouterr().err and not other.exists()
 
 
 def test_demo_without_video(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:

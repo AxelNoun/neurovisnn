@@ -16,6 +16,7 @@ Two regimes exist:
 
 from __future__ import annotations
 
+import json
 import tomllib
 from dataclasses import dataclass, field, fields
 from pathlib import Path
@@ -30,7 +31,9 @@ __all__ = [
     "R3_ROLES",
     "Scene",
     "SceneError",
+    "dump_scene",
     "load_scene",
+    "save_scene",
 ]
 
 #: Standard narratives. A module may add its own.
@@ -145,3 +148,43 @@ def load_scene(path: str | Path) -> Scene:
     if unknown:
         raise SceneError(f"unknown key(s) in {path}: {unknown}; known keys: {sorted(known)}")
     return Scene(**data).validate()
+
+
+def dump_scene(scene: Scene) -> str:
+    """The scene as the text of a TOML file that :func:`load_scene` reads back equal.
+
+    Every key is written, in the order of the fields, so that two scenes can be
+    compared line by line. A key without a value (``reference_condition`` when
+    there is none) is left out: TOML has no empty value.
+    """
+    scene.validate()
+    lines: list[str] = []
+    for item in fields(Scene):
+        value = getattr(scene, item.name)
+        if value is None:
+            continue
+        lines.append(f"{item.name} = {_toml_value(item.name, value)}")
+    return "\n".join(lines) + "\n"
+
+
+def _toml_value(name: str, value: object) -> str:
+    # bool before int: True is an int in Python.
+    if isinstance(value, bool):
+        return "true" if value else "false"
+    if isinstance(value, int | float):
+        return repr(value)
+    if isinstance(value, str):
+        # A JSON string is a valid TOML basic string.
+        return json.dumps(value, ensure_ascii=False)
+    if isinstance(value, list) and all(isinstance(v, str) for v in value):
+        return "[" + ", ".join(json.dumps(v, ensure_ascii=False) for v in value) + "]"
+    raise SceneError(f"scene key '{name}' holds a value that cannot be written: {value!r}")
+
+
+def save_scene(scene: Scene, path: str | Path) -> Path:
+    """Write a scene file. An existing file is never replaced."""
+    path = Path(path)
+    if path.exists():
+        raise SceneError(f"{path} exists already; choose another name, nothing was written")
+    path.write_text(dump_scene(scene), encoding="utf-8", newline="\n")
+    return path
