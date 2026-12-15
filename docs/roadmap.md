@@ -33,7 +33,7 @@ Exit criteria:
 ## 3. Proposals and questions
 
 - three variants for each rendering, each with what it shows and what it hides
-- three suggestions per variant, applied as patches to the scene file
+- three suggestions per variant, applied as patches to the scene file: applying is done (15 December 2026, `neurovisnn propose --scene ... --apply ... -o ...`, a new file each time); only the `flow` variant has suggestions so far
 - the five standard questions, asked only when the answer changes the meaning
 - several conditions side by side (narratives R2 and R3): done on 10 December 2026 on the synthetic demo, and tried with two conditions on the first reference network on 15 December 2026 (English and German digits, an illustration), with the interval of each mean over trials; no test of a difference between conditions
 
