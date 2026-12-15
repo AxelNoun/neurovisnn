@@ -49,7 +49,7 @@ Critère de sortie : une personne extérieure reproduit la vidéo à partir du d
 - trois variantes par rendu, avec ce que chacune montre et cache
 - trois suggestions par variante, appliquées comme retouches du fichier de scène
 - les cinq questions standard, posées seulement quand la réponse change le sens
-- plusieurs conditions côte à côte (récits R2 et R3) (fait le 10 décembre 2026, D034 : panneaux côte à côte, une horloge et une échelle communes, audit par condition ; essayé sur des pointes fabriquées à réponse connue et sur la démonstration synthétique, pas encore sur un réseau de référence ; la variabilité entre essais est montrée par un intervalle de la moyenne à 95 %, D035, sans test entre conditions)
+- plusieurs conditions côte à côte (récits R2 et R3) (fait le 10 décembre 2026, D034 : panneaux côte à côte, une horloge et une échelle communes, audit par condition ; essayé sur des pointes fabriquées à réponse connue et sur la démonstration synthétique ; essayé avec deux conditions sur le réseau de référence 1 le 15 décembre 2026, chiffres anglais et allemands, D041, T033 ; R3 pas encore sur un réseau de référence ; la variabilité entre essais est montrée par un intervalle de la moyenne à 95 %, D035, sans test entre conditions)
 
 ## Palier 4. Réseau de référence 2
 
