@@ -16,9 +16,17 @@ Consequences:
 - nothing from it is imported by the `neurovisnn` package, which stays MIT;
 - the simulation writes spikes to files; the package reads the files.
 
+## Structure
+
+```bash
+python references/pd14/draw_structure.py
+```
+
+`connectivity.toml` holds the population sizes and the connection probabilities of Table 5 of the article, read in its PubMed Central version (PMC3920768) and not in the simulation code. The script draws them with the `motif` layout, one column per layer, in `figures/` (not committed). A projection exists when its probability is not zero, however small: 55 between the eight populations and 4 from the thalamus. Drawn in full the picture is unreadable; with `projections_drawn = "within_loops"` 20 projections are drawn and the footer says that 39 are not. No activity is shown and every edge has the same width.
+
 ## To do (milestone 4)
 
 - A script that runs the model with NEST for the two conditions and saves spikes, with the versions and the seed.
-- A description of the network as a `Network` (eight populations, the connection probabilities as annotations).
+- The connection probabilities as annotations of the edges, and the synaptic weights: the description of the network holds neither.
 - The `anatomy` layout, for which this model is the test case.
 - Decide where the simulated spikes are published (a data repository with a DOI, not this repository).

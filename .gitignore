@@ -24,6 +24,7 @@ out/
 data/
 references/shd/data/
 references/pd14/data/
+references/pd14/figures/
 # Renderings of the reference networks: only the numbers are committed
 references/*/video/**
 !references/*/video/*/
