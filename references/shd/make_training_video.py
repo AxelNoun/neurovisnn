@@ -138,7 +138,24 @@ def main() -> int:
     name = f"seed_{args.seed}{args.tag}"
     out = args.output or HERE / "video" / f"{name}_training"
 
-    training = json.loads((args.results / f"{name}.json").read_text(encoding="utf-8"))
+    result_file = args.results / f"{name}.json"
+    network_file = args.data / f"srnn_seed_{args.seed}.nir"
+    missing = False
+    if not result_file.is_file():
+        print(f"missing: {result_file}")
+        print(f"  write it with: python references/shd/train_srnn.py --seed {args.seed}")
+        missing = True
+    if not network_file.is_file():
+        # The diagram is read from the exported network, which needs the kept weights.
+        print(f"missing: {network_file}")
+        print(
+            f"  write it with: python references/shd/export_nir.py --seed {args.seed} "
+            f"(needs data/srnn_seed_{args.seed}.pt, written by train_srnn.py)"
+        )
+        missing = True
+    if missing:
+        return 1
+    training = json.loads(result_file.read_text(encoding="utf-8"))
     entries = training["epochs"]
     fractions = np.asarray([e["valid_hidden_spike_fraction"] for e in entries], dtype=float)
     n_valid = training["data"]["n_valid"]
@@ -152,7 +169,7 @@ def main() -> int:
         },
         evaluated_on=f"{n_valid} validation recordings",
     )
-    network = nir_adapter.load(args.data / f"srnn_seed_{args.seed}.nir")
+    network = nir_adapter.load(network_file)
 
     # A fraction rounded to six decimals can land on the threshold from below.
     on_threshold = int((fractions == DEFAULT_TAU_DEAD).sum())
