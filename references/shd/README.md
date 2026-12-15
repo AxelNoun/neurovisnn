@@ -156,3 +156,22 @@ python references/shd/make_conditions_video.py --seed 0
 Reads the same files as `make_video.py` and renders the 20 exported test recordings as two conditions (narrative R2): the ten English digits (classes 0 to 9) next to the ten German ones (classes 10 to 19), on one clock and one scale. The split is the one of the data set and was written before any rendering was looked at. Each rate is followed by the 95 % Student interval of its mean over the ten digits of the language (9 degrees of freedom): it describes the spread between digits. The speakers are not balanced between the two languages and nothing is tested: the scene is an illustration and no difference between the panels is claimed. Only `video/seed_0_languages/numbers.json` is committed.
 
 Run on 15 December 2026 for seed 0: 300 frames, the recount of the rates passes for each condition. Of these 20 recordings the network classifies 8 English and 6 German digits correctly.
+
+## Cut the recurrence, then restore the mean rate
+
+```bash
+python references/shd/perturb_srnn.py --seed 0       # about 2 minutes on a processor; needs both data files
+python references/shd/make_rescue_video.py --seed 0
+```
+
+Narrative R3 on the trained network. Reference: the network as trained. Perturbation: all recurrent weights set to 0. Rescue: recurrence still cut, input weights multiplied by one gain, the one that gives back the mean hidden rate of the reference (within 0.1 %) on the first validation recording of each class. The protocol was written before any of these simulations was run; no test recording and no accuracy enters the choice of the gain.
+
+Run on 15 December 2026 for seed 0, gain 2.342:
+
+| Whole test file (2,264 recordings) | Mean hidden rate | Accuracy (95 % Wilson interval) |
+|---|---|---|
+| intact | 40.9 Hz | 69.0 % (67.1 to 70.9) |
+| recurrence cut | 14.4 Hz | 7.6 % (6.6 to 8.8) |
+| cut, stronger input | 42.2 Hz | 6.6 % (5.6 to 7.7) |
+
+"Rescue" names the manipulation, not its success: the mean rate comes back, the classification does not (chance is 5 %). The rate on the calibration recordings is restored by construction. This is one network that was trained with its recurrence, and the readout was not retrained: it does not say that a network without recurrence could not learn the task. The picture is an illustration; its three panels show the same 20 recordings, and their intervals describe the spread between digits. The `Output` node of the NIR file, which holds no cells, is left out of the drawing. Committed: `results/rescue_seed_0.json` and `video/seed_0_rescue/numbers.json`.

@@ -1,0 +1,201 @@
+{
+ "script": "references/shd/perturb_srnn.py",
+ "seed": 0,
+ "kept_epoch": 112,
+ "test_accuracy_in_the_training_file": 0.6903710247349824,
+ "calibration": {
+  "recordings": "first validation recording of each class, in the order of shd_train.h5",
+  "indices": [
+   26,
+   51,
+   40,
+   877,
+   47,
+   12,
+   58,
+   126,
+   121,
+   303,
+   145,
+   36,
+   14,
+   5,
+   7,
+   50,
+   633,
+   707,
+   274,
+   60
+  ],
+  "intact_rate_hz": 39.48867193503247,
+  "cut_rate_hz": 13.431640668073896,
+  "relative_tolerance": 0.001,
+  "gain": 2.342226586100149,
+  "simulations": [
+   {
+    "gain": 0.1,
+    "rate_hz": 0.0281250006821665
+   },
+   {
+    "gain": 10.0,
+    "rate_hz": 163.37656256655464
+   },
+   {
+    "gain": 1.0,
+    "rate_hz": 13.431640668073896
+   },
+   {
+    "gain": 3.1622776601683795,
+    "rate_hz": 54.60312509691789
+   },
+   {
+    "gain": 1.7782794100389228,
+    "rate_hz": 28.684375050147537
+   },
+   {
+    "gain": 2.3713737056616555,
+    "rate_hz": 40.035937617972195
+   },
+   {
+    "gain": 2.0535250264571463,
+    "rate_hz": 33.97890634639111
+   },
+   {
+    "gain": 2.20673406908459,
+    "rate_hz": 36.86562498768353
+   },
+   {
+    "gain": 2.2875732003183957,
+    "rate_hz": 38.426953073212644
+   },
+   {
+    "gain": 2.329096592460546,
+    "rate_hz": 39.23554702839738
+   },
+   {
+    "gain": 2.3501400846134897,
+    "rate_hz": 39.627734704822615
+   },
+   {
+    "gain": 2.339594679186593,
+    "rate_hz": 39.43593778592458
+   },
+   {
+    "gain": 2.3448614537547523,
+    "rate_hz": 39.52851559722603
+   },
+   {
+    "gain": 2.342226586100149,
+    "rate_hz": 39.47499979028635
+   }
+  ]
+ },
+ "conditions": [
+  {
+   "name": "intact",
+   "recurrent_weight_factor": 1.0,
+   "input_weight_factor": 1.0,
+   "test_file": {
+    "n": 2264,
+    "n_correct": 1563,
+    "accuracy": 0.6903710247349824,
+    "wilson_95": [
+     0.6710173584165827,
+     0.7090797584463618
+    ],
+    "mean_hidden_rate_hz": 40.922278742073104
+   },
+   "drawn_recordings": {
+    "n": 20,
+    "mean_hidden_rate_hz": 37.52578125
+   }
+  },
+  {
+   "name": "recurrence cut",
+   "recurrent_weight_factor": 0.0,
+   "input_weight_factor": 1.0,
+   "test_file": {
+    "n": 2264,
+    "n_correct": 172,
+    "accuracy": 0.07597173144876325,
+    "wilson_95": [
+     0.06576174057430906,
+     0.08761823114627851
+    ],
+    "mean_hidden_rate_hz": 14.401467342722185
+   },
+   "drawn_recordings": {
+    "n": 20,
+    "mean_hidden_rate_hz": 14.3484375
+   }
+  },
+  {
+   "name": "cut, stronger input",
+   "recurrent_weight_factor": 0.0,
+   "input_weight_factor": 2.342226586100149,
+   "test_file": {
+    "n": 2264,
+    "n_correct": 149,
+    "accuracy": 0.06581272084805653,
+    "wilson_95": [
+     0.05631670092479421,
+     0.0767796659515991
+    ],
+    "mean_hidden_rate_hz": 42.159390014376186
+   },
+   "drawn_recordings": {
+    "n": 20,
+    "mean_hidden_rate_hz": 42.041015625
+   }
+  }
+ ],
+ "drawn_recordings": {
+  "rule": "first recording of each class, in the order of shd_test.h5",
+  "indices": [
+   6,
+   60,
+   31,
+   4,
+   23,
+   5,
+   24,
+   2,
+   13,
+   21,
+   0,
+   1,
+   12,
+   19,
+   11,
+   56,
+   10,
+   18,
+   8,
+   20
+  ],
+  "labels": [
+   0,
+   1,
+   2,
+   3,
+   4,
+   5,
+   6,
+   7,
+   8,
+   9,
+   10,
+   11,
+   12,
+   13,
+   14,
+   15,
+   16,
+   17,
+   18,
+   19
+  ]
+ },
+ "torch": "2.15.0+cu132",
+ "device": "cpu"
+}
