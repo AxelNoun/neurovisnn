@@ -1,9 +1,9 @@
 {
   "provenance": {
     "neurovisnn": "0.0.1",
-    "python": "3.13.5",
+    "python": "3.14.2",
     "platform": "Windows-11-10.0.26300-SP0",
-    "numpy": "2.5.3",
+    "numpy": "2.5.5",
     "scene": {
       "title": "Recurrent spiking network on Spiking Heidelberg Digits",
       "status": "illustration",
@@ -15,7 +15,8 @@
       "narrative": "R1",
       "grouping": "label",
       "grouping_fixed_before_results": false,
-      "reference_condition": null
+      "reference_condition": null,
+      "conditions": []
     },
     "network": "srnn_seed_0",
     "n_trials": 20,
