@@ -145,4 +145,14 @@ Run on 15 December 2026 for seed 8, retrained with `--probes --tag _probes` (`py
 
 Run on 8 December 2026 for seed 0: 600 frames (20 s, three frames per epoch), the recount of the series passes. All hidden units are under 20 Hz at epoch 1 and 37.5 % of them are silent; no unit is silent after epoch 6; the share under 20 Hz falls to 14.8 % at the kept epoch (112) and is 18.0 % at epoch 200. The mean rate of the hidden layer goes from 1.6 Hz to 39.6 Hz at the kept epoch.
 
-Layer sparsity and the temporal gradient signature are not shown: `train_srnn.py` records neither the spikes of every time step nor the gradient norms.
+Without `--probes`, layer sparsity per time step and the gradient probes are not shown: the run did not record them.
+
+## Render two conditions side by side
+
+```bash
+python references/shd/make_conditions_video.py --seed 0
+```
+
+Reads the same files as `make_video.py` and renders the 20 exported test recordings as two conditions (narrative R2): the ten English digits (classes 0 to 9) next to the ten German ones (classes 10 to 19), on one clock and one scale. The split is the one of the data set and was written before any rendering was looked at. Each rate is followed by the 95 % Student interval of its mean over the ten digits of the language (9 degrees of freedom): it describes the spread between digits. The speakers are not balanced between the two languages and nothing is tested: the scene is an illustration and no difference between the panels is claimed. Only `video/seed_0_languages/numbers.json` is committed.
+
+Run on 15 December 2026 for seed 0: 300 frames, the recount of the rates passes for each condition. Of these 20 recordings the network classifies 8 English and 6 German digits correctly.
