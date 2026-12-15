@@ -174,4 +174,14 @@ Run on 15 December 2026 for seed 0, gain 2.342:
 | recurrence cut | 14.4 Hz | 7.6 % (6.6 to 8.8) |
 | cut, stronger input | 42.2 Hz | 6.6 % (5.6 to 7.7) |
 
-"Rescue" names the manipulation, not its success: the mean rate comes back, the classification does not (chance is 5 %). The rate on the calibration recordings is restored by construction. This is one network that was trained with its recurrence, and the readout was not retrained: it does not say that a network without recurrence could not learn the task. The picture is an illustration; its three panels show the same 20 recordings, and their intervals describe the spread between digits. The `Output` node of the NIR file, which holds no cells, is left out of the drawing. Committed: `results/rescue_seed_0.json` and `video/seed_0_rescue/numbers.json`.
+The same protocol on the ten trained networks (`aggregate_rescue.py`; the summary was specified after seed 0 was read and before seeds 1 to 9 were run), gains from 1.92 to 2.34:
+
+| Ten networks | Mean hidden rate (sd) | Mean accuracy (sd) | 95 % Student interval of the mean | Range |
+|---|---|---|---|---|
+| intact | 36.2 Hz (2.6) | 69.3 % (2.0) | 67.9 to 70.7 % | 66.1 to 72.3 % |
+| recurrence cut | 13.5 Hz (1.3) | 9.4 % (2.3) | 7.7 to 11.0 % | 6.5 to 14.5 % |
+| cut, stronger input | 35.9 Hz (3.2) | 9.4 % (1.8) | 8.1 to 10.7 % | 6.6 to 13.2 % |
+
+Within a network, the stronger input changes the accuracy of the cut network by +0.0 points on average (95 % interval -0.7 to 0.8; ten networks, no test).
+
+"Rescue" names the manipulation, not its success: the mean rate comes back, the classification does not (chance is 5 %). The rate on the calibration recordings is restored by construction. These networks were trained with their recurrence, and the readout was not retrained: it does not say that a network without recurrence could not learn the task. The picture is an illustration; its three panels show the same 20 recordings, and their intervals describe the spread between digits. The `Output` node of the NIR file, which holds no cells, is left out of the drawing. Only seed 0 is rendered. Committed: `results/rescue_seed_<n>.json`, `results/rescue_summary.json` and `video/seed_0_rescue/numbers.json`.
