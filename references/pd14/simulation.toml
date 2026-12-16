@@ -1,0 +1,71 @@
+# Parameters of the simulation of the cortical microcircuit.
+# Read by simulate.py and compare.py.
+#
+# Sources, named in the comments:
+#   PD14   Potjans and Diesmann (2014), doi:10.1093/cercor/bhs358, text of PMC3920768.
+#   VA18   van Albada et al. (2018), doi:10.3389/fnins.2018.00291, section 2.3.
+#   CHOICE ours: the main text of PD14 does not give the value. Its supplementary
+#          material could not be read (16 December 2026) and may give some of them.
+# Nothing is copied from the published simulation code (GPL-2.0-or-later).
+# Population sizes and connection probabilities are in connectivity.toml.
+
+[run]
+seed = 1                        # CHOICE
+resolution_ms = 0.1             # PD14, "computation step size h"
+warmup_ms = 1000.0              # VA18 discards 1 s; not stated in the text of PD14
+threads = 6                     # CHOICE; the random numbers of NEST depend on it
+# The scale is an option of simulate.py (default 1.0, full scale). Below 1, the numbers of
+# neurons and of synapses per neuron are multiplied by the scale and the recurrent and
+# thalamic weights divided by its square root: van Albada et al. (2015), eq. (1),
+# doi:10.1371/journal.pcbi.1004490. The mean recurrent input is NOT restored (it would take
+# the inhibitory rates, which PD14 gives only as a figure): a reduced run tests the scripts,
+# and its rates are not comparable with the article.
+
+[neuron]                        # PD14, Table 5
+tau_m_ms = 10.0
+tau_ref_ms = 2.0
+tau_syn_ms = 0.5
+c_m_pf = 250.0
+v_reset_mv = -65.0
+v_threshold_mv = -50.0
+e_l_mv = -65.0                  # VA18, Table 1; PD14 gives no resting potential
+v_init_mv = [-65.0, -50.0]      # CHOICE: uniform between reset and threshold
+
+[synapse]                       # PD14, Table 5
+weight_pa = 87.8
+weight_sd_pa = 8.8
+g = -4.0
+inhibitory_weight_sd_pa = 35.2  # |g| * 8.8; VA18 uses 35.21
+l4e_to_l23e_factor = 2.0        # PD14, "Network Simulations": this weight is doubled
+l4e_to_l23e_weight_sd_pa = 8.8  # not doubled: VA18 uses 175.6 +/- 8.78 pA
+delay_e_ms = 1.5
+delay_e_sd_ms = 0.75
+delay_i_ms = 0.8
+delay_i_sd_ms = 0.4
+delay_min_ms = 0.1              # PD14: positive, multiples of the step. A smaller value is drawn
+                                # again (CHOICE: PD14 does not say how the limit is imposed)
+# Number of synapses of a projection: PD14, eq. (1), solved for K; pre- and postsynaptic
+# neurons drawn independently, several contacts between two neurons allowed.
+
+[background]                    # PD14, Table 5: one independent Poisson train per neuron
+rate_hz = 8.0
+# Order of `populations` in connectivity.toml, without Th
+k_ext = [1600, 1500, 2100, 1900, 2000, 1900, 2900, 2100]
+# CHOICE: all background weights equal synapse.weight_pa; PD14 does not say whether they vary
+
+[spontaneous]
+duration_ms = 60000.0           # PD14, Figure 6: 60 s, on 1000 trains per population
+
+[thalamic]
+rate_hz = 15.0                  # PD14, Table 5
+duration_ms = 10.0              # PD14, Figure 10
+# PD14 averages 100 instantiations of network and input. Here one network is stimulated
+# several times, so the trials share their wiring: a departure from the article.
+n_pulses = 20                   # CHOICE
+interval_ms = 1000.0            # CHOICE
+onset_ms = 500.0                # CHOICE: time of the pulse within each interval
+
+[analysis]
+trial_ms = 1000.0               # CHOICE: the spontaneous run is cut in windows of this length
+cv_min_spikes = 10              # CHOICE: fewer spikes give no usable coefficient of variation
+psth_bin_ms = 0.5               # PD14, Figure 10

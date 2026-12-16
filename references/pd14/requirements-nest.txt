@@ -1,0 +1,4 @@
+# Environment of simulate.py only (Linux or WSL2, Python 3.12). NEST is GPL-2.0-or-later:
+# it is never a dependency of the neurovisnn package.
+nest-simulator==3.10.0
+numpy==2.5.5
