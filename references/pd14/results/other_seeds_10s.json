@@ -31,7 +31,9 @@
       "L2/3i": {
         "rate_hz": 3.145766198148783,
         "mean_cv": 0.8659421372847029,
-        "neurons_in_cv": 5160
+        "neurons_in_cv": 5160,
+        "figure_6b_hz": 2.89,
+        "relative_difference": 0.08850041458435398
       },
       "L4e": {
         "rate_hz": 4.46861054072553,
@@ -43,7 +45,9 @@
       "L4i": {
         "rate_hz": 5.943146559591166,
         "mean_cv": 0.8421806975749786,
-        "neurons_in_cv": 5331
+        "neurons_in_cv": 5331,
+        "figure_6b_hz": 5.798,
+        "relative_difference": 0.025033901274778447
       },
       "L5e": {
         "rate_hz": 7.755072164948453,
@@ -55,7 +59,9 @@
       "L5i": {
         "rate_hz": 8.782159624413145,
         "mean_cv": 0.7853076617462004,
-        "neurons_in_cv": 1052
+        "neurons_in_cv": 1052,
+        "figure_6b_hz": 8.607,
+        "relative_difference": 0.020350833555611292
       },
       "L6e": {
         "rate_hz": 1.0765265717262937,
@@ -67,7 +73,9 @@
       "L6i": {
         "rate_hz": 7.869640434192673,
         "mean_cv": 0.7939265464397798,
-        "neurons_in_cv": 2896
+        "neurons_in_cv": 2896,
+        "figure_6b_hz": 7.732,
+        "relative_difference": 0.017801401214779355
       }
     },
     "criterion": "not applied: run shorter than 60 s"
@@ -104,7 +112,9 @@
       "L2/3i": {
         "rate_hz": 3.139646897497429,
         "mean_cv": 0.865465800963174,
-        "neurons_in_cv": 5213
+        "neurons_in_cv": 5213,
+        "figure_6b_hz": 2.89,
+        "relative_difference": 0.08638300951468136
       },
       "L4e": {
         "rate_hz": 4.4652657996805845,
@@ -116,7 +126,9 @@
       "L4i": {
         "rate_hz": 5.941394415039241,
         "mean_cv": 0.8464738560784715,
-        "neurons_in_cv": 5320
+        "neurons_in_cv": 5320,
+        "figure_6b_hz": 5.798,
+        "relative_difference": 0.024731703180276066
       },
       "L5e": {
         "rate_hz": 7.704783505154639,
@@ -128,7 +140,9 @@
       "L5i": {
         "rate_hz": 8.778497652582159,
         "mean_cv": 0.7856119871448646,
-        "neurons_in_cv": 1049
+        "neurons_in_cv": 1049,
+        "figure_6b_hz": 8.607,
+        "relative_difference": 0.01992536918579746
       },
       "L6e": {
         "rate_hz": 1.0737269885376866,
@@ -140,7 +154,9 @@
       "L6i": {
         "rate_hz": 7.867672998643148,
         "mean_cv": 0.7952283628778649,
-        "neurons_in_cv": 2902
+        "neurons_in_cv": 2902,
+        "figure_6b_hz": 7.732,
+        "relative_difference": 0.01754694757412678
       }
     },
     "criterion": "not applied: run shorter than 60 s"

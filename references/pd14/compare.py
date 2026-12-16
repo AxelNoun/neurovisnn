@@ -29,6 +29,9 @@ from neurovisnn.io.nwb_adapter import recording_from_nwb, trials_column
 
 #: Table 6 of the article, row "Model, Reference", in Hz.
 PUBLISHED_HZ = {"L2/3e": 0.86, "L4e": 4.45, "L5e": 7.59, "L6e": 1.09}
+#: Stars of Figure 6B, read by read_figure_6b.py. Reported, but not part of the criterion, which
+#: was written before they were read.
+FIGURE_6B_HZ = {"L2/3i": 2.890, "L4i": 5.798, "L5i": 8.607, "L6i": 7.732}
 RATE_TOLERANCE = 0.20
 MIN_MEAN_CV = 0.8
 CRITERION_MS = 60_000.0
@@ -97,6 +100,9 @@ def spontaneous(path: Path) -> dict:
         if name in PUBLISHED_HZ and info["scale"] == 1.0:
             row["published_hz"] = PUBLISHED_HZ[name]
             row["relative_difference"] = row["rate_hz"] / PUBLISHED_HZ[name] - 1.0
+        if name in FIGURE_6B_HZ and info["scale"] == 1.0:
+            row["figure_6b_hz"] = FIGURE_6B_HZ[name]
+            row["relative_difference"] = row["rate_hz"] / FIGURE_6B_HZ[name] - 1.0
         out["populations"][name] = row
     rows = out["populations"]
     if info["scale"] != 1.0:

@@ -31,7 +31,9 @@
       "L2/3i": {
         "rate_hz": 3.146368986401554,
         "mean_cv": 0.9154808399596133,
-        "neurons_in_cv": 5825
+        "neurons_in_cv": 5825,
+        "figure_6b_hz": 2.89,
+        "relative_difference": 0.08870899183444769
       },
       "L4e": {
         "rate_hz": 4.470341470834284,
@@ -43,7 +45,9 @@
       "L4i": {
         "rate_hz": 5.946164141875038,
         "mean_cv": 0.8741724024263386,
-        "neurons_in_cv": 5478
+        "neurons_in_cv": 5478,
+        "figure_6b_hz": 5.798,
+        "relative_difference": 0.025554353548643993
       },
       "L5e": {
         "rate_hz": 7.866278350515463,
@@ -55,7 +59,9 @@
       "L5i": {
         "rate_hz": 8.789890453834117,
         "mean_cv": 0.8030308010188949,
-        "neurons_in_cv": 1063
+        "neurons_in_cv": 1063,
+        "figure_6b_hz": 8.607,
+        "relative_difference": 0.02124903611410689
       },
       "L6e": {
         "rate_hz": 1.086972328354753,
@@ -67,7 +73,9 @@
       "L6i": {
         "rate_hz": 7.875932835820895,
         "mean_cv": 0.8149032512449728,
-        "neurons_in_cv": 2947
+        "neurons_in_cv": 2947,
+        "figure_6b_hz": 7.732,
+        "relative_difference": 0.018615214151693538
       }
     },
     "criterion": {
