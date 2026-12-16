@@ -135,7 +135,7 @@ Two complete examples are in [`examples/`](examples): describing a network in Py
 | The five standard questions | `neurovisnn scene FILE` asks those that the file does not answer and whose answer changes the meaning: illustration or evidence, what groups the cells, groups fixed before the results or not, conditions and reference, comparable levels. The list is fixed (D045). The rendering commands do **not** ask them |
 | Narrative R4, interactive page | **not implemented** |
 | Reference network 1: recurrent network on Spiking Heidelberg Digits (`references/shd`, outside the package) | **ten seeds** trained (10 December 2026): mean test accuracy of the ten seeds 69.3 % (standard deviation 2.0 points, 95 % interval of the mean 67.9 to 70.7 %), against 71.4 ± 1.9 % over 10 runs in Cramer et al. (2022). The mean is inside the range fixed before training (67.6 to 75.2 %) and 2.1 points under the article; the article's mean is outside our interval, and the cause of that difference was not looked for. Exported to NIR and rendered as a first video from real data; the video shows mean firing rates, not training |
-| Reference network 2 (cortical microcircuit) | structure only, from Table 5 of Potjans and Diesmann (2014); **no simulation** |
+| Reference network 2 (cortical microcircuit) | simulated at full scale with NEST 3.10.0, outside the package, spontaneous and thalamic conditions, one seed (`references/pd14`). Spontaneous rates against Table 6 of Potjans and Diesmann (2014): L4e, L5e and L6e within 4 %, **L2/3e 22 % too high, outside the 20 % tolerance set beforehand**; most of the excess comes from the three decimals of the published probabilities (7 to 8 % with four). No video yet |
 
 ## Where it is going
 

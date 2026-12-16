@@ -74,15 +74,36 @@ Full scale, seed 1, NEST 3.10.0: 77,169 neurons, 299,681,554 recurrent synapses.
 | Population | Simulated, Hz | Article, Hz | Difference | Mean CV |
 |---|---|---|---|---|
 | L2/3e | 1.052 | 0.86 | **+22.3 %** | 0.941 |
-| L2/3i | 3.146 | figure only | | 0.915 |
+| L2/3i | 3.146 | 2.89 (figure) | +8.9 % | 0.915 |
 | L4e | 4.470 | 4.45 | +0.5 % | 0.891 |
-| L4i | 5.946 | figure only | | 0.874 |
+| L4i | 5.946 | 5.80 (figure) | +2.6 % | 0.874 |
 | L5e | 7.866 | 7.59 | +3.6 % | 0.837 |
-| L5i | 8.790 | figure only | | 0.803 |
+| L5i | 8.790 | 8.61 (figure) | +2.1 % | 0.803 |
 | L6e | 1.087 | 1.09 | -0.3 % | 0.932 |
-| L6i | 7.876 | figure only | | 0.815 |
+| L6i | 7.876 | 7.73 (figure) | +1.9 % | 0.815 |
 
-The cause of the L2/3e difference is not known. The rate is steady over the 60 s, and the draw of the network does not explain it: after this result was seen, two other seeds were run for 10 s each (`results/other_seeds_10s.json`), and L2/3e fires at 1.065 and 1.063 Hz. These two runs are exploratory and the criterion is not applied to them; their CVs are not comparable with those of the 60 s run, since fewer neurons fire the 10 spikes required. What remains to be checked is the supplementary material of the article, for the values marked `CHOICE`.
+The article gives the inhibitory rates in Figure 6B only. `read_figure_6b.py` reads the stars that mark the means, which are vector drawings in the PDF; scaled on the four rates of Table 6, it finds these four again within 0.0012 Hz. The inhibitory rates were read after the simulation and are not part of the criterion.
+
+The rate of L2/3e is steady over the 60 s, and the draw of the network does not explain the difference: two other seeds, 10 s each, give 1.065 and 1.063 Hz (`results/other_seeds_10s.json`).
+
+**Most of the difference comes from the rounding of Table 5.** The article prints the connection probabilities with three decimals. Table 3 of [arXiv:2405.02019](https://arxiv.org/abs/2405.02019) gives them with four (`connectivity_4_decimals.toml`): L2/3e receives 0.0437 from L4e, not 0.044, and 0.0076 from L6e, not 0.008. The inhibitory delay was tested too: van Albada et al. (2018), [doi:10.3389/fnins.2018.00291](https://doi.org/10.3389/fnins.2018.00291), give 0.75 +/- 0.375 ms where Table 5 has 0.8 +/- 0.4 ms.
+
+| 10 s at full scale, seeds 1 and 2 | L2/3e, Hz | L2/3i, Hz |
+|---|---|---|
+| Table 5 of the article | 1.054, 1.065 | 3.149, 3.146 |
+| four decimals | 0.923, 0.930 | 3.002, 3.009 |
+| delay of 0.75 ms | 1.035, 1.063 | 3.124, 3.143 |
+| both | 0.910, 0.916 | 2.999, 2.994 |
+| article | 0.86 | 2.89 |
+
+With four decimals L2/3e is 7 to 8 % above the article, and the delay changes it by 2 % at most. What is left is about twice the standard error of the rate in the article, which rests on 1000 neurons (0.03 Hz, from the spread between our neurons); its cause is not established. These runs were decided after the result was seen: they explain it and do not replace it. The criterion is not applied to them (their CVs are not comparable with those of 60 s, since fewer neurons fire the 10 spikes required), and `connectivity.toml` keeps the values of the article. Numbers in `results/sensitivity_10s.json`, except the first one, counted on the first 10 s of the 60 s run. To repeat them:
+
+```bash
+python references/pd14/simulate.py spontaneous --duration-ms 10000 --seed 2 --output references/pd14/data/seeds --connectivity references/pd14/connectivity_4_decimals.toml
+python references/pd14/simulate.py spontaneous --duration-ms 10000 --seed 2 --output references/pd14/data/seeds --inhibitory-delay-ms 0.75 0.375
+```
+
+The supplement of the article was read in its preprint, [arXiv:1106.5678](https://arxiv.org/abs/1106.5678): it gives neither the initial potential nor the spread of the background weights, which stay marked `CHOICE`.
 
 Thalamic condition, described only, in bins of 2 ms over 20 pulses: L4e rises from 4.5 to 7.0 Hz 4 to 6 ms after the onset of the pulse, then L2/3e from 1.0 to 2.7 Hz and L5e from 7.9 to 16.9 Hz between 6 and 8 ms. The rates of L4e, L2/3e and L5e then fall below their level before the pulse. L6e hardly responds (1.1 to 1.5 Hz).
 
