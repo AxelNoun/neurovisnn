@@ -47,15 +47,18 @@ from neurovisnn.core.vocab import Nature, PopulationKind, Sign
 __all__ = [
     "FONT_FAMILY",
     "MARKER_LENGTH",
+    "REGION_SIZE",
     "THEME",
     "NodeShape",
     "edge_colour",
     "fill_colour",
     "frame_width",
+    "halo",
     "legend_svg",
     "marker_defs",
     "marker_id",
     "node_shape",
+    "region_svg",
     "text",
 ]
 
@@ -68,6 +71,7 @@ THEME = {
     "muted": "#5f5f5f",
     "panel": "#e6e6e6",
     "panel_alt": "#d6d6d6",
+    "region": "#f4efe4",
     "excitatory": "#2f6fd0",
     "inhibitory": "#d0552f",
     "generic": "#7a7a7a",
@@ -77,6 +81,9 @@ THEME = {
 
 #: Length of an edge tip, in user units. Edges stop this far from their target.
 MARKER_LENGTH = 24.0
+
+#: Font size of the name of a region, in the corner of its frame.
+REGION_SIZE = 22.0
 
 
 @dataclass(frozen=True)
@@ -232,6 +239,26 @@ def text(
     )
 
 
+def halo(text_svg: str, colour: str) -> str:
+    """The wide outline of a text, drawn before it: legible where an edge crosses it."""
+    outline = f'<text stroke="{colour}" stroke-width="7" stroke-linejoin="round" '
+    return text_svg.replace("<text ", outline, 1)
+
+
+def region_svg(left: float, top: float, width: float, height: float, name: str) -> tuple[str, str]:
+    """The frame of a region, in two elements: the frame, then its name in the corner.
+
+    The frame goes under the edges and the name over them, on a halo of the
+    colour of the frame: an edge that comes in from the side stays legible.
+    """
+    name_svg = text(left + 16, top + 1.35 * REGION_SIZE, name, REGION_SIZE, fill=THEME["muted"])
+    return (
+        f'<rect x="{left:.2f}" y="{top:.2f}" width="{width:.2f}" height="{height:.2f}" rx="10" '
+        f'fill="{THEME["region"]}"/>',
+        halo(name_svg, THEME["region"]) + name_svg,
+    )
+
+
 def _legend_node(kind: PopulationKind, cx: float, cy: float, label: str, thick: bool) -> str:
     shape = node_shape(kind, cx, cy, 46)
     return (
@@ -365,6 +392,11 @@ def legend_svg() -> str:
         text(
             xs[2], cy + 92, "beads: drive along the edge", 22, fill=THEME["muted"], anchor="middle"
         )
+    )
+
+    out += region_svg(xs[3] - 85, cy - 46, 170, 92, "L4")
+    out.append(
+        text(xs[3], cy + 92, "frame: declared region", 22, fill=THEME["muted"], anchor="middle")
     )
 
     # The annotations of Fig 8, in words: the bundled font has no overline or strike-out.

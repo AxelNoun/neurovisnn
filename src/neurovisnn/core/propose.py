@@ -6,9 +6,8 @@ suggestions. A suggestion is a patch of one to three keys of the scene file,
 so applying it is editing a few lines.
 
 State of this file: the data structures and the layout variants are in place,
-and a suggestion can be applied to a scene (:func:`apply_suggestion`). Only the
-``flow`` and ``motif`` layouts are implemented; ``anatomy`` is declared so that the interface
-is stable, and is marked as not implemented.
+and a suggestion can be applied to a scene (:func:`apply_suggestion`). The three
+layouts are implemented; variants of anything but the layout are not.
 """
 
 from __future__ import annotations
@@ -39,7 +38,11 @@ class Variant:
 
 
 def layout_variants() -> tuple[Variant, ...]:
-    """The three layouts the tool proposes for a diagram."""
+    """The three layouts the tool proposes for a diagram.
+
+    ``anatomy`` needs the region of every population of cells; a network that
+    does not declare them is refused when it is drawn, not here.
+    """
     return (
         Variant(
             id="flow",
@@ -59,10 +62,27 @@ def layout_variants() -> tuple[Variant, ...]:
         ),
         Variant(
             id="anatomy",
-            title="Anatomy: regions as frames, layers from top to bottom",
+            title="Anatomy: one frame per declared region, stacked from top to bottom",
             shows="the structure as papers usually draw it",
-            hides="the order of processing",
-            implemented=False,
+            hides="the order of processing; the order of the regions is the one declared, "
+            "not a measured depth",
+            implemented=True,
+            suggestions=(
+                Suggestion(
+                    "Draw the local loops only, when the projections between regions hide "
+                    "everything (the picture says how many are left out)",
+                    {"projections_drawn": "within_loops"},
+                ),
+                Suggestion(
+                    "Look at which region responds first: finer bins, slower video",
+                    {"bin_ms": 5.0, "slowdown": 20.0},
+                ),
+                Suggestion(
+                    "Compare the time courses of the regions rather than their levels "
+                    "(levels are then not comparable between populations)",
+                    {"normalisation": "local"},
+                ),
+            ),
         ),
         Variant(
             id="motif",

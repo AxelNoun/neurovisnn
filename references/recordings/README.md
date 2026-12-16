@@ -1,0 +1,53 @@
+# Published recordings: trial of the Neo and NWB adapters
+
+Three public data sets, all under CC BY 4.0, read by `neurovisnn.io.neo_adapter` and `neurovisnn.io.nwb_adapter`, then by a second reading that does not use the adapters. The data are not committed.
+
+| Data set | Why this one | File(s) |
+|---|---|---|
+| MC_Maze_Small, [dandiset 000140](https://doi.org/10.48324/dandi.000140/0.220113.0408), part of the Neural Latents Benchmark; task of Churchland et al. (2010), [doi:10.1016/j.neuron.2010.09.015](https://doi.org/10.1016/j.neuron.2010.09.015) | macaque, trials aligned on the movement, and the intervals during which each unit was observed (`obs_intervals`) | the 2 NWB files |
+| Mouse ALM, [dandiset 000006](https://doi.org/10.48324/dandi.000006/0.220126.1855); Economo et al. (2018), [doi:10.1038/s41586-018-0642-9](https://doi.org/10.1038/s41586-018-0642-9) | a cell type per unit, files written with another version of the format (2.0.2) | the 53 NWB files |
+| Reach-to-grasp, [INT/multielectrode_grasp](https://gin.g-node.org/INT/multielectrode_grasp); Brochier et al. (2018), [doi:10.1038/sdata.2018.55](https://doi.org/10.1038/sdata.2018.55) | macaque, published as a data descriptor, read by Neo from the file of the acquisition system | `i140703-001-03.nev` |
+
+## Run
+
+```bash
+pip install -e ".[nir,formats]"
+python references/recordings/fetch_recordings.py    # 338 MB, SHA-256 checked
+python references/recordings/check_adapters.py      # writes results/check.json
+```
+
+DANDI publishes the SHA-256 of its files. The other repository publishes none that we found: the script holds the SHA-256 of the copy used here, which shows a later change but does not prove that this copy was the right one.
+
+## Result (16 December 2026, 1 ms steps)
+
+| Recording | Trials x steps x units | Cells with a spike | Cells that differ |
+|---|---|---|---|
+| 000140, train | 100 x 700 x 142 | 41,347 | 0 |
+| 000140, test | 100 x 700 x 107 | 32,897 | 0 |
+| 000006, 53 sessions | 1,149 units, 2,000 steps | 5,355,387 | 0 |
+| i140703, sorted units | 162 x 2000 x 175 | 494,880 | 0 |
+
+This checks that the cells are the spikes of the file, in the right trial, step, unit and population. It says nothing on the neuroscience, and no video was made from these recordings.
+
+## What the trial changed and what it found
+
+- In 000140 the area of a unit is not in the units table but in the electrodes it points to. The adapter could not read it; it now accepts `population="electrodes.<column>"`.
+- In 000006 the events of a trial (`cue_start_time` and others) are smaller than its `start_time` in the 53 sessions: they are on another clock. The adapter cut the windows elsewhere in the session without a word. It now refuses an event outside its own trial.
+- The clocks of 000006 are explained by the [code that exported the files](https://github.com/datajoint-company/DJ-NWB-Economo-2018) and by the original data ([doi:10.25378/janelia.7007846](https://doi.org/10.25378/janelia.7007846)), checked with `check_alm_clock.py`:
+  - the events are relative to the start of their trial. The export adds `start_time` to them since 6 December 2019; the 53 files date from 7 October 2019;
+  - the spikes are on the clock of the session: in the 1,149 units they are `start_time` + cue + the original time, which is relative to the go cue;
+  - except in about the first ten and the last ten trials of each unit, 7.5 % of the spikes of the original data. The MATLAB code of the authors leaves these trials out of its alignment, and their spikes are 2.70 s late. This is why no session has a spike in the first 5.6 s after its first trial start. The authors leave these trials empty in their own averages.
+
+  To draw these files around the cue: add `start_time` to the events, and drop the first ten and the last ten trials of each unit. The adapter does neither by itself.
+- In 000140 every unit points to an electrode of the PMd group, although the title of the data set names M1 as well.
+- In i140703 the last trial starts less than 2 s before the end of the recording. The Neo adapter refuses segments of unequal length; the script leaves this trial out and counts it.
+
+## Interruptions of the recording
+
+When a file has no `obs_intervals`, the NWB adapter warns about windows that cover a time when no unit of the file fires: before the first spike, after the last one, or, from 10 units on, a silence too long for the rate of the file. `python references/recordings/check_silences.py` measures the last rule on these files and on the one of `../published/`.
+
+- 000140 tells when its units were observed. Without reading that column, the rule finds 99 of 99 holes in the test file and 82 of 99 in the training file; the 17 others last 14 to 34 ms. It reports no silence that is not a hole.
+- 000006 tells nothing. Of its 53 files, 19 have at least 10 units, and each holds 107 to 185 such silences, up to 107 s. Nothing in the files says which ones are interruptions.
+- The file of 000207 (14 units) holds none.
+
+The two constants of the rule were set after these files were read: this describes the rule, it does not validate it on new data.

@@ -41,9 +41,11 @@ def recording_from_neo(
 
     ``population`` says which population a spike train belongs to: the name of
     an annotation of the trains, or a function that takes a train and returns a
-    text. Units are matched between segments by their place in
-    ``segment.spiketrains``: every segment must hold the same populations in the
-    same order, and the same train names when there are names.
+    text. Many files hold no such annotation: add it with
+    ``train.annotate(population="...")`` before the call. Units are matched
+    between segments by their place in ``segment.spiketrains``: every segment must
+    hold the same populations in the same order, and the same train names when
+    there are names.
 
     Times are counted from the ``t_start`` of the segment, which its trains
     share. The trial lasts until their ``t_stop``. Segments of different lengths
@@ -64,13 +66,13 @@ def recording_from_neo(
     problems: list[str] = []
     first: list[tuple[str | None, str | None]] = []
     lengths: list[float] = []
+    unnamed: dict[int, list[int]] = {}
     for k, segment in enumerate(segments):
         trains = list(segment.spiketrains)
         units = [(label(t), t.name) for t in trains]
         missing = sum(name is None for name, _ in units)
         if missing:
-            what = "the function" if callable(population) else f"annotation '{population}'"
-            problems.append(f"segment {k}: {missing} spike train(s) get no population from {what}")
+            unnamed.setdefault(missing, []).append(k)
         if k == 0:
             first = units
         elif units != first:
@@ -83,6 +85,20 @@ def recording_from_neo(
             if np.ptp(spans, axis=0).max() > _TIME_TOLERANCE_MS:
                 problems.append(f"segment {k}: its spike trains do not share t_start and t_stop")
             lengths.append(float(spans[:, 1].min() - spans[:, 0].max()))
+    # One line for all the segments alike: a block may hold hundreds of them.
+    for missing, where in unnamed.items():
+        shown = ", ".join(map(str, where[:3])) + (", ..." if len(where) > 3 else "")
+        if callable(population):
+            advice = "the function: it must return a text for every train"
+        else:
+            advice = (
+                f"annotation '{population}': add it with train.annotate({population}=...), "
+                "or pass a function"
+            )
+        problems.append(
+            f"{len(where)} segment(s) ({shown}): {missing} spike train(s) get no population "
+            f"from {advice}"
+        )
     if lengths:
         if duration_ms is None:
             if max(lengths) - min(lengths) > _TIME_TOLERANCE_MS:

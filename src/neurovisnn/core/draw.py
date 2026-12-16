@@ -11,12 +11,13 @@ from __future__ import annotations
 
 import itertools
 import math
+import textwrap
 from collections.abc import Sequence
 from dataclasses import dataclass
 from itertools import pairwise
 
 from neurovisnn.core import notation
-from neurovisnn.core.layout import Positions
+from neurovisnn.core.layout import LABEL_ROOM, SMALLEST_RADIUS, Positions, RegionFrame
 from neurovisnn.core.model import Epoch, Network, Projection
 from neurovisnn.core.notation import NodeShape
 from neurovisnn.core.timeline import FrameState
@@ -28,6 +29,7 @@ Point = tuple[float, float]
 _BEADS = 4
 _START_GAP = 7.0  # between a frame and the start of an edge
 _TIP_GAP = 6.0  # between the tip of an edge and the frame it points to
+_LOOP_REACH = 2.7  # from the centre of a node to the far end of its self-loop, in radii
 _NAME_SIZE = 28.0
 _VALUE_SIZE = 26.0
 _VALUE_GAP = 12.0  # least room kept between the values of two neighbouring nodes
@@ -37,6 +39,24 @@ _ANNOTATION_GAP = 14.0  # between the middle of an edge and the box of its annot
 _ANNOTATION_LEADING = 6.0  # between two lines of annotation on the same side
 _HEADER_HEIGHT = 150.0  # title and subtitle
 _FOOTER_HEIGHT = 190.0  # epoch bar and footer
+_FOOTER_SIZE = 20.0
+_FOOTER_LEADING = 26.0
+
+
+def _footer_lines(footer: str, width: float, height: float) -> list[str]:
+    """The footer, on several lines when it is wider than the picture.
+
+    It states what the picture leaves out, so it must never be cut. There are no
+    text metrics here: 0.515 of the font size per character, on average.
+    """
+    lines = textwrap.wrap(footer, max(1, int((width - 160) / (0.515 * _FOOTER_SIZE))))
+    first = height - 40 - _FOOTER_LEADING * max(0, len(lines) - 2)
+    return [
+        notation.text(
+            80, first + k * _FOOTER_LEADING, line, _FOOTER_SIZE, fill=notation.THEME["muted"]
+        )
+        for k, line in enumerate(lines)
+    ]
 
 
 def _towards(a: Point, b: Point, distance: float) -> Point:
@@ -68,20 +88,48 @@ def _loop_side(pid: str, positions: Positions, radius: float) -> Point:
     return (0.0, -1.0)
 
 
+def _frame_loop_sides(
+    frames: Sequence[RegionFrame], positions: Positions, radius: float
+) -> dict[str, Point]:
+    """Side of the self-loop of each node of a region, so that it stays in the frame.
+
+    Above the node when the frame is tall enough, else on its outer side.
+    """
+    sides: dict[str, Point] = {}
+    for frame in frames:
+        for k, pid in enumerate(frame.members):
+            last = k == len(frame.members) - 1
+            if positions[pid][1] - frame.top >= _LOOP_REACH * radius + 8.0:
+                sides[pid] = (0.0, -1.0)
+            else:
+                sides[pid] = (1.0, 0.0) if last else (-1.0, 0.0) if k == 0 else (0.0, -1.0)
+    return sides
+
+
+_BOWS = (0.16, 0.30, 0.45, 0.60, 0.80)
+
+
 def _edge_points(
-    proj: Projection, positions: Positions, shapes: dict[str, NodeShape], radius: float
+    proj: Projection,
+    positions: Positions,
+    shapes: dict[str, NodeShape],
+    radius: float,
+    *,
+    loop_side: Point | None = None,
+    bows: Sequence[float] = _BOWS,
 ) -> list[Point]:
     """Control points of the curve of a projection, tip room included.
 
     A projection bows to the left of its direction, so the two projections of a
     reciprocal pair separate without any special case. A projection from a
-    population to itself is a loop above the node.
+    population to itself is a loop above the node, or on ``loop_side``. A
+    negative number in ``bows`` bends the curve to the other side.
     """
     src, tgt = positions[proj.source], positions[proj.target]
     room = notation.MARKER_LENGTH + _TIP_GAP
     if proj.source == proj.target:
         shape = shapes[proj.source]
-        ax, ay = _loop_side(proj.source, positions, radius)
+        ax, ay = loop_side or _loop_side(proj.source, positions, radius)
         px, py = -ay, ax  # perpendicular to the side the loop grows on
 
         def at(across: float, along: float) -> Point:
@@ -102,7 +150,7 @@ def _edge_points(
     others = [positions[pid] for pid in positions if pid not in (proj.source, proj.target)]
     points: list[Point] = []
     # Bow more and more until the curve clears the other nodes.
-    for bow in (0.16, 0.30, 0.45, 0.60, 0.80):
+    for bow in bows:
         control = (
             (src[0] + tgt[0]) / 2 - dy / dist * bow * dist,
             (src[1] + tgt[1]) / 2 + dx / dist * bow * dist,
@@ -179,13 +227,22 @@ def annotation_svg(
     return elements, covered
 
 
-def _auto_radius(positions: Positions) -> float:
-    """Node size: as large as the closest pair of nodes allows, 84 at most."""
+def _auto_radius(positions: Positions, frames: Sequence[RegionFrame] = ()) -> float:
+    """Node size: as large as the closest pair of nodes allows, 84 at most.
+
+    In a region the node leaves room, inside the frame, for its label under it
+    and for a self-loop at its side, down to ``SMALLEST_RADIUS``.
+    """
     points = list(positions.values())
     gaps = [
         math.hypot(a[0] - b[0], a[1] - b[1]) for i, a in enumerate(points) for b in points[i + 1 :]
     ]
-    return min(84.0, min(gaps) / 3.3) if gaps else 84.0
+    largest = min(84.0, min(gaps) / 3.3) if gaps else 84.0
+    if frames:
+        room = min(frame.height for frame in frames) - LABEL_ROOM - 2 * 8.0
+        beside = min(frame.width / (2 * len(frame.members)) for frame in frames)
+        largest = min(largest, max(SMALLEST_RADIUS, min(room / 2, (beside - 8.0) / _LOOP_REACH)))
+    return largest
 
 
 @dataclass(frozen=True)
@@ -201,15 +258,19 @@ def _place_labels(
     shapes: dict[str, NodeShape],
     obstacles: Sequence[Point],
     size: tuple[int, int],
+    frames: Sequence[RegionFrame] = (),
+    header: float = _HEADER_HEIGHT,
 ) -> dict[str, _Label]:
     """Put each label where it covers the fewest edges.
 
     Four places are tried, in order of preference: below, above, right, left.
     Text width is estimated from the number of characters; two lines are always
     reserved (name and value) so that a label does not move between the static
-    diagram and the animated one.
+    diagram and the animated one. A label that leaves the frame of its region
+    would be read as part of the next one: such a place comes last.
     """
     width, height = size
+    frame_of = {pid: frame for frame in frames for pid in frame.members}
     block_h = _NAME_SIZE + 10.0 + _VALUE_SIZE
     boxes = {pid: (s.x_min, s.y_min, s.x_max, s.y_max) for pid, s in shapes.items()}
     labels: dict[str, _Label] = {}
@@ -232,7 +293,15 @@ def _place_labels(
             )
             if box[0] < 10 or box[2] > width - 10:
                 cost += 1000.0
-            if box[1] < _HEADER_HEIGHT or box[3] > height - _FOOTER_HEIGHT:
+            frame = frame_of.get(pid)
+            if not frame and (box[1] < header or box[3] > height - _FOOTER_HEIGHT):
+                cost += 1000.0
+            if frame and not (
+                frame.left <= left
+                and left + block_w <= frame.left + frame.width
+                and frame.top <= top
+                and top + block_h <= frame.top + frame.height
+            ):
                 cost += 1000.0
             for other, (x0, y0, x1, y1) in boxes.items():
                 if other != pid and box[0] < x1 and box[2] > x0 and box[1] < y1 and box[3] > y0:
@@ -476,6 +545,7 @@ def diagram_svg(
     size: tuple[int, int] = (1920, 1080),
     radius: float | None = None,
     extra: Sequence[str] = (),
+    frames: Sequence[RegionFrame] = (),
 ) -> str:
     """SVG of the network; with ``state``, of the network at that instant.
 
@@ -486,12 +556,13 @@ def diagram_svg(
     and the speed of its beads follow its drive.
     ``extra`` holds SVG elements drawn over the diagram, such as the panels of
     :func:`series_panel`; the caller keeps the nodes clear of them.
+    ``frames`` are the regions of the ``anatomy`` layout, drawn under everything.
     """
     width, height = size
     theme = notation.THEME
     if radius is None:
-        radius = _auto_radius(positions)
-    defs, body = _network_elements(network, positions, state, radius, size, "nv-clip")
+        radius = _auto_radius(positions, frames)
+    defs, body = _network_elements(network, positions, state, radius, size, "nv-clip", frames)
     out: list[str] = [
         f'<svg xmlns="http://www.w3.org/2000/svg" width="{width}" height="{height}" '
         f'viewBox="0 0 {width} {height}">',
@@ -509,8 +580,7 @@ def diagram_svg(
     if epochs and duration_ms:
         out += _epoch_bar(epochs, duration_ms, state.t_ms if state else None, width, height)
     out += extra
-    if footer:
-        out.append(notation.text(80, height - 40, footer, 20, fill=theme["muted"]))
+    out += _footer_lines(footer, width, height)
     out.append("</svg>")
     return "".join(out)
 
@@ -561,6 +631,8 @@ def _network_elements(
     radius: float,
     size: tuple[int, int],
     clip_prefix: str,
+    frames: Sequence[RegionFrame] = (),
+    header: float = _HEADER_HEIGHT,
 ) -> tuple[list[str], list[str]]:
     """Edges, annotations, nodes and labels of one network, and the clip paths they need.
 
@@ -576,12 +648,41 @@ def _network_elements(
         for i, pid in enumerate(network.populations)
     ]
     out: list[str] = []
+    obstacles: list[Point] = []
+    region_names: list[str] = []
+    in_frame = {pid for frame in frames for pid in frame.members}
+    for frame in frames:
+        background, name = notation.region_svg(
+            frame.left, frame.top, frame.width, frame.height, frame.name
+        )
+        out.append(background)
+        region_names.append(name)
+        # The room of the name, kept free of labels.
+        reach = 0.62 * notation.REGION_SIZE * len(frame.name)
+        obstacles += [
+            (frame.left + 16.0 + reach * k / 4, frame.top + notation.REGION_SIZE) for k in range(5)
+        ]
 
     # Geometry of every edge, computed before anything is drawn.
     curves: dict[tuple[str, str], list[Point]] = {}
     plain = [p for p in network.projections if p.nature != "modulatory"]
+    keys = {proj.key for proj in plain}
+    loop_sides = _frame_loop_sides(frames, positions, radius)
     for proj in plain:
-        curves[proj.key] = _edge_points(proj, positions, shapes, radius)
+        # Between frames a lone projection may bend either way, the shorter detour
+        # first; the two of a reciprocal pair keep to their own side.
+        either_way = bool(frames) and (proj.target, proj.source) not in keys
+        # Inside a frame the curve stays flatter, to remain in it.
+        inside = any({proj.source, proj.target} <= set(frame.members) for frame in frames)
+        tries = (0.10, *_BOWS) if inside else _BOWS
+        curves[proj.key] = _edge_points(
+            proj,
+            positions,
+            shapes,
+            radius,
+            loop_side=loop_sides.get(proj.source),
+            bows=[b for bow in tries for b in (bow, -bow)] if either_way else tries,
+        )
     modulators: list[tuple[Projection, Point, Point]] = []
     for proj in network.projections:
         if proj.nature != "modulatory" or proj.modulates is None:
@@ -592,11 +693,15 @@ def _network_elements(
         end = _towards(target, src, notation.MARKER_LENGTH + 4.0)
         modulators.append((proj, start, end))
 
-    obstacles: list[Point] = []
     for proj in plain:
         pts = curves[proj.key]
         obstacles += [_bezier(pts, k / 24) for k in range(25)]
-        obstacles.append(_towards(pts[-1], positions[proj.target], notation.MARKER_LENGTH))
+        tip = _towards(pts[-1], positions[proj.target], notation.MARKER_LENGTH)
+        obstacles.append(tip)
+        if frames:
+            # The tip carries the sign of the projection: writing over it costs
+            # more than crossing a line.
+            obstacles += [tip, _towards(pts[-1], tip, notation.MARKER_LENGTH / 2)] * 10
     for _, start, end in modulators:
         obstacles += [
             (start[0] + (end[0] - start[0]) * k / 24, start[1] + (end[1] - start[1]) * k / 24)
@@ -620,7 +725,7 @@ def _network_elements(
         )
         annotations += elements
         obstacles += covered
-    labels = _place_labels(network, shapes, obstacles, size)
+    labels = _place_labels(network, shapes, obstacles, size, frames, header)
 
     for proj in plain:
         level = state.drive_levels.get(proj.key, 0.0) if state else 0.0
@@ -650,21 +755,23 @@ def _network_elements(
             f'marker-end="url(#{notation.marker_id(proj.sign, proj.nature)})"/>'
         )
 
-    out += annotations
+    out += annotations + region_names
 
     crowded = _crowded_values(state, labels) if state else set()
+    halos: list[str] = []
+    nodes: list[str] = []
     for i, (pid, pop) in enumerate(network.populations.items()):
         shape = shapes[pid]
         if state and pid in state.levels:
             level = min(max(state.levels[pid], 0.0), 1.0)
             top = shape.y_max - level * (shape.y_max - shape.y_min)
-            out.append(
+            nodes.append(
                 f'<rect x="{shape.x_min - 4:.2f}" y="{top:.2f}" '
                 f'width="{shape.x_max - shape.x_min + 8:.2f}" '
                 f'height="{shape.y_max - top:.2f}" fill="{notation.fill_colour(pop.kind)}" '
                 f'fill-opacity="0.38" clip-path="url(#{clip_prefix}-{i})"/>'
             )
-        out.append(
+        nodes.append(
             f'<path d="{shape.d}" fill="none" stroke="{theme["stroke"]}" '
             f'stroke-width="{notation.frame_width(pop.is_population):.2f}" '
             f'stroke-linejoin="round"/>'
@@ -673,14 +780,14 @@ def _network_elements(
         has_value = bool(state and pid in state.values_hz)
         # A name alone above its node sits next to it, not one line higher.
         baseline = label.baseline + (0.0 if has_value or not label.above else 10.0 + _VALUE_SIZE)
-        out.append(
+        texts = [
             notation.text(
                 label.x, baseline, pop.name, _NAME_SIZE, weight="bold", anchor=label.anchor
             )
-        )
+        ]
         if has_value and state:
             for row, line in enumerate(_value_lines(state, pid, pid in crowded)):
-                out.append(
+                texts.append(
                     notation.text(
                         label.x,
                         label.baseline + 10.0 + _VALUE_SIZE + row * (_VALUE_SIZE + 6.0),
@@ -690,8 +797,23 @@ def _network_elements(
                         anchor=label.anchor,
                     )
                 )
+        if pid in in_frame:
+            halos += [notation.halo(item, theme["region"]) for item in texts]
+        nodes += texts
 
-    return defs, out
+    if halos:
+        out += halos
+        # A halo hides a piece of a line, never a tip: the tips are drawn again over it.
+        ends = [(proj, *curves[proj.key][-2:]) for proj in plain] + modulators
+        for proj, start, end in ends:
+            before = _towards(end, start, 1.0)
+            out.append(
+                f'<path d="M{before[0]:.2f} {before[1]:.2f}L{end[0]:.2f} {end[1]:.2f}" '
+                f'fill="none" stroke="{notation.edge_colour(proj.sign, proj.nature)}" '
+                f'stroke-width="1" '
+                f'marker-end="url(#{notation.marker_id(proj.sign, proj.nature)})"/>'
+            )
+    return defs, out + nodes
 
 
 def conditions_svg(
@@ -707,6 +829,7 @@ def conditions_svg(
     radius: float | None = None,
     networks: Sequence[Network] | None = None,
     notes: Sequence[Sequence[str]] | None = None,
+    frames: Sequence[Sequence[RegionFrame]] | None = None,
 ) -> str:
     """The same network once per condition, side by side, at the same instant.
 
@@ -717,19 +840,34 @@ def conditions_svg(
     The epoch bar is drawn once: the panels share their clock. ``networks``
     gives the network of each panel when a condition changes its projections,
     and ``notes`` the lines that say so under the heading of each panel.
+    ``frames`` gives the regions of each panel, for the ``anatomy`` layout.
     """
     width, height = size
     theme = notation.THEME
     if not panels:
         raise ValueError("conditions_svg needs at least one panel")
     if radius is None:
-        radius = min(_auto_radius(positions) for _, _, positions, _ in panels)
+        radius = min(
+            _auto_radius(positions, frames[k] if frames else ())
+            for k, (_, _, positions, _) in enumerate(panels)
+        )
     defs: list[str] = []
     body: list[str] = []
     edges: list[float] = []
+    header = _HEADER_HEIGHT
+    if frames:
+        # Devices may stand right under the headings: their labels stay below them.
+        header += 86.0 + 26.0 * max(map(len, notes or [()]))
     for k, (heading, subheading, positions, state) in enumerate(panels):
         panel_defs, panel_body = _network_elements(
-            networks[k] if networks else network, positions, state, radius, size, f"nv-clip-{k}"
+            networks[k] if networks else network,
+            positions,
+            state,
+            radius,
+            size,
+            f"nv-clip-{k}",
+            frames[k] if frames else (),
+            header,
         )
         defs += panel_defs
         xs = [x for x, _ in positions.values()]
@@ -781,7 +919,6 @@ def conditions_svg(
         out += _epoch_bar(
             epochs, duration_ms, first_state.t_ms if first_state else None, width, height
         )
-    if footer:
-        out.append(notation.text(80, height - 40, footer, 20, fill=theme["muted"]))
+    out += _footer_lines(footer, width, height)
     out.append("</svg>")
     return "".join(out)

@@ -1,0 +1,5 @@
+# Versions used on 16 December 2026 (Python 3.12, Windows), besides constraints/tested.txt.
+# nixio reads the NIX format for Neo; BSD-3-Clause, like Neo and PyNWB.
+neo==0.14.6
+pynwb==4.2.0
+nixio==1.5.5

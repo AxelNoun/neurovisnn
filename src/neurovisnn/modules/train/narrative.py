@@ -32,7 +32,7 @@ from neurovisnn.core import audit, render
 from neurovisnn.core.draw import Series, diagram_svg, series_panel
 from neurovisnn.core.layout import LAYOUTS
 from neurovisnn.core.model import Network
-from neurovisnn.core.pipeline import SIZE, Outputs
+from neurovisnn.core.pipeline import SIZE, Outputs, region_frames, region_note
 from neurovisnn.core.scene import Scene
 from neurovisnn.core.timeline import FrameState
 from neurovisnn.modules.train.indicators import DEFAULT_TAU_DEAD
@@ -188,6 +188,10 @@ def render_training(
         raise ValueError(
             "cannot render the training run:\n" + "\n".join(f"  - {p}" for p in problems)
         )
+    # Before anything is written: a layout may refuse the network.
+    diagram_bottom = _TRACES_DIAGRAM_BOTTOM if traces else _DIAGRAM_BOTTOM
+    positions = LAYOUTS[scene.layout](network, *SIZE, bottom=diagram_bottom)
+    frames = region_frames(network, scene, bottom=diagram_bottom)
     if video:
         render.require_video()
     out = Path(out_dir)
@@ -205,16 +209,14 @@ def render_training(
     out.mkdir(parents=True, exist_ok=True)
 
     status = "ILLUSTRATION" if scene.status == "illustration" else "EVIDENCE"
-    footer = f"{status} - {footer}" if footer else status
+    footer = " - ".join(part for part in (status, region_note(network, scene), footer) if part)
     tau_hz = tau_dead * 1000.0 / log.dt_ms
     subtitle = (
         f"One value per epoch, on {log.evaluated_on or 'the evaluation set'} - "
         f"fill: mean rate of the population, scaled to its maximum over the run"
     )
-    diagram_bottom = _TRACES_DIAGRAM_BOTTOM if traces else _DIAGRAM_BOTTOM
     epoch_top = _TRACES_EPOCH_TOP if traces else _PANEL_TOP
     epoch_height = _TRACES_EPOCH_HEIGHT if traces else _PANEL_HEIGHT
-    positions = LAYOUTS[scene.layout](network, *SIZE, bottom=diagram_bottom)
     epochs = [float(e) for e in log.epochs]
     top_rate = float(rate_hz.max()) or 1.0
     mark_list = [
@@ -289,9 +291,12 @@ def render_training(
             footer=footer,
             size=SIZE,
             extra=panels,
+            frames=frames,
         )
 
-    static = diagram_svg(network, positions, title=scene.title, footer=footer, size=SIZE)
+    static = diagram_svg(
+        network, positions, title=scene.title, footer=footer, size=SIZE, frames=frames
+    )
     (out / "network.svg").write_text(static, encoding="utf-8")
     result.files["network"] = "network.svg"
 

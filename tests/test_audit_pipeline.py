@@ -144,7 +144,7 @@ def test_unknown_layout_is_refused(tmp_path: Path) -> None:
             demo.demo_network(),
             demo.demo_recording(),
             demo.demo_design(),
-            Scene(layout="anatomy"),
+            Scene(layout="nowhere"),
             tmp_path,
             video=False,
         )

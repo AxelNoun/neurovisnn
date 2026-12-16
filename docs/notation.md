@@ -90,13 +90,19 @@ Every element was compared with Fig 8 of the article, read in full resolution, a
 
 ## The Neurovisnn extensions
 
-The article allows additional elements provided the legend defines them. Neurovisnn adds two, and always draws them **in colour**, while it draws the standard elements in black, so that the two cannot be mistaken. The article itself leaves colour free.
+The article allows additional elements provided the legend defines them. Neurovisnn adds three, and always draws them **in colour**, while it draws the standard elements in black, so that the two cannot be mistaken. The article itself leaves colour free.
 
 ### Modulatory projection
 
 A purple line ending in an open diamond, **on the edge it acts on** rather than on a node.
 
 It stands for a projection whose effect is not added to the input of the target, but scales another projection (a gain, a gate). Neither the standard notation nor NIR has an element for this: in NIR, everything that arrives at a node is summed. In the data model it is `nature="modulatory"` together with `modulates=(source, target)`, the projection being scaled.
+
+### Region
+
+A pale sand-coloured frame under the nodes, with the name of the region in its corner. Only the `anatomy` layout draws it. The frames follow the order in which the regions are declared: they show neither a depth nor a distance, and with two regions or more the footer of the picture says so.
+
+The article has no element for a region. The arrangement is the one of Fig 1 of [Potjans and Diesmann (2014)](https://doi.org/10.1093/cercor/bhs358): one band per cortical layer, the excitatory population on the left and the inhibitory one on the right, the thalamic input outside. That figure draws only the connections with a probability above 0.04; Neurovisnn applies no threshold.
 
 ### Activity
 
@@ -159,7 +165,7 @@ For a model such as the cortical microcircuit of Potjans and Diesmann (2014), wi
 | thalamic input, background input | hexagons |
 | spike recorders | parallelograms |
 
-No figure is shown here yet: with dozens of projections between eight mutually connected populations, the `flow` layout is not readable. This example is the test case for the `anatomy` layout (milestone 4).
+No figure is shown here. `references/pd14/draw_structure.py` draws this model with the `anatomy` layout, one frame per cortical layer; it is readable when only the projections inside the local loops are drawn.
 
 ## When the notation is not enough
 

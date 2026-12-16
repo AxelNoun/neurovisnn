@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import warnings
 from datetime import UTC, datetime
 from pathlib import Path
 
@@ -13,7 +14,14 @@ pynwb = pytest.importorskip("pynwb")
 
 from neurovisnn.core.model import Design  # noqa: E402
 from neurovisnn.io.nir_adapter import EventsNotOnGrid  # noqa: E402
-from neurovisnn.io.nwb_adapter import recording_from_nwb, trials_column  # noqa: E402
+from neurovisnn.io.nwb_adapter import (  # noqa: E402
+    WindowMaybeUnobserved,
+    recording_from_nwb,
+    trials_column,
+)
+
+# The made-up files hold few spikes: windows go past the last one. One test is about that.
+pytestmark = pytest.mark.filterwarnings("ignore::neurovisnn.io.nwb_adapter.WindowMaybeUnobserved")
 
 # Seconds on the clock of the session. Trials start at 10, 20 and 30 s, the
 # stimulus comes 0.1 s later, except in the third trial, which has none.
@@ -144,3 +152,186 @@ def test_what_is_missing_is_named(tmp_path: Path) -> None:
         io.write(pynwb.NWBFile("nothing", "id", datetime(2026, 1, 1, tzinfo=UTC)))
     with pytest.raises(ValueError, match="no table '/units'"):
         recording_from_nwb(empty, population="population", **options)
+
+
+def _probe_file(path: Path, *, unit_electrodes, onset: float) -> Path:
+    """Two electrode groups, A (electrodes 0 and 1) and B (electrode 2); one trial at 10 s."""
+    nwb = pynwb.NWBFile("made-up session", "id", datetime(2026, 1, 1, tzinfo=UTC))
+    device = nwb.create_device("probe")
+    for name, n in (("A", 2), ("B", 1)):
+        group = nwb.create_electrode_group(name, "made up", "somewhere", device)
+        for _ in range(n):
+            nwb.add_electrode(group=group, location="somewhere")
+    nwb.add_trial_column("onset", "event of the trial")
+    nwb.add_trial(start_time=10.0, stop_time=11.0, onset=onset)
+    for electrodes in unit_electrodes:
+        nwb.add_unit(spike_times=[10.5005], electrodes=electrodes)
+    with pynwb.NWBHDF5IO(str(path), "w") as io:
+        io.write(nwb)
+    return path
+
+
+def test_the_population_can_come_from_the_electrodes(tmp_path: Path) -> None:
+    options = {"population": "electrodes.group_name", "window_ms": (0.0, 2.0), "dt_ms": 1.0}
+    path = _probe_file(tmp_path / "a.nwb", unit_electrodes=[[2], [0, 1], [1]], onset=10.5)
+    rec = recording_from_nwb(path, align="onset", **options)
+    assert {name: grid.shape[2] for name, grid in rec.spikes.items()} == {"B": 1, "A": 2}
+    assert _cells(rec.spikes["A"]) == {(0, 0, 0), (0, 0, 1)}
+    straddling = _probe_file(tmp_path / "b.nwb", unit_electrodes=[[0], [1, 2]], onset=10.5)
+    with pytest.raises(ValueError, match=r"unit 1: .* several 'group_name': \['A', 'B'\]"):
+        recording_from_nwb(straddling, align="onset", **options)
+    with pytest.raises(ValueError, match="only 'electrodes"):
+        recording_from_nwb(path, **{**options, "population": "trials.onset"})
+    without = _file(tmp_path / "c.nwb")
+    with pytest.raises(ValueError, match="does not say which electrodes"):
+        recording_from_nwb(without, **options)
+
+
+def test_an_event_on_another_clock_is_refused(tmp_path: Path) -> None:
+    # 0.5 s after the start of the trial, written as 0.5 instead of 10.5.
+    options = {"population": "electrodes.group_name", "window_ms": (0.0, 2.0), "dt_ms": 1.0}
+    for onset in (0.5, 11.5):
+        path = _probe_file(tmp_path / f"{onset}.nwb", unit_electrodes=[[0]], onset=onset)
+        with pytest.raises(ValueError, match="outside its own trial in 1 of 1"):
+            recording_from_nwb(path, align="onset", **options)
+
+
+def _laboratory_file(path: Path, *, electrodes=((0,), (2,), (1,)), times=None) -> Path:
+    """A file laid out like DANDI 000207: regions on the electrodes, trials in a named table."""
+    nwb = pynwb.NWBFile("made-up session", "id", datetime(2026, 1, 1, tzinfo=UTC))
+    group = nwb.create_electrode_group("g", "d", "l", nwb.create_device("probe"))
+    for region in ("amygdala", "amygdala", "hippocampus"):
+        nwb.add_electrode(group=group, location=region)
+    for rows, (_, spikes) in zip(electrodes, times or UNITS, strict=True):
+        nwb.add_unit(spike_times=spikes, electrodes=list(rows))
+    table = pynwb.epoch.TimeIntervals(
+        name="encoding_table", description="trials under another name"
+    )
+    table.add_column("category", "category of the clip")
+    for start, category in ((10.0, 0), (20.0, 2)):
+        table.add_interval(start_time=start, stop_time=start + 1, category=category)
+    nwb.add_time_intervals(table)
+    with pynwb.NWBHDF5IO(str(path), "w") as io:
+        io.write(nwb)
+    return path
+
+
+LABORATORY = {
+    "population": "electrodes.location",
+    "trials_table": "encoding_table",
+    "window_ms": (0.0, 200.0),
+    "dt_ms": 1.0,
+}
+
+
+def _one_electrode_per_unit(path: Path, rows=(0, 2, 1)) -> Path:
+    """Rewrite the column of electrodes without its index, as MatNWB did in DANDI 000207."""
+    import h5py
+
+    with h5py.File(path, "r+") as handle:
+        units = handle["units"]
+        kept = dict(units["electrodes"].attrs)
+        del units["electrodes_index"], units["electrodes"]
+        units["electrodes"] = np.array(rows, dtype=np.int8)
+        units["electrodes"].attrs.update(kept)
+    return path
+
+
+@pytest.mark.parametrize("indexed", [True, False])
+def test_regions_of_the_electrodes_and_a_named_table_of_trials(tmp_path: Path, indexed) -> None:
+    path = _laboratory_file(tmp_path / "a.nwb")
+    if not indexed:
+        _one_electrode_per_unit(path)
+    rec = recording_from_nwb(path, **LABORATORY)
+    assert list(rec.spikes) == ["amygdala", "hippocampus"]
+    assert _cells(rec.spikes["amygdala"]) == {(0, 0, 0), (0, 105, 0), (1, 99, 0), (1, 100, 1)}
+    assert _cells(rec.spikes["hippocampus"]) == {(0, 100, 0), (1, 103, 0)}
+    assert trials_column(path, "category", trials_table="encoding_table") == [0, 2]
+    only = recording_from_nwb(path, **LABORATORY, units=[1])
+    assert list(only.spikes) == ["hippocampus"]
+
+
+def test_the_tables_and_columns_to_choose_from_are_named(tmp_path: Path) -> None:
+    path = _laboratory_file(tmp_path / "a.nwb")
+    with pytest.raises(ValueError, match=r"no table '/intervals/trials'.*\['encoding_table'\]"):
+        recording_from_nwb(path, **{**LABORATORY, "trials_table": "trials"})
+    with pytest.raises(ValueError, match=r"write 'electrodes.<column>'.*electrodes.location"):
+        recording_from_nwb(path, **{**LABORATORY, "population": "electrodes"})
+    with pytest.raises(ValueError, match="has no column 'region'"):
+        recording_from_nwb(path, **{**LABORATORY, "population": "electrodes.region"})
+    with pytest.raises(ValueError, match="only 'electrodes"):
+        recording_from_nwb(path, **{**LABORATORY, "population": "spike_times.location"})
+
+
+def test_a_unit_without_one_region_is_refused(tmp_path: Path) -> None:
+    # Unit 0 sees two electrodes of the same region, unit 1 two regions, unit 2 no electrode.
+    path = _laboratory_file(tmp_path / "a.nwb", electrodes=((0, 1), (1, 2), ()))
+    with pytest.raises(ValueError, match=r"unit 1: .* several 'location'"):
+        recording_from_nwb(path, **LABORATORY)
+    with pytest.raises(ValueError, match="unit 2: its electrodes are missing"):
+        recording_from_nwb(path, **LABORATORY, units=[2])
+    # Only the chosen units need a region.
+    assert list(recording_from_nwb(path, **LABORATORY, units=[0]).spikes) == ["amygdala"]
+
+
+def test_an_electrode_that_does_not_exist_is_refused(tmp_path: Path) -> None:
+    # -1 would read the last electrode.
+    path = _one_electrode_per_unit(_laboratory_file(tmp_path / "a.nwb"), rows=(0, -1, 3))
+    for unit in (1, 2):
+        with pytest.raises(ValueError, match=f"unit {unit}: .* not in their table"):
+            recording_from_nwb(path, **LABORATORY, units=[unit])
+
+
+def test_a_spike_time_that_is_not_a_number_does_not_vanish(tmp_path: Path) -> None:
+    times = [("", [10.0005, np.nan]), ("", [10.1]), ("", [20.1])]
+    path = _laboratory_file(tmp_path / "a.nwb", times=times)
+    with pytest.raises(ValueError, match=r"1 spike time\(s\) .* not a number"):
+        recording_from_nwb(path, **LABORATORY)
+    assert recording_from_nwb(path, **LABORATORY, units=[1, 2]).n_trials == 2
+
+
+def test_a_window_past_the_spikes_of_the_file_is_reported(tmp_path: Path) -> None:
+    # The spikes of the file go from 10.0005 to 30.0 s; the trials start at 10, 20 and 30 s.
+    # Only what the window covers counts: from 30.001 to 30.5 s in the third trial.
+    options = {"population": "population", "dt_ms": 1.0}
+    path = _file(tmp_path / "a.nwb")
+    with pytest.warns(WindowMaybeUnobserved, match=r"1 of 3 window\(s\) .* up to 499 ms"):
+        recording_from_nwb(path, window_ms=(1.0, 500.0), **options)
+    # The spike at 30 s belongs to unit 2: it counts even when only unit 0 is read.
+    with pytest.warns(WindowMaybeUnobserved, match=r"1 of 3 window\(s\) .* up to 499 ms"):
+        recording_from_nwb(path, window_ms=(1.0, 500.0), units=[0], **options)
+    # The whole window, 200 ms, comes before the first spike.
+    with pytest.warns(WindowMaybeUnobserved, match="up to 200 ms"):
+        recording_from_nwb(path, window_ms=(-200.0, 0.0), **options)
+    with warnings.catch_warnings():
+        warnings.simplefilter("error")
+        recording_from_nwb(path, window_ms=(1.0, 500.0), trials=[0, 1], **options)
+        # The file says when the units were observed: there is nothing to guess.
+        told = _file(tmp_path / "b.nwb", observed=[[0.0, 40.0]])
+        recording_from_nwb(told, window_ms=(1.0, 500.0), **options)
+
+
+def _steady_file(path: Path, *, n_units: int, hole: bool) -> Path:
+    """Units at 20 spikes per second for 60 s; with a hole, none fires from 30 to 32 s."""
+    rng = np.random.default_rng(0)
+    times = []
+    for _ in range(n_units):
+        spikes = np.sort(rng.uniform(0.0, 60.0, 1200))
+        times.append(("", spikes[(spikes < 30.0) | (spikes > 32.0)] if hole else spikes))
+    return _laboratory_file(path, electrodes=[(0,)] * n_units, times=times)
+
+
+@pytest.mark.filterwarnings("ignore::neurovisnn.io.nir_adapter.EventsNotOnGrid")
+def test_an_interruption_of_the_recording_is_reported(tmp_path: Path) -> None:
+    # Trials at 10 and 20 s. Windows of 11.5 s: the second one ends 1.5 s into the hole.
+    options = {**LABORATORY, "window_ms": (0.0, 11500.0)}
+    path = _steady_file(tmp_path / "a.nwb", n_units=12, hole=True)
+    with pytest.warns(WindowMaybeUnobserved, match=r"1 of 2 window\(s\) .* up to 15\d\d ms"):
+        recording_from_nwb(path, **options)
+    with warnings.catch_warnings():
+        warnings.simplefilter("error", WindowMaybeUnobserved)
+        # A window that stops before the hole, and the same file without a hole.
+        recording_from_nwb(path, **{**options, "window_ms": (0.0, 9500.0)})
+        recording_from_nwb(_steady_file(tmp_path / "b.nwb", n_units=12, hole=False), **options)
+        # Two units may well pause together: nothing is said.
+        recording_from_nwb(_steady_file(tmp_path / "c.nwb", n_units=2, hole=True), **options)

@@ -1,9 +1,9 @@
 """Placement of the populations on the canvas.
 
-Two layouts are implemented. ``flow`` arranges the populations in columns, from
-the inputs to the outputs. ``motif`` gives a column to each local loop, the
-excitatory population above its inhibitory partners. A third one, ``anatomy``,
-is planned; see :mod:`neurovisnn.core.propose`.
+Three layouts. ``flow`` arranges the populations in columns, from the inputs to
+the outputs. ``motif`` gives a column to each local loop, the excitatory
+population above its inhibitory partners. ``anatomy`` stacks the declared
+regions, each in a frame.
 
 Method of ``flow``: populations that feed back into each other (a strongly connected
 component of the graph) share one column, stacked vertically, so that loops
@@ -17,17 +17,29 @@ over one column per excitatory population that has an inhibitory partner.
 Method of ``motif``: see :func:`motif_groups` for the pairing rule. It reads the
 structure only (kinds, regions, projections), never the activity, so the
 grouping cannot depend on a result.
+
+Method of ``anatomy``: see :func:`anatomy_frames`. The regions are stacked in the
+order in which they are first declared. The model holds no coordinates, so the
+picture shows an order, never a depth or a distance.
 """
 
 from __future__ import annotations
 
 from collections.abc import Callable
+from dataclasses import dataclass, replace
 
-from neurovisnn.core.model import Network, Projection
+from neurovisnn.core.model import ModelError, Network, Projection
 
 __all__ = [
+    "FRAMES",
+    "LABEL_ROOM",
     "LAYOUTS",
+    "LOWEST_FRAME",
+    "SMALLEST_RADIUS",
     "Positions",
+    "RegionFrame",
+    "anatomy_frames",
+    "anatomy_layout",
     "between_loops",
     "flow_layers",
     "flow_layout",
@@ -256,4 +268,159 @@ def motif_layout(
     return _in_columns(motif_columns(network), width, height, margin, top, bottom)
 
 
-LAYOUTS: dict[str, Callable[..., Positions]] = {"flow": flow_layout, "motif": motif_layout}
+@dataclass(frozen=True)
+class RegionFrame:
+    """The rectangle of a region and the populations it holds, from left to right."""
+
+    name: str
+    members: tuple[str, ...]
+    left: float
+    top: float
+    width: float
+    height: float
+
+    def shifted(self, dx: float) -> RegionFrame:
+        return replace(self, left=self.left + dx)
+
+
+#: Kinds from left to right inside a region: excitation, then inhibition.
+_KIND_ORDER = ("stimulator", "excitatory", "generic", "inhibitory", "recorder")
+_FRAME_GAP = 14.0
+#: Below this width of a cell, the devices go above the frames and not beside them.
+_NARROW_CELL = 200.0
+#: Height of the two lines of a label under its node, with the space above them.
+LABEL_ROOM = 78.0
+#: Smallest radius of a node in a frame: below it a fill level can no longer be read.
+SMALLEST_RADIUS = 24.0
+#: Height of a frame under which a label no longer fits under its node.
+LOWEST_FRAME = LABEL_ROOM + 2 * SMALLEST_RADIUS
+
+
+def _anatomy_parts(
+    network: Network,
+) -> tuple[dict[str, list[str]], list[str], list[str]]:
+    """Members of each region, then the devices on the left and on the right of the frames."""
+    regions: dict[str, list[str]] = {}
+    left: list[str] = []
+    right: list[str] = []
+    problems: list[str] = []
+    for pid, pop in network.populations.items():
+        if pop.region:
+            regions.setdefault(pop.region, []).append(pid)
+        elif pop.kind == "stimulator":
+            left.append(pid)
+        elif pop.kind == "recorder":
+            right.append(pid)
+        else:
+            problems.append(
+                f"population '{pid}' has no region: set Population.region, or use the layout "
+                "'flow' or 'motif'"
+            )
+    if not regions and not problems:
+        problems.append("no population has a region")
+    if problems:
+        # Placed anywhere, such a population would seem to belong somewhere.
+        raise ModelError(f"Network '{network.name}' in the layout 'anatomy'", problems)
+    for members in regions.values():
+        members.sort(key=lambda pid: _KIND_ORDER.index(network.populations[pid].kind))
+    return regions, left, right
+
+
+def _devices_beside(
+    width: float, margin: float, widest: int, left: list[str], right: list[str]
+) -> bool:
+    return (width - 2 * margin) / (widest + bool(left) + bool(right)) >= _NARROW_CELL
+
+
+def anatomy_frames(
+    network: Network,
+    width: float,
+    height: float,
+    margin: float = 80.0,
+    *,
+    top: float = 165.0,
+    bottom: float = 205.0,
+) -> list[RegionFrame]:
+    """One frame per declared region, stacked in the order of declaration.
+
+    Every frame has the same size, whatever the number of cells. Inside, the
+    excitatory populations are on the left and the inhibitory ones on the
+    right; two populations of one kind keep the order of declaration. Devices
+    without a region stand outside: stimulators on the left, recorders on the
+    right; on a narrow canvas (the panels of R3) they share a row above the
+    frames, in the same order. A population of cells without a region is refused.
+    """
+    regions, left, right = _anatomy_parts(network)
+    scale = min(1.0, height / 1080.0)
+    top, bottom = top * scale, bottom * scale
+    widest = max(len(members) for members in regions.values())
+    beside = _devices_beside(width, margin, widest, left, right)
+    cell = (width - 2 * margin) / (widest + (bool(left) + bool(right) if beside else 0))
+    # Above and not under: the label of a node is under it, where an edge coming
+    # from below would run through it.
+    above = bool(left or right) and not beside
+    pitch = (height - top - bottom + _FRAME_GAP) / (len(regions) + above)
+    return [
+        RegionFrame(
+            name,
+            tuple(members),
+            margin + (cell if left and beside else 0.0),
+            top + (row + above) * pitch,
+            widest * cell,
+            pitch - _FRAME_GAP,
+        )
+        for row, (name, members) in enumerate(regions.items())
+    ]
+
+
+def anatomy_layout(
+    network: Network,
+    width: float,
+    height: float,
+    margin: float = 80.0,
+    *,
+    top: float = 165.0,
+    bottom: float = 205.0,
+) -> Positions:
+    """Coordinates of each population for the ``anatomy`` layout.
+
+    ``margin`` is the room left outside the frames and the devices. The
+    populations of a region are evenly spaced in its frame, above the middle
+    of its height: the label goes under the node, inside the frame. In a frame
+    too low for both, the node is in the middle and its label beside it.
+    """
+    frames = anatomy_frames(network, width, height, margin, top=top, bottom=bottom)
+    _, left, right = _anatomy_parts(network)
+    places: Positions = {}
+    for frame in frames:
+        under = LABEL_ROOM if frame.height >= LOWEST_FRAME else 0.0
+        for k, pid in enumerate(frame.members):
+            x = frame.left + frame.width * (k + 0.5) / len(frame.members)
+            places[pid] = (x, frame.top + (frame.height - under) / 2)
+    first, last = frames[0], frames[-1]
+    widest = max(len(frame.members) for frame in frames)
+    if not _devices_beside(width, margin, widest, left, right):
+        devices = left + right
+        y = first.top - _FRAME_GAP - first.height / 2
+        for k, pid in enumerate(devices):
+            places[pid] = (margin + (width - 2 * margin) * (k + 0.5) / len(devices), y)
+        return {pid: places[pid] for pid in network.populations}
+    band = last.top + last.height - first.top
+    inner_right = first.left + first.width
+    for devices, x in (
+        (left, (margin + first.left) / 2),
+        (right, (inner_right + width - margin) / 2),
+    ):
+        for row, pid in enumerate(devices):
+            places[pid] = (x, first.top + band * (row + 1) / (len(devices) + 1))
+    return {pid: places[pid] for pid in network.populations}
+
+
+LAYOUTS: dict[str, Callable[..., Positions]] = {
+    "flow": flow_layout,
+    "motif": motif_layout,
+    "anatomy": anatomy_layout,
+}
+
+#: Layouts that also draw frames; called with the arguments given to the layout.
+FRAMES: dict[str, Callable[..., list[RegionFrame]]] = {"anatomy": anatomy_frames}

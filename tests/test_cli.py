@@ -38,7 +38,8 @@ def test_propose_lists_three_layouts_with_suggestions(capsys: pytest.CaptureFixt
     assert all(word in out for word in ("flow:", "anatomy:", "motif:", "R1:", "clustering:"))
     # Three suggestions for each layout that can be drawn (D006).
     assert out.count("suggestion flow.") == 3 and "suggestion flow.3:" in out
-    assert out.count("suggestion motif.") == 3 and out.count("not implemented yet") == 1
+    assert out.count("suggestion motif.") == 3 and out.count("suggestion anatomy.") == 3
+    assert "not implemented yet" not in out
     assert out.isascii()
 
 

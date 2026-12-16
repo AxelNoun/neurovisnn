@@ -1,0 +1,77 @@
+{
+ "script": "references/recordings/check_adapters.py",
+ "versions": {
+  "neo": "0.14.6",
+  "pynwb": "4.2.0",
+  "h5py": "3.16.0",
+  "numpy": "2.5.5"
+ },
+ "dt_ms": 1.0,
+ "nwb_000140": {
+  "train": {
+   "shapes": {
+    "electrode_group_PMd": [
+     100,
+     700,
+     142
+    ]
+   },
+   "cells": 9940000,
+   "cells_with_a_spike": 41347,
+   "cells_that_differ": 0,
+   "spikes_merged": 0
+  },
+  "test": {
+   "shapes": {
+    "electrode_group_PMd": [
+     100,
+     700,
+     107
+    ]
+   },
+   "cells": 7490000,
+   "cells_with_a_spike": 32897,
+   "cells_that_differ": 0,
+   "spikes_merged": 0
+  }
+ },
+ "nwb_000006": {
+  "sessions": 53,
+  "refused": 53,
+  "median_time_between_trial_starts_s": [
+   5.399999999999977,
+   7.900000000000091
+  ],
+  "median_cue_start_time_s": [
+   6.58664,
+   7.27364
+  ],
+  "first_spike_after_the_first_trial_start_s": [
+   5.604894999999999,
+   70.3892499999996
+  ],
+  "last_spike_after_the_last_trial_start_s": [
+   -208.22300899999982,
+   120.20407099999966
+  ],
+  "units": 1149,
+  "cells": 674676000,
+  "cells_with_a_spike": 5355387,
+  "cells_that_differ": 0,
+  "spikes_merged": 1530
+ },
+ "neo_i140703": {
+  "shapes": {
+   "motor cortex": [
+    162,
+    2000,
+    175
+   ]
+  },
+  "cells": 56700000,
+  "cells_with_a_spike": 494880,
+  "cells_that_differ": 0,
+  "spikes_merged": 0,
+  "trials_cut_short_by_the_end": 1
+ }
+}

@@ -21,9 +21,16 @@ import numpy as np
 
 from neurovisnn.core import audit, conditions, render, stats
 from neurovisnn.core.draw import conditions_svg, diagram_svg
-from neurovisnn.core.layout import LAYOUTS, Positions, between_loops
+from neurovisnn.core.layout import (
+    FRAMES,
+    LAYOUTS,
+    LOWEST_FRAME,
+    Positions,
+    RegionFrame,
+    between_loops,
+)
 from neurovisnn.core.model import Design, Network, Projection, Recording
-from neurovisnn.core.scene import CONDITIONS_SHOWN, Scene
+from neurovisnn.core.scene import CONDITIONS_SHOWN, Scene, SceneError
 from neurovisnn.core.timeline import Timeline, frame_count, frame_states
 from neurovisnn.modules.circuit.derive import drive_proxy, population_rate
 
@@ -33,6 +40,8 @@ __all__ = [
     "drawn_network",
     "frames_svg",
     "left_out_note",
+    "region_frames",
+    "region_note",
     "render_all",
     "render_conditions",
     "subtitle_for",
@@ -44,6 +53,10 @@ SIZE = (1920, 1080)
 # and the share of the width of a panel left empty on each side.
 _PANEL_TOP = 270.0
 _PANEL_MARGIN = 0.21
+# With regions the margin is outside their frames, and the frames start under the
+# last line of the heading: they would hide it.
+_PANEL_FRAME_MARGIN = 0.04
+_PANEL_FRAME_TOP = 300.0
 
 
 def build_timeline(
@@ -88,6 +101,17 @@ def left_out_note(network: Network, left_out: list[Projection]) -> str:
     )
 
 
+def region_note(network: Network, scene: Scene) -> str:
+    """What the picture must say when it stacks regions; empty otherwise.
+
+    Frames named after cortical layers read as a depth, and nothing in the
+    network can confirm the order in which they were declared.
+    """
+    if len(region_frames(network, scene)) < 2:
+        return ""
+    return "regions in the order declared, not a measured depth"
+
+
 def subtitle_for(scene: Scene, recording: Recording) -> str:
     """The line under the title: what is shown and how it is scaled."""
     scale = (
@@ -101,6 +125,12 @@ def subtitle_for(scene: Scene, recording: Recording) -> str:
     )
 
 
+def region_frames(network: Network, scene: Scene, **room: float) -> list[RegionFrame]:
+    """The frames of the regions on the whole canvas; none unless the layout has them."""
+    build = FRAMES.get(scene.layout)
+    return build(network, *SIZE, **room) if build else []
+
+
 def frames_svg(
     network: Network,
     timeline: Timeline,
@@ -111,6 +141,7 @@ def frames_svg(
 ) -> Iterator[str]:
     """One SVG per video frame."""
     positions = LAYOUTS[scene.layout](network, *SIZE)
+    frames = region_frames(network, scene)
     drawn, _ = drawn_network(network, scene)
     for state in frame_states(
         timeline, fps=scene.fps, slowdown=scene.slowdown, normalisation=scene.normalisation
@@ -125,6 +156,7 @@ def frames_svg(
             subtitle=subtitle,
             footer=footer,
             size=SIZE,
+            frames=frames,
         )
 
 
@@ -190,6 +222,9 @@ def render_all(
         raise NotImplementedError(
             f"layout '{scene.layout}' is not implemented yet; available: {sorted(LAYOUTS)}"
         )
+    # Before anything is written: a layout may refuse the network.
+    positions = LAYOUTS[scene.layout](network, *SIZE)
+    frames = region_frames(network, scene)
     if video:
         render.require_video()
     out = Path(out_dir)
@@ -205,11 +240,13 @@ def render_all(
 
     status = "ILLUSTRATION" if scene.status == "illustration" else "EVIDENCE"
     drawn, left_out = drawn_network(network, scene)
-    footer = " - ".join(part for part in (status, left_out_note(network, left_out), footer) if part)
+    notes = (status, left_out_note(network, left_out), region_note(network, scene), footer)
+    footer = " - ".join(part for part in notes if part)
     subtitle = subtitle_for(scene, recording)
-    positions = LAYOUTS[scene.layout](network, *SIZE)
 
-    static = diagram_svg(drawn, positions, title=scene.title, footer=footer, size=SIZE)
+    static = diagram_svg(
+        drawn, positions, title=scene.title, footer=footer, size=SIZE, frames=frames
+    )
     (out / "network.svg").write_text(static, encoding="utf-8")
     result.files["network"] = "network.svg"
 
@@ -232,6 +269,7 @@ def render_all(
         subtitle=subtitle,
         footer=footer,
         size=SIZE,
+        frames=frames,
     )
     (out / "still.svg").write_text(still, encoding="utf-8")
     result.files["still_svg"] = "still.svg"
@@ -289,13 +327,27 @@ def _first(found: dict[str, dict | None], key: str) -> float | int | None:
     return next((item[key] for item in found.values() if item), None)
 
 
-def _panel_positions(network: Network, scene: Scene, n_panels: int) -> list[Positions]:
-    """The layout of the network, once per panel, the panels side by side."""
+def _panel_positions(
+    network: Network, scene: Scene, n_panels: int
+) -> tuple[list[Positions], list[list[RegionFrame]]]:
+    """The layout of the network and its frames, once per panel, the panels side by side."""
     panel_w = SIZE[0] / n_panels
-    base = LAYOUTS[scene.layout](
-        network, panel_w, SIZE[1], margin=_PANEL_MARGIN * panel_w, top=_PANEL_TOP
+    build = FRAMES.get(scene.layout)
+    margin = (_PANEL_FRAME_MARGIN if build else _PANEL_MARGIN) * panel_w
+    top = _PANEL_FRAME_TOP if build else _PANEL_TOP
+    base = LAYOUTS[scene.layout](network, panel_w, SIZE[1], margin=margin, top=top)
+    regions = build(network, panel_w, SIZE[1], margin=margin, top=top) if build else []
+    if regions and regions[0].height < LOWEST_FRAME:
+        # Beside the nodes, rates and their intervals would be written over each other.
+        raise SceneError(
+            f"layout '{scene.layout}' has no room for {len(regions)} regions in the {n_panels} "
+            f"panels of narrative '{scene.narrative}': the rates would overlap; use another "
+            "layout, fewer regions, or narrative R1 for one condition at a time"
+        )
+    return (
+        [{pid: (x + k * panel_w, y) for pid, (x, y) in base.items()} for k in range(n_panels)],
+        [[frame.shifted(k * panel_w) for frame in regions] for k in range(n_panels)],
     )
-    return [{pid: (x + k * panel_w, y) for pid, (x, y) in base.items()} for k in range(n_panels)]
 
 
 def render_conditions(
@@ -328,6 +380,7 @@ def render_conditions(
         )
     names = conditions.condition_order(scene, design)
     roles = conditions.roles(scene, design, names)
+    positions, frames = _panel_positions(network, scene, len(names))
     if video:
         render.require_video()
     out = Path(out_dir)
@@ -367,7 +420,8 @@ def render_conditions(
 
     status = "ILLUSTRATION" if scene.status == "illustration" else "EVIDENCE"
     drawn, left_out = drawn_network(network, scene)
-    footer = " - ".join(part for part in (status, left_out_note(network, left_out), footer) if part)
+    notes = (status, left_out_note(network, left_out), region_note(network, scene), footer)
+    footer = " - ".join(part for part in notes if part)
     scale = (
         "one scale for all populations and all conditions"
         if scene.normalisation == "global"
@@ -393,7 +447,6 @@ def render_conditions(
         else "Mean of the trials of each condition"
     )
     subtitle = f"{shown} - {scene.bin_ms:g} ms bins - slowed {scene.slowdown:g}x - {scale}"
-    positions = _panel_positions(network, scene, len(names))
     headings = [
         (
             name,
@@ -427,6 +480,7 @@ def render_conditions(
             subtitle=subtitle if states else "",
             footer=footer,
             size=SIZE,
+            frames=frames,
         )
 
     (out / "network.svg").write_text(picture(None), encoding="utf-8")
