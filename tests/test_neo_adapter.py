@@ -78,9 +78,41 @@ def test_every_problem_is_listed() -> None:
     with pytest.raises(ValueError) as error:
         recording_from_neo(block, dt_ms=1.0)
     text = str(error.value)
-    assert "segment 0: 1 spike train(s) get no population from annotation 'population'" in text
+    assert "2 segment(s) (0, 1): 1 spike train(s) get no population from annotation" in text
     assert "segment 1: its 2 spike trains do not match" in text
     assert "segment 1: its spike trains do not share t_start and t_stop" in text
+
+
+def test_a_block_without_annotations_says_what_to_do() -> None:
+    # As in a published file: no annotation, empty names, the same in every segment.
+    block = _block(
+        *([_train([1.0], None, name=""), _train([2.0], None, name="")] for _ in range(36))
+    )
+    with pytest.raises(ValueError) as error:
+        recording_from_neo(block, dt_ms=1.0)
+    lines = str(error.value).splitlines()
+    assert len(lines) == 2  # one line for the 36 segments, not one each
+    assert "36 segment(s) (0, 1, 2, ...): 2 spike train(s)" in lines[1]
+    assert "train.annotate(population=...)" in lines[1]
+    with pytest.raises(ValueError, match="the function: it must return a text"):
+        recording_from_neo(block, dt_ms=1.0, population=lambda train: None)
+    # Following the advice tells apart two units that only their place distinguishes.
+    for segment in block.segments:
+        for train, name in zip(segment.spiketrains, ("a", "b"), strict=True):
+            train.annotate(population=name)
+    rec = recording_from_neo(block, dt_ms=1.0)
+    assert {name: grid.shape for name, grid in rec.spikes.items()} == {
+        "a": (36, 10, 1),
+        "b": (36, 10, 1),
+    }
+
+
+def test_a_spike_at_the_end_of_the_segment_is_reported() -> None:
+    # Neo accepts a spike at t_stop; the grid stops just before it.
+    counts = {}
+    with pytest.warns(EventsNotOnGrid, match="of 2 spikes, 1 are outside"):
+        recording_from_neo(_block([_train([1.0, 10.0])]), dt_ms=1.0, counts=counts)
+    assert counts["exc"].n_outside_window == 1
 
 
 def test_segments_of_different_lengths_need_a_duration() -> None:
