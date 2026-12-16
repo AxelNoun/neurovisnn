@@ -1,0 +1,488 @@
+{
+  "spontaneous_scale1_seed1_connectivity_4_decimals": {
+    "condition": "spontaneous",
+    "scale": 1.0,
+    "seed": 1,
+    "duration_ms": 10000.0,
+    "sizes": {
+      "L2/3e": 20683,
+      "L2/3i": 5834,
+      "L4e": 21915,
+      "L4i": 5479,
+      "L5e": 4850,
+      "L5i": 1065,
+      "L6e": 14395,
+      "L6i": 2948
+    },
+    "versions": {
+      "nest": "3.10.0",
+      "numpy": "2.5.5",
+      "python": "3.12.3",
+      "platform": "Linux-6.18.33.2-microsoft-standard-WSL2-x86_64-with-glibc2.39"
+    },
+    "populations": {
+      "L2/3e": {
+        "rate_hz": 0.9229608857515835,
+        "mean_cv": 0.8758885957197756,
+        "neurons_in_cv": 7185,
+        "published_hz": 0.86,
+        "relative_difference": 0.0732103322692832
+      },
+      "L2/3i": {
+        "rate_hz": 3.0020569077819674,
+        "mean_cv": 0.8668106824984271,
+        "neurons_in_cv": 5108,
+        "figure_6b_hz": 2.89,
+        "relative_difference": 0.03877401653355261
+      },
+      "L4e": {
+        "rate_hz": 4.387529089664613,
+        "mean_cv": 0.8540760903366337,
+        "neurons_in_cv": 20570,
+        "published_hz": 4.45,
+        "relative_difference": -0.014038406816940907
+      },
+      "L4i": {
+        "rate_hz": 5.8873334550100385,
+        "mean_cv": 0.8465127020740636,
+        "neurons_in_cv": 5346,
+        "figure_6b_hz": 5.798,
+        "relative_difference": 0.015407632806146765
+      },
+      "L5e": {
+        "rate_hz": 7.693278350515465,
+        "mean_cv": 0.8164900591660815,
+        "neurons_in_cv": 4757,
+        "published_hz": 7.59,
+        "relative_difference": 0.013607160805726659
+      },
+      "L5i": {
+        "rate_hz": 8.65849765258216,
+        "mean_cv": 0.7820153796965742,
+        "neurons_in_cv": 1052,
+        "figure_6b_hz": 8.607,
+        "relative_difference": 0.005983229067289431
+      },
+      "L6e": {
+        "rate_hz": 1.1089058700937824,
+        "mean_cv": 0.8692301264389436,
+        "neurons_in_cv": 5568,
+        "published_hz": 1.09,
+        "relative_difference": 0.017344834948424204
+      },
+      "L6i": {
+        "rate_hz": 7.851797829036634,
+        "mean_cv": 0.7903051914999593,
+        "neurons_in_cv": 2901,
+        "figure_6b_hz": 7.732,
+        "relative_difference": 0.01549376992196505
+      }
+    },
+    "criterion": "not applied: run shorter than 60 s"
+  },
+  "spontaneous_scale1_seed2_connectivity_4_decimals": {
+    "condition": "spontaneous",
+    "scale": 1.0,
+    "seed": 2,
+    "duration_ms": 10000.0,
+    "sizes": {
+      "L2/3e": 20683,
+      "L2/3i": 5834,
+      "L4e": 21915,
+      "L4i": 5479,
+      "L5e": 4850,
+      "L5i": 1065,
+      "L6e": 14395,
+      "L6i": 2948
+    },
+    "versions": {
+      "nest": "3.10.0",
+      "numpy": "2.5.5",
+      "python": "3.12.3",
+      "platform": "Linux-6.18.33.2-microsoft-standard-WSL2-x86_64-with-glibc2.39"
+    },
+    "populations": {
+      "L2/3e": {
+        "rate_hz": 0.9298119228351787,
+        "mean_cv": 0.8750690800794935,
+        "neurons_in_cv": 7255,
+        "published_hz": 0.86,
+        "relative_difference": 0.08117665445951006
+      },
+      "L2/3i": {
+        "rate_hz": 3.0091189578333903,
+        "mean_cv": 0.8716696336348972,
+        "neurons_in_cv": 5083,
+        "figure_6b_hz": 2.89,
+        "relative_difference": 0.041217632468301124
+      },
+      "L4e": {
+        "rate_hz": 4.391850330823637,
+        "mean_cv": 0.8559131359772888,
+        "neurons_in_cv": 20537,
+        "published_hz": 4.45,
+        "relative_difference": -0.013067341387946851
+      },
+      "L4i": {
+        "rate_hz": 5.884504471618909,
+        "mean_cv": 0.8454329691719893,
+        "neurons_in_cv": 5316,
+        "figure_6b_hz": 5.798,
+        "relative_difference": 0.014919708799397968
+      },
+      "L5e": {
+        "rate_hz": 7.677360824742268,
+        "mean_cv": 0.8157758881346747,
+        "neurons_in_cv": 4746,
+        "published_hz": 7.59,
+        "relative_difference": 0.01150999008462028
+      },
+      "L5i": {
+        "rate_hz": 8.65868544600939,
+        "mean_cv": 0.7784344301813383,
+        "neurons_in_cv": 1053,
+        "figure_6b_hz": 8.607,
+        "relative_difference": 0.006005047752920989
+      },
+      "L6e": {
+        "rate_hz": 1.1039597082320252,
+        "mean_cv": 0.8697812132499173,
+        "neurons_in_cv": 5535,
+        "published_hz": 1.09,
+        "relative_difference": 0.012807071772500178
+      },
+      "L6i": {
+        "rate_hz": 7.853799185888738,
+        "mean_cv": 0.7934549243511722,
+        "neurons_in_cv": 2901,
+        "figure_6b_hz": 7.732,
+        "relative_difference": 0.015752610694353075
+      }
+    },
+    "criterion": "not applied: run shorter than 60 s"
+  },
+  "spontaneous_scale1_seed1_delay0.75": {
+    "condition": "spontaneous",
+    "scale": 1.0,
+    "seed": 1,
+    "duration_ms": 10000.0,
+    "sizes": {
+      "L2/3e": 20683,
+      "L2/3i": 5834,
+      "L4e": 21915,
+      "L4i": 5479,
+      "L5e": 4850,
+      "L5i": 1065,
+      "L6e": 14395,
+      "L6i": 2948
+    },
+    "versions": {
+      "nest": "3.10.0",
+      "numpy": "2.5.5",
+      "python": "3.12.3",
+      "platform": "Linux-6.18.33.2-microsoft-standard-WSL2-x86_64-with-glibc2.39"
+    },
+    "populations": {
+      "L2/3e": {
+        "rate_hz": 1.0354735773340424,
+        "mean_cv": 0.8801492157393971,
+        "neurons_in_cv": 8192,
+        "published_hz": 0.86,
+        "relative_difference": 0.20403904341167722
+      },
+      "L2/3i": {
+        "rate_hz": 3.1238944120671923,
+        "mean_cv": 0.8699609418876036,
+        "neurons_in_cv": 5160,
+        "figure_6b_hz": 2.89,
+        "relative_difference": 0.08093232251459948
+      },
+      "L4e": {
+        "rate_hz": 4.465959388546658,
+        "mean_cv": 0.851348709734718,
+        "neurons_in_cv": 20603,
+        "published_hz": 4.45,
+        "relative_difference": 0.003586379448687005
+      },
+      "L4i": {
+        "rate_hz": 5.935809454279978,
+        "mean_cv": 0.8498391842824282,
+        "neurons_in_cv": 5342,
+        "figure_6b_hz": 5.798,
+        "relative_difference": 0.02376844675404932
+      },
+      "L5e": {
+        "rate_hz": 7.787731958762886,
+        "mean_cv": 0.8152454794620568,
+        "neurons_in_cv": 4763,
+        "published_hz": 7.59,
+        "relative_difference": 0.02605164147073591
+      },
+      "L5i": {
+        "rate_hz": 8.764131455399061,
+        "mean_cv": 0.7885387454832612,
+        "neurons_in_cv": 1058,
+        "figure_6b_hz": 8.607,
+        "relative_difference": 0.018256239734990354
+      },
+      "L6e": {
+        "rate_hz": 1.0858006252170893,
+        "mean_cv": 0.8675572767950701,
+        "neurons_in_cv": 5423,
+        "published_hz": 1.09,
+        "relative_difference": -0.0038526374155144483
+      },
+      "L6i": {
+        "rate_hz": 7.8606852103120755,
+        "mean_cv": 0.7908499720216394,
+        "neurons_in_cv": 2905,
+        "figure_6b_hz": 7.732,
+        "relative_difference": 0.01664319843663664
+      }
+    },
+    "criterion": "not applied: run shorter than 60 s"
+  },
+  "spontaneous_scale1_seed2_delay0.75": {
+    "condition": "spontaneous",
+    "scale": 1.0,
+    "seed": 2,
+    "duration_ms": 10000.0,
+    "sizes": {
+      "L2/3e": 20683,
+      "L2/3i": 5834,
+      "L4e": 21915,
+      "L4i": 5479,
+      "L5e": 4850,
+      "L5i": 1065,
+      "L6e": 14395,
+      "L6i": 2948
+    },
+    "versions": {
+      "nest": "3.10.0",
+      "numpy": "2.5.5",
+      "python": "3.12.3",
+      "platform": "Linux-6.18.33.2-microsoft-standard-WSL2-x86_64-with-glibc2.39"
+    },
+    "populations": {
+      "L2/3e": {
+        "rate_hz": 1.063259681864333,
+        "mean_cv": 0.8767800775804795,
+        "neurons_in_cv": 8397,
+        "published_hz": 0.86,
+        "relative_difference": 0.23634846728410808
+      },
+      "L2/3i": {
+        "rate_hz": 3.1432979088104216,
+        "mean_cv": 0.8674963521884947,
+        "neurons_in_cv": 5143,
+        "figure_6b_hz": 2.89,
+        "relative_difference": 0.0876463352285195
+      },
+      "L4e": {
+        "rate_hz": 4.459584759297285,
+        "mean_cv": 0.85343215239003,
+        "neurons_in_cv": 20621,
+        "published_hz": 4.45,
+        "relative_difference": 0.002153878493771799
+      },
+      "L4i": {
+        "rate_hz": 5.932925716371601,
+        "mean_cv": 0.8450569909791695,
+        "neurons_in_cv": 5315,
+        "figure_6b_hz": 5.798,
+        "relative_difference": 0.023271079056847332
+      },
+      "L5e": {
+        "rate_hz": 7.718329896907217,
+        "mean_cv": 0.8158575273386673,
+        "neurons_in_cv": 4744,
+        "published_hz": 7.59,
+        "relative_difference": 0.016907759803322486
+      },
+      "L5i": {
+        "rate_hz": 8.771079812206573,
+        "mean_cv": 0.7866687858524892,
+        "neurons_in_cv": 1049,
+        "figure_6b_hz": 8.607,
+        "relative_difference": 0.01906353110335468
+      },
+      "L6e": {
+        "rate_hz": 1.0626606460576589,
+        "mean_cv": 0.8740337110926438,
+        "neurons_in_cv": 5351,
+        "published_hz": 1.09,
+        "relative_difference": -0.025081976093891067
+      },
+      "L6i": {
+        "rate_hz": 7.8590230664857526,
+        "mean_cv": 0.793263607129982,
+        "neurons_in_cv": 2890,
+        "figure_6b_hz": 7.732,
+        "relative_difference": 0.016428228981602677
+      }
+    },
+    "criterion": "not applied: run shorter than 60 s"
+  },
+  "spontaneous_scale1_seed1_connectivity_4_decimals_delay0.75": {
+    "condition": "spontaneous",
+    "scale": 1.0,
+    "seed": 1,
+    "duration_ms": 10000.0,
+    "sizes": {
+      "L2/3e": 20683,
+      "L2/3i": 5834,
+      "L4e": 21915,
+      "L4i": 5479,
+      "L5e": 4850,
+      "L5i": 1065,
+      "L6e": 14395,
+      "L6i": 2948
+    },
+    "versions": {
+      "nest": "3.10.0",
+      "numpy": "2.5.5",
+      "python": "3.12.3",
+      "platform": "Linux-6.18.33.2-microsoft-standard-WSL2-x86_64-with-glibc2.39"
+    },
+    "populations": {
+      "L2/3e": {
+        "rate_hz": 0.9099211913165401,
+        "mean_cv": 0.8677278707400295,
+        "neurons_in_cv": 7115,
+        "published_hz": 0.86,
+        "relative_difference": 0.0580478968796978
+      },
+      "L2/3i": {
+        "rate_hz": 2.9990915323962977,
+        "mean_cv": 0.869919725737939,
+        "neurons_in_cv": 5109,
+        "figure_6b_hz": 2.89,
+        "relative_difference": 0.037747935085224116
+      },
+      "L4e": {
+        "rate_hz": 4.390645676477298,
+        "mean_cv": 0.8539247041049546,
+        "neurons_in_cv": 20522,
+        "published_hz": 4.45,
+        "relative_difference": -0.013338050229820597
+      },
+      "L4i": {
+        "rate_hz": 5.882460302974995,
+        "mean_cv": 0.8448500470968476,
+        "neurons_in_cv": 5342,
+        "figure_6b_hz": 5.798,
+        "relative_difference": 0.014567144355811523
+      },
+      "L5e": {
+        "rate_hz": 7.755876288659794,
+        "mean_cv": 0.8185486037734802,
+        "neurons_in_cv": 4753,
+        "published_hz": 7.59,
+        "relative_difference": 0.02185458348613878
+      },
+      "L5i": {
+        "rate_hz": 8.653708920187793,
+        "mean_cv": 0.7867768521400907,
+        "neurons_in_cv": 1054,
+        "figure_6b_hz": 8.607,
+        "relative_difference": 0.005426852583686914
+      },
+      "L6e": {
+        "rate_hz": 1.109871483153873,
+        "mean_cv": 0.8702585590243525,
+        "neurons_in_cv": 5628,
+        "published_hz": 1.09,
+        "relative_difference": 0.01823071848979163
+      },
+      "L6i": {
+        "rate_hz": 7.849287652645861,
+        "mean_cv": 0.7925980001949068,
+        "neurons_in_cv": 2903,
+        "figure_6b_hz": 7.732,
+        "relative_difference": 0.015169122173546379
+      }
+    },
+    "criterion": "not applied: run shorter than 60 s"
+  },
+  "spontaneous_scale1_seed2_connectivity_4_decimals_delay0.75": {
+    "condition": "spontaneous",
+    "scale": 1.0,
+    "seed": 2,
+    "duration_ms": 10000.0,
+    "sizes": {
+      "L2/3e": 20683,
+      "L2/3i": 5834,
+      "L4e": 21915,
+      "L4i": 5479,
+      "L5e": 4850,
+      "L5i": 1065,
+      "L6e": 14395,
+      "L6i": 2948
+    },
+    "versions": {
+      "nest": "3.10.0",
+      "numpy": "2.5.5",
+      "python": "3.12.3",
+      "platform": "Linux-6.18.33.2-microsoft-standard-WSL2-x86_64-with-glibc2.39"
+    },
+    "populations": {
+      "L2/3e": {
+        "rate_hz": 0.916090509113765,
+        "mean_cv": 0.8746813698223012,
+        "neurons_in_cv": 7110,
+        "published_hz": 0.86,
+        "relative_difference": 0.06522152222530808
+      },
+      "L2/3i": {
+        "rate_hz": 2.9936235858758997,
+        "mean_cv": 0.8636952507487324,
+        "neurons_in_cv": 5105,
+        "figure_6b_hz": 2.89,
+        "relative_difference": 0.03585591206778527
+      },
+      "L4e": {
+        "rate_hz": 4.384768423454255,
+        "mean_cv": 0.8536511196183156,
+        "neurons_in_cv": 20489,
+        "published_hz": 4.45,
+        "relative_difference": -0.014658781246234875
+      },
+      "L4i": {
+        "rate_hz": 5.878463223215915,
+        "mean_cv": 0.8437221273387081,
+        "neurons_in_cv": 5324,
+        "figure_6b_hz": 5.798,
+        "relative_difference": 0.013877754952727583
+      },
+      "L5e": {
+        "rate_hz": 7.647113402061855,
+        "mean_cv": 0.8154225755875297,
+        "neurons_in_cv": 4755,
+        "published_hz": 7.59,
+        "relative_difference": 0.007524822406041576
+      },
+      "L5i": {
+        "rate_hz": 8.647042253521127,
+        "mean_cv": 0.7835244527665838,
+        "neurons_in_cv": 1055,
+        "figure_6b_hz": 8.607,
+        "relative_difference": 0.004652289243769925
+      },
+      "L6e": {
+        "rate_hz": 1.1063980548801668,
+        "mean_cv": 0.8710687079692916,
+        "neurons_in_cv": 5593,
+        "published_hz": 1.09,
+        "relative_difference": 0.015044087046024446
+      },
+      "L6i": {
+        "rate_hz": 7.840909090909091,
+        "mean_cv": 0.7906570839166278,
+        "neurons_in_cv": 2900,
+        "figure_6b_hz": 7.732,
+        "relative_difference": 0.014085500634905657
+      }
+    },
+    "criterion": "not applied: run shorter than 60 s"
+  }
+}

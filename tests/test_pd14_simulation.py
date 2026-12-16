@@ -151,3 +151,12 @@ def test_thalamic_response_of_known_trains(tmp_path):
     assert row["max_2_ms_hz"] == pytest.approx(250.0)  # 2 spikes, 2 neurons, 2 x 2 ms
     assert np.flatnonzero(row["course_2_ms_hz"]).tolist() == [2]
     assert len(row["course_2_ms_hz"]) == 25
+
+
+def test_the_four_decimal_table_rounds_to_the_table_of_the_article():
+    article, fine = read("connectivity.toml"), read("connectivity_4_decimals.toml")
+    assert fine["populations"] == article["populations"]
+    assert fine["sizes"] == article["sizes"]
+    for target, row in article["probability"].items():
+        # Half of the last decimal of the article; 0.0755 is printed 0.075 there.
+        assert fine["probability"][target] == pytest.approx(row, abs=0.00051)

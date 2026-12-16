@@ -4,8 +4,8 @@
 # Sources, named in the comments:
 #   PD14   Potjans and Diesmann (2014), doi:10.1093/cercor/bhs358, text of PMC3920768.
 #   VA18   van Albada et al. (2018), doi:10.3389/fnins.2018.00291, section 2.3.
-#   CHOICE ours: the main text of PD14 does not give the value. Its supplementary
-#          material could not be read (16 December 2026) and may give some of them.
+#   CHOICE ours: the main text of PD14 does not give the value. Nor does
+#          its supplement, read in the preprint (arXiv:1106.5678).
 # Nothing is copied from the published simulation code (GPL-2.0-or-later).
 # Population sizes and connection probabilities are in connectivity.toml.
 

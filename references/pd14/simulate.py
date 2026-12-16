@@ -228,11 +228,24 @@ def main() -> int:
         "--duration-ms", type=float, help="shorter spontaneous run, for a trial of the scripts"
     )
     parser.add_argument("--threads", type=int, help="default: the number in simulation.toml")
+    parser.add_argument(
+        "--connectivity",
+        type=Path,
+        default=HERE / "connectivity.toml",
+        help="another table of probabilities; its name is added to the one of the output",
+    )
+    parser.add_argument(
+        "--inhibitory-delay-ms",
+        type=float,
+        nargs=2,
+        metavar=("MEAN", "SD"),
+        help="instead of the values of simulation.toml; the mean is added to the output name",
+    )
     parser.add_argument("--output", type=Path, default=HERE / "data")
     args = parser.parse_args()
     if not 0.0 < args.scale <= 1.0:
         parser.error("--scale must be above 0 and at most 1")
-    table = tomllib.loads((HERE / "connectivity.toml").read_text(encoding="utf-8"))
+    table = tomllib.loads(args.connectivity.read_text(encoding="utf-8"))
     config = tomllib.loads((HERE / "simulation.toml").read_text(encoding="utf-8"))
     seed = config["run"]["seed"] if args.seed is None else args.seed
     if args.duration_ms is not None:
@@ -241,6 +254,10 @@ def main() -> int:
         config["spontaneous"]["duration_ms"] = args.duration_ms
     if args.threads is not None:
         config["run"]["threads"] = args.threads
+    if args.inhibitory_delay_ms is not None:
+        config["synapse"]["delay_i_ms"], config["synapse"]["delay_i_sd_ms"] = (
+            args.inhibitory_delay_ms
+        )
 
     total = sum(scaled_network(table, args.scale)[1].values())
     needed, available = total * BYTES_PER_SYNAPSE + MARGIN_BYTES, available_bytes()
@@ -252,8 +269,13 @@ def main() -> int:
         print("REDUCED SCALE: the rates are not comparable with the article")
 
     arrays, info = simulate(args.condition, args.scale, seed, table, config)
+    info["connectivity"] = args.connectivity.name
     args.output.mkdir(parents=True, exist_ok=True)
-    path = args.output / f"{args.condition}_scale{args.scale:g}_seed{seed}.npz"
+    stem = args.connectivity.stem
+    variant = "" if stem == "connectivity" else f"_{stem}"
+    if args.inhibitory_delay_ms is not None:
+        variant += f"_delay{args.inhibitory_delay_ms[0]:g}"
+    path = args.output / f"{args.condition}_scale{args.scale:g}_seed{seed}{variant}.npz"
     np.savez_compressed(path, info=np.array(json.dumps(info)), **arrays)
     print(f"{path.name}: {sum(v.size for k, v in arrays.items() if k[0] == 's')} spikes")
     return 0
