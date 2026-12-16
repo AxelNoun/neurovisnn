@@ -100,7 +100,7 @@ def test_builtin_specs_are_honest_about_validation() -> None:
     }
     assert all("to be set" not in q.unit for q in modules["train"].quantities)
     validated = {q.name for q in modules["circuit"].quantities if q.validated}
-    assert validated == {"population_rate"}
+    assert validated == {"population_rate", "synaptic_input"}
 
 
 def test_applicable() -> None:

@@ -13,6 +13,8 @@ A third reference network is planned for milestone 6.
 
 `recordings/` is not a network: it tries the Neo and NWB adapters on three published data sets. See `recordings/README.md`.
 
+`synaptic_input/` is not a reference network either: it compares the synaptic input that Neurovisnn recomputes with the currents recorded by NEST. Its small file of synthetic currents (130 kB) is committed, because a test reads it.
+
 ## Rule
 
 Only public data and public models. Anything received privately stays out of this repository, in any form.

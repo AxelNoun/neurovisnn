@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from fractions import Fraction
+
 import numpy as np
 import pytest
 
@@ -48,17 +50,36 @@ def test_silent_series_do_not_divide_by_zero() -> None:
     assert levels["a"].tolist() == [0.0, 0.0, 0.0]
 
 
-def test_frames_interpolate_between_samples() -> None:
+def test_a_frame_shows_the_bin_that_holds_its_time() -> None:
     # 40 ms slowed 10x at 50 fps: one frame every 2 ms of data time, 20 frames.
     states = list(frame_states(_timeline(), fps=50, slowdown=10.0))
     assert len(states) == 20
     assert [s.index for s in states] == list(range(20))
     assert states[0].t_ms == 0.0 and states[0].values_hz["a"] == 0.0
     assert states[5].t_ms == pytest.approx(10.0)
-    assert states[5].values_hz["a"] == pytest.approx(10.0)
-    assert states[2].values_hz["a"] == pytest.approx(4.0)  # 40 % of the way from 0 to 10
-    assert states[19].values_hz["a"] == pytest.approx(40.0)  # held after the last sample
+    assert [s.values_hz["a"] for s in states] == [0.0] * 5 + [10.0] * 5 + [20.0] * 5 + [40.0] * 5
     assert states[5].levels["a"] == pytest.approx(0.25)
+    assert states[5].drive_levels[("a", "b")] == pytest.approx(0.25)
+
+
+def test_a_response_is_never_shown_before_its_cause() -> None:
+    # Silence until 20 ms, then a response: no frame before 20 ms may show any of it.
+    timeline = Timeline(2.0, {"a": np.array([0.0] * 10 + [15.0] * 5 + [0.0] * 25)})
+    states = list(frame_states(timeline, fps=30, slowdown=100.0))
+    assert len(states) == 240
+    for state in states:
+        on = 20.0 - 1e-9 <= state.t_ms < 30.0 - 1e-9
+        assert state.values_hz["a"] == (15.0 if on else 0.0), state.t_ms
+
+
+@pytest.mark.parametrize("fps", [7, 24, 25, 30, 60])
+@pytest.mark.parametrize("slowdown", [1.0, 3.0, 10.0, 100.0])
+def test_bin_of_a_frame_against_exact_arithmetic(fps: int, slowdown: float) -> None:
+    step = Fraction(1, 10)
+    timeline = Timeline(float(step), {"a": np.arange(700.0)})
+    for k, state in enumerate(frame_states(timeline, fps=fps, slowdown=slowdown)):
+        exact = Fraction(k * 1000, fps) / Fraction(slowdown) // step
+        assert state.values_hz["a"] == exact
 
 
 def test_frames_carry_the_epoch_and_a_bead_phase() -> None:

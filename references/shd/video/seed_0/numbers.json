@@ -16,14 +16,15 @@
       "grouping": "label",
       "grouping_fixed_before_results": false,
       "reference_condition": null,
-      "conditions": []
+      "conditions": [],
+      "projections_drawn": "all"
     },
     "network": "srnn_seed_0",
     "n_trials": 20,
     "dt_ms": 0.5,
     "n_frames": 300,
-    "frames_sha256": "fba579d4101981c63ad03bb974742499cebd656791fe615a1256bbc804c8309e",
-    "video_sha256": "b16330b82e1eb333671a4f8007695b7eff69ca5cc3a4f1ecf3c1102c883a2577"
+    "frames_sha256": "5f37f0d6e8faa8028519da222097939b65b93cfcd5b547ddd157ef1b39e13f5e",
+    "video_sha256": "d5755df5a305410e8c0adee14c07ee2892023b98ddb84914c075b04ea9d03712"
   },
   "audit": {
     "rates_recounted_from_spikes": "pass"

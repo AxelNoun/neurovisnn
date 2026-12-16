@@ -3,7 +3,8 @@
 Shared by the adapters whose format stores spike times (Neo, NWB). A time goes
 to the step ``floor(t / dt)``, as in :mod:`neurovisnn.io.nir_adapter`, and
 nothing is dropped silently: spikes outside the window and spikes that share a
-step are counted, and a warning gives both counts.
+step are counted, and a warning gives both counts. Rounding down makes a spike half a
+step early on average: the recording says so with ``spike_phase = 0.5``.
 """
 
 from __future__ import annotations
@@ -94,4 +95,4 @@ def recording_from_spike_times(
                 stacklevel=3,
             )
         spikes[pid] = grid
-    return Recording(dt_ms=dt_ms, spikes=spikes).validate()
+    return Recording(dt_ms=dt_ms, spikes=spikes, spike_phase=0.5).validate()

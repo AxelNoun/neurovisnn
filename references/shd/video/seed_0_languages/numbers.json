@@ -19,14 +19,15 @@
       "conditions": [
         "English",
         "German"
-      ]
+      ],
+      "projections_drawn": "all"
     },
     "network": "srnn_seed_0",
     "n_trials": 20,
     "dt_ms": 0.5,
     "n_frames": 300,
-    "frames_sha256": "8a56a2c7b76237c9d64275445a4533c552c09da3736de48f226592272f76e381",
-    "video_sha256": "45ed237fa5cbf8060f61e330e9975aea65b5b402d62ca57dd21313296bd11ab3"
+    "frames_sha256": "77ad5f4ad0a97c3bde4721efbc3feb711accb1ebdfbb253cf9532905fd83be09",
+    "video_sha256": "08b4bdf5dfc736eaa8809a14e7950c94c36dcfeaa3a7cd3cf5dc2a256bbbe66a"
   },
   "audit": {
     "rates_recounted_from_spikes": "pass",
@@ -53,6 +54,7 @@
         8,
         9
       ],
+      "weight_factors": {},
       "rates_hz": {
         "hidden": [
           0.0,
@@ -1408,6 +1410,7 @@
         18,
         19
       ],
+      "weight_factors": {},
       "rates_hz": {
         "hidden": [
           0.0,

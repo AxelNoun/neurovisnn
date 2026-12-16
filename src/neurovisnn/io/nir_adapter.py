@@ -335,6 +335,7 @@ def recording_from_nir_data(
     """
     nir = _nir()
     spikes: dict[str, np.ndarray] = {}
+    gridded = False
     for node_name, node_data in _flatten_data(graph_data):
         # Data of a node that is not a population (a weight node) are not spikes of the model.
         if node_name not in network.populations:
@@ -343,6 +344,7 @@ def recording_from_nir_data(
         if data is None:
             continue
         if isinstance(data, nir.TimeGriddedData):
+            gridded = True
             spikes[node_name] = (np.asarray(data.data) != 0).astype(np.uint8)
         elif isinstance(data, nir.EventData) and not isinstance(data, nir.ValuedEventData):
             if time_unit_ms is None:
@@ -368,4 +370,7 @@ def recording_from_nir_data(
                 f"node '{node_name}': {type(data).__name__} is not supported yet; "
                 "convert it to time-gridded data first"
             )
-    return Recording(dt_ms=dt_ms, spikes=spikes).validate(network)
+    # Events were rounded down to the grid, gridded spikes were not. A recording that mixes
+    # them keeps the convention of the grid: its events then act up to one step late.
+    phase = 1.0 if gridded else 0.5
+    return Recording(dt_ms=dt_ms, spikes=spikes, spike_phase=phase).validate(network)

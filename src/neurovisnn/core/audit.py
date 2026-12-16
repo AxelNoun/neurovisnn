@@ -17,11 +17,12 @@ from pathlib import Path
 import numpy as np
 
 from neurovisnn import __version__
-from neurovisnn.core.model import Design, Recording
+from neurovisnn.core.model import Design, Network, Recording
 from neurovisnn.core.timeline import Timeline
 
 __all__ = [
     "check_conditions_against_design",
+    "check_inputs_against_spikes",
     "check_rates_against_counts",
     "provenance",
     "sha256_file",
@@ -80,6 +81,47 @@ def check_rates_against_counts(
                     f"counted {expected:.6f} Hz"
                 )
                 break
+    return problems
+
+
+def check_inputs_against_spikes(
+    network: Network, recording: Recording, timeline: Timeline, *, tolerance: float = 1e-9
+) -> list[str]:
+    """Compare the synaptic inputs of a timeline with a sum over the spikes.
+
+    Each step with spikes adds its own exponential, integrated over each bin in
+    closed form; the function that produced the timeline runs a recursion over the
+    steps instead. ``tolerance`` is relative to the largest input of the projection.
+    A timeline of drive proxies has nothing to check here.
+    """
+    if timeline.drive_quantity != "synaptic_input":
+        return []
+    problems: list[str] = []
+    edges = np.arange(timeline.n_steps + 1) * timeline.step_ms
+    for proj in network.projections:
+        spikes = recording.spikes.get(proj.source)
+        if proj.nature == "modulatory" or spikes is None:
+            continue
+        shown = timeline.drives.get(proj.key)
+        if shown is None or proj.synapse is None or proj.weight is None:
+            problems.append(f"projection {'->'.join(proj.key)}: no synaptic input to check")
+            continue
+        tau = proj.synapse.tau_ms
+        expected = np.zeros(timeline.n_steps)
+        for step in range(recording.n_steps):
+            count = int(spikes[:, step, :].sum())
+            if count:
+                spike_ms = (step + recording.spike_phase) * recording.dt_ms
+                since = np.maximum(edges - spike_ms - proj.synapse.delay_ms, 0.0)
+                expected += count * np.diff(-np.expm1(-since / tau)) * tau
+        expected *= proj.weight / (recording.n_trials * timeline.step_ms)
+        gap = np.abs(expected - np.asarray(shown, dtype=float))
+        worst = int(np.argmax(gap))
+        if not gap[worst] <= tolerance * max(float(expected.max()), 1e-300):
+            problems.append(
+                f"projection {'->'.join(proj.key)}, bin {worst}: shown "
+                f"{float(shown[worst]):.6g}, recomputed {expected[worst]:.6g}"
+            )
     return problems
 
 

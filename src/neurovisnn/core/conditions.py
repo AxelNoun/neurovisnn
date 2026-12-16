@@ -164,6 +164,7 @@ def split_recording(recording: Recording, design: Design, names: list[str]) -> d
         out[name] = Recording(
             dt_ms=recording.dt_ms,
             spikes={pid: spikes[trials] for pid, spikes in recording.spikes.items()},
+            spike_phase=recording.spike_phase,
         )
     return out
 

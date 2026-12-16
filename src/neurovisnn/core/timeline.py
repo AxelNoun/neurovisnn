@@ -25,12 +25,17 @@ ProjectionKey = tuple[str, str]
 
 @dataclass
 class Timeline:
-    """Rates and drives sampled every ``step_ms``."""
+    """Rates and drives in consecutive bins of ``step_ms``: value ``i`` covers
+    ``[i * step_ms, (i + 1) * step_ms)``."""
 
     step_ms: float
     rates_hz: dict[str, np.ndarray]
     drives: dict[ProjectionKey, np.ndarray] = field(default_factory=dict)
     epochs: list[Epoch] = field(default_factory=list)
+    #: What ``drives`` holds: ``"drive_proxy"`` or ``"synaptic_input"``.
+    drive_quantity: str = "drive_proxy"
+    #: Unit of ``drives`` when they are synaptic inputs.
+    drive_unit: str | None = None
 
     @property
     def n_steps(self) -> int:
@@ -105,14 +110,9 @@ def frame_count(duration_ms: float, fps: int, slowdown: float) -> int:
     return max(1, math.ceil(duration_ms / 1000.0 * slowdown * fps - 1e-9))
 
 
-def _sample(series: np.ndarray, position: float) -> float:
-    """Linear interpolation between samples; sample ``i`` sits at ``i * step``."""
-    last = len(series) - 1
-    if position >= last:
-        return float(series[last])
-    low = int(position)
-    frac = position - low
-    return float(series[low] * (1.0 - frac) + series[low + 1] * frac)
+def _step_at(t_ms: float, step_ms: float, n_steps: int) -> int:
+    """The bin that holds ``t_ms``. The tolerance absorbs the rounding of a bin edge."""
+    return min(int(t_ms / step_ms + 1e-9), n_steps - 1)
 
 
 def frame_states(
@@ -127,6 +127,10 @@ def frame_states(
 ) -> Iterator[FrameState]:
     """Yield the state of every frame, in order.
 
+    A frame shows the rates of the bin that holds its time, unchanged: the numbers
+    on the picture are those of ``numbers.json``. Nothing is interpolated between
+    two bins, which would show a response before the stimulus that causes it.
+
     Beads advance faster on an edge whose drive is higher: their phase is the
     running sum of ``0.15 + 0.85 * drive_level``.
 
@@ -134,7 +138,7 @@ def frame_states(
     place of those of ``normalisation``: several timelines shown together must
     be divided by the same numbers (see :mod:`neurovisnn.core.conditions`).
     ``half_widths_hz`` gives, on the grid of the timeline, the half-width of
-    the interval of each rate; it is sampled like the rate itself.
+    the interval of each rate; it is read like the rate itself.
     """
     if scaled is None:
         levels, drive_levels, _ = timeline.normalised(normalisation)
@@ -144,18 +148,18 @@ def frame_states(
     n_frames = frame_count(timeline.duration_ms, fps, slowdown)
     for k in range(n_frames):
         t_ms = k / fps * 1000.0 / slowdown
-        position = t_ms / timeline.step_ms
-        drive_now = {key: _sample(v, position) for key, v in drive_levels.items()}
+        step = _step_at(t_ms, timeline.step_ms, timeline.n_steps)
+        drive_now = {key: float(v[step]) for key, v in drive_levels.items()}
         for key, level in drive_now.items():
             phase[key] = (phase[key] + (0.15 + 0.85 * level) * bead_cycles_per_second / fps) % 1.0
         epoch = next((e.name for e in timeline.epochs if e.start_ms <= t_ms < e.end_ms), None)
         yield FrameState(
             index=k,
             t_ms=t_ms,
-            levels={pid: _sample(v, position) for pid, v in levels.items()},
-            values_hz={pid: _sample(v, position) for pid, v in timeline.rates_hz.items()},
+            levels={pid: float(v[step]) for pid, v in levels.items()},
+            values_hz={pid: float(v[step]) for pid, v in timeline.rates_hz.items()},
             drive_levels=drive_now,
             bead_phase=dict(phase),
             epoch=epoch,
-            half_width_hz={pid: _sample(v, position) for pid, v in (half_widths_hz or {}).items()},
+            half_width_hz={pid: float(v[step]) for pid, v in (half_widths_hz or {}).items()},
         )

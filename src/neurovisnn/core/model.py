@@ -35,6 +35,7 @@ __all__ = [
     "Population",
     "Projection",
     "Recording",
+    "Synapse",
 ]
 
 
@@ -72,6 +73,32 @@ class Population:
 
 
 @dataclass(frozen=True)
+class Synapse:
+    """How a projection turns a spike into an input: an exponential synapse.
+
+    ``delay_ms`` after a spike, the input of a target cell jumps by the weight of the
+    connection, then decays with ``tau_ms``. ``unit`` is the unit of that jump, hence
+    of the weight of the projection (``"pA"`` for a current, ``"nS"`` for a
+    conductance). A synapse with a rise time, or whose weight changes over time, is
+    not described by this class.
+    """
+
+    tau_ms: float
+    unit: str
+    delay_ms: float = 0.0
+
+    def problems(self) -> list[str]:
+        out: list[str] = []
+        if not (np.isfinite(self.tau_ms) and self.tau_ms > 0):
+            out.append(f"synapse: tau_ms must be > 0, got {self.tau_ms!r}")
+        if not (np.isfinite(self.delay_ms) and self.delay_ms >= 0):
+            out.append(f"synapse: delay_ms must be >= 0, got {self.delay_ms!r}")
+        if not (isinstance(self.unit, str) and self.unit.strip()):
+            out.append(f"synapse: unit must name the unit of the weight, got {self.unit!r}")
+        return out
+
+
+@dataclass(frozen=True)
 class Projection:
     """A set of connections from one population to another.
 
@@ -85,6 +112,12 @@ class Projection:
     edge, and the parameters (``"w ~ D"``), drawn below it. A concept that
     starts with a symbol of the article must agree with ``rule``. ``annotation``
     is a free note about where the projection comes from; it is not drawn.
+
+    ``synapse`` lets the drive of the projection be computed as a synaptic input
+    instead of a proxy. ``weight`` must then be the mean absolute weight over all
+    pairs of cells, the unconnected ones counted as zero. Either every projection
+    that is not modulatory has a synapse, or none: the two drives have different
+    units and cannot share a scale.
     """
 
     source: str
@@ -97,6 +130,7 @@ class Projection:
     modulates: tuple[str, str] | None = None
     concept: str | None = None
     parameterization: str | None = None
+    synapse: Synapse | None = None
 
     @property
     def key(self) -> tuple[str, str]:
@@ -184,6 +218,35 @@ class Network:
                     f"Senk et al. (2022), the projection says rule='{proj.rule}'; "
                     f"set rule='{CONCEPT_RULES[symbol]}' or change the concept"
                 )
+            if proj.synapse is not None:
+                out += [f"{where}: {problem}" for problem in proj.synapse.problems()]
+                if proj.nature != "additive":
+                    out.append(
+                        f"{where}: a {proj.nature} projection cannot have a synapse, "
+                        "which is an input of constant weight"
+                    )
+                elif proj.weight is None:
+                    out.append(
+                        f"{where}: a synapse needs the weight of the projection, the mean "
+                        "absolute weight over all pairs of cells"
+                    )
+        return out + self._synapse_problems()
+
+    def _synapse_problems(self) -> list[str]:
+        """What prevents the drives of the projections from sharing one scale."""
+        inputs = [p for p in self.projections if p.nature != "modulatory"]
+        units = {p.synapse.unit for p in inputs if p.synapse is not None}
+        if not units:
+            return []
+        out = []
+        without = ["->".join(p.key) for p in inputs if p.synapse is None]
+        if without:
+            out.append(
+                "some projections have a synapse and others do not; give one to every "
+                f"projection or to none. Without: {', '.join(without)}"
+            )
+        if len(units) > 1:
+            out.append(f"the synapses have different units: {sorted(map(str, units))}")
         return out
 
     def validate(self) -> Network:
@@ -205,10 +268,17 @@ class Recording:
 
     ``spikes[pop_id]`` has shape ``(n_trials, n_steps, n_units)`` and holds 0 or 1.
     Devices that produce no spikes (recorders) are simply absent.
+
+    ``spike_phase`` says where a spike sits in its time step, from 0 (start) to 1 (end);
+    only the synaptic inputs depend on it. A simulation on this grid emits its spikes
+    at the end of a step: 1, the default. Spike times rounded down to the grid lie
+    anywhere in the step: 0.5 is then right on average, and the adapters that read
+    spike times set it.
     """
 
     dt_ms: float
     spikes: dict[str, np.ndarray]
+    spike_phase: float = 1.0
 
     @property
     def n_trials(self) -> int:
@@ -226,6 +296,8 @@ class Recording:
         out: list[str] = []
         if not (np.isfinite(self.dt_ms) and self.dt_ms > 0):
             out.append(f"dt_ms must be > 0, got {self.dt_ms!r}")
+        if not 0.0 <= self.spike_phase <= 1.0:
+            out.append(f"spike_phase must be between 0 and 1, got {self.spike_phase!r}")
         if not self.spikes:
             out.append("the recording holds no spikes")
             return out

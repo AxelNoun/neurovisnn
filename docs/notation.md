@@ -107,7 +107,7 @@ The article has no element for a region. The arrangement is the one of Fig 1 of 
 ### Activity
 
 - The **fill level** of a node is its firing rate, on the scale stated under the title.
-- **Beads** travelling along an edge show its drive: faster, larger and more opaque when the drive is higher.
+- **Beads** travelling along an edge show its drive: faster, larger and more opaque when the drive is higher. The drive is the mean synaptic input of one target cell when the network declares its synapses; the footer then says so, with the largest value and its unit. Otherwise it is a proxy (rate x size x weight), which only orders the projections.
 
 Dashes are never animated. A dashed line already means "probabilistic"; moving dashes to show a flow would give one sign two meanings.
 

@@ -320,9 +320,11 @@ def _epoch_bar(
     theme = notation.THEME
     left, right, top, bar_h = 120.0, width - 120.0, height - 158.0, 30.0
     scale = (right - left) / duration_ms
+    # Outlined, not filled: the time that belongs to no epoch must not look like one.
     out = [
-        f'<rect x="{left:.2f}" y="{top:.2f}" width="{right - left:.2f}" height="{bar_h:.2f}" '
-        f'fill="{theme["panel"]}"/>'
+        f'<rect x="{left + 1:.2f}" y="{top + 1:.2f}" width="{right - left - 2:.2f}" '
+        f'height="{bar_h - 2:.2f}" fill="{theme["background"]}" stroke="{theme["panel_alt"]}" '
+        'stroke-width="2"/>'
     ]
     for i, epoch in enumerate(epochs):
         x0, x1 = left + epoch.start_ms * scale, left + epoch.end_ms * scale
@@ -338,11 +340,9 @@ def _epoch_bar(
             f'<path d="M{x:.2f} {top - 10:.2f}L{x:.2f} {top + bar_h + 10:.2f}" '
             f'stroke="{theme["stroke"]}" stroke-width="4"/>'
         )
-        out.append(
-            notation.text(
-                right, top - 18, f"t = {t_ms:.0f} ms", 22, fill=theme["muted"], anchor="end"
-            )
-        )
+        # Rounded down: just before a stimulus, the clock must not name its onset.
+        clock = f"t = {int(t_ms + 1e-6)} ms"
+        out.append(notation.text(right, top - 18, clock, 22, fill=theme["muted"], anchor="end"))
     return out
 
 

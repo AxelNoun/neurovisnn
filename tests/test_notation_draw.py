@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import re
 import xml.etree.ElementTree as ET
 from typing import get_args
 
@@ -9,9 +10,9 @@ import numpy as np
 import pytest
 
 from neurovisnn.core import notation
-from neurovisnn.core.draw import annotation_svg, diagram_svg
+from neurovisnn.core.draw import _epoch_bar, annotation_svg, diagram_svg
 from neurovisnn.core.layout import flow_layout
-from neurovisnn.core.model import Network, Population, Projection
+from neurovisnn.core.model import Epoch, Network, Population, Projection
 from neurovisnn.core.timeline import FrameState
 from neurovisnn.core.vocab import PopulationKind
 
@@ -306,6 +307,19 @@ def test_the_legend_shows_an_annotated_edge_placed_like_on_a_diagram() -> None:
     assert where["p"][1] < 902.0 < where["w ~ D"][1]
     assert "concept above, parameterization below" in where
     assert not any("annotations yet" in (t or "") for t in where)
+
+
+def test_time_outside_the_epochs_does_not_look_like_an_epoch() -> None:
+    svg = "\n".join(_epoch_bar([Epoch("pulse", 20.0, 30.0)], 80.0, None, 1920, 1080))
+    bar, pulse = re.findall(r'<rect x="([\d.]+)".*?width="([\d.]+)".*?fill="(#\w+)"', svg)
+    assert bar[2] != pulse[2]
+    assert (float(pulse[0]), float(pulse[1])) == (120.0 + 1680.0 / 4, 1680.0 / 8)
+
+
+@pytest.mark.parametrize(("t_ms", "shown"), [(19.67, 19), (20.0 - 1e-12, 20), (20.0, 20)])
+def test_the_clock_never_names_a_time_that_is_not_reached(t_ms: float, shown: int) -> None:
+    svg = "\n".join(_epoch_bar([Epoch("pulse", 20.0, 30.0)], 80.0, t_ms, 1920, 1080))
+    assert f"t = {shown} ms" in svg
 
 
 # Machado, Oliveira and Fernandes (2009), full severity, on linear RGB.

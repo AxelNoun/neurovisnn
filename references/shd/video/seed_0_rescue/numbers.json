@@ -27,8 +27,8 @@
     "n_trials": 60,
     "dt_ms": 0.5,
     "n_frames": 300,
-    "frames_sha256": "729de9211fe59ee502125bf5ab64fecaf923fc56bc4279bcb7a0459465d17e08",
-    "video_sha256": "58a7bd6bc2ea8ee240c8fd1585ff2615b63ab70d82c93323e1a8bf3dba6b9492"
+    "frames_sha256": "125b5b8a9f03fa68652032e0adf7a2e862439e38f771be85697f9fe3784c61fd",
+    "video_sha256": "cb961446e41cd0d2fb6a0340dd981389c5ba2cf8605f3d69585508e28179726f"
   },
   "audit": {
     "rates_recounted_from_spikes": "pass",

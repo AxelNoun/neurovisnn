@@ -32,13 +32,14 @@ from neurovisnn.core.layout import (
 from neurovisnn.core.model import Design, Network, Projection, Recording
 from neurovisnn.core.scene import CONDITIONS_SHOWN, Scene, SceneError
 from neurovisnn.core.timeline import Timeline, frame_count, frame_states
-from neurovisnn.modules.circuit.derive import drive_proxy, population_rate
+from neurovisnn.modules.circuit.derive import drive_proxy, population_rate, synaptic_input
 
 __all__ = [
     "Outputs",
     "build_timeline",
     "drawn_network",
     "frames_svg",
+    "input_note",
     "left_out_note",
     "region_frames",
     "region_note",
@@ -62,24 +63,73 @@ _PANEL_FRAME_TOP = 300.0
 def build_timeline(
     network: Network, recording: Recording, design: Design, bin_ms: float
 ) -> Timeline:
-    """Rates of every recorded population and drive proxies of their projections."""
+    """Rates of every recorded population and drives of their projections.
+
+    The drive of a projection is its synaptic input when the network declares the
+    synapses, else a proxy. ``Timeline.drive_quantity`` says which.
+    """
     rates = {
         pid: population_rate(spikes, recording.dt_ms, bin_ms)
         for pid, spikes in recording.spikes.items()
     }
     drives = {}
+    unit = None
     for proj in network.projections:
         if proj.nature == "modulatory" or proj.source not in rates:
             continue
-        size = network.populations[proj.source].size
-        drives[proj.key] = drive_proxy(rates[proj.source], size, proj.weight or 1.0)
-    return Timeline(step_ms=bin_ms, rates_hz=rates, drives=drives, epochs=list(design.epochs))
+        if proj.synapse is not None:
+            unit = proj.synapse.unit
+            drives[proj.key] = synaptic_input(
+                recording.spikes[proj.source],
+                recording.dt_ms,
+                bin_ms,
+                mean_abs_weight=proj.weight,
+                tau_ms=proj.synapse.tau_ms,
+                delay_ms=proj.synapse.delay_ms,
+                spike_phase=recording.spike_phase,
+            )
+        else:
+            size = network.populations[proj.source].size
+            drives[proj.key] = drive_proxy(rates[proj.source], size, proj.weight or 1.0)
+    return Timeline(
+        step_ms=bin_ms,
+        rates_hz=rates,
+        drives=drives,
+        epochs=list(design.epochs),
+        drive_quantity="drive_proxy" if unit is None else "synaptic_input",
+        drive_unit=unit,
+    )
+
+
+def input_note(timelines: list[Timeline], scene: Scene) -> str:
+    """What the beads stand for when they are synaptic inputs; empty for the proxy."""
+    inputs = [t for t in timelines if t.drive_quantity == "synaptic_input"]
+    if not inputs:
+        return ""
+    if scene.normalisation != "global":
+        return "beads: mean synaptic input per target cell, each edge on its own scale"
+    top = max(float(np.max(d)) for t in inputs for d in t.drives.values())
+    top = float(f"{top:.3g}")  # three figures, without an exponent for usual currents
+    return f"beads: mean synaptic input per target cell, at most {top:g} {inputs[0].drive_unit}"
+
+
+def _drive_numbers(timeline: Timeline, quantity: str, unit: str | None) -> dict[str, object]:
+    """The drives for ``numbers.json``, under the name of what they are."""
+    values = {"->".join(key): _rounded(d) for key, d in timeline.drives.items()}
+    if quantity != "synaptic_input":
+        return {"drive_proxy": values}
+    return {"synaptic_input_unit": unit, "synaptic_input": values}
+
+
+def _input_audit(timeline: Timeline) -> dict[str, str]:
+    recomputed = timeline.drive_quantity == "synaptic_input"
+    return {"synaptic_inputs_recomputed_from_spikes": "pass"} if recomputed else {}
 
 
 def drawn_network(network: Network, scene: Scene) -> tuple[Network, list[Projection]]:
     """The network as the scene asks to draw it, and the projections left out.
 
-    Only the drawing changes. The rates, the drive proxies and the numbers they
+    Only the drawing changes. The rates, the drives and the numbers they
     are divided by are computed on the whole network, so the same edge has the
     same width whether or not the others are drawn.
     """
@@ -231,8 +281,10 @@ def render_all(
     result = Outputs()
 
     timeline = build_timeline(network, recording, design, scene.bin_ms)
-    result.audit_problems = timeline.problems() + audit.check_rates_against_counts(
-        recording, timeline
+    result.audit_problems = (
+        timeline.problems()
+        + audit.check_rates_against_counts(recording, timeline)
+        + audit.check_inputs_against_spikes(network, recording, timeline)
     )
     if result.audit_problems:
         return result
@@ -240,12 +292,17 @@ def render_all(
 
     status = "ILLUSTRATION" if scene.status == "illustration" else "EVIDENCE"
     drawn, left_out = drawn_network(network, scene)
-    notes = (status, left_out_note(network, left_out), region_note(network, scene), footer)
-    footer = " - ".join(part for part in notes if part)
+    notes = (
+        status,
+        left_out_note(network, left_out),
+        region_note(network, scene),
+    )
+    at_rest = " - ".join(part for part in (*notes, footer) if part)
+    footer = " - ".join(part for part in (*notes, input_note([timeline], scene), footer) if part)
     subtitle = subtitle_for(scene, recording)
 
     static = diagram_svg(
-        drawn, positions, title=scene.title, footer=footer, size=SIZE, frames=frames
+        drawn, positions, title=scene.title, footer=at_rest, size=SIZE, frames=frames
     )
     (out / "network.svg").write_text(static, encoding="utf-8")
     result.files["network"] = "network.svg"
@@ -300,13 +357,11 @@ def render_all(
             frames_sha256=result.frames_sha256,
             video_sha256=audit.sha256_file(out / "video.mp4") if video else None,
         ),
-        "audit": {"rates_recounted_from_spikes": "pass"},
+        "audit": {"rates_recounted_from_spikes": "pass", **_input_audit(timeline)},
         "step_ms": timeline.step_ms,
         "epochs": [asdict(e) for e in timeline.epochs],
         "rates_hz": {pid: [round(float(v), 6) for v in r] for pid, r in timeline.rates_hz.items()},
-        "drive_proxy": {
-            "->".join(key): [round(float(v), 6) for v in d] for key, d in timeline.drives.items()
-        },
+        **_drive_numbers(timeline, timeline.drive_quantity, timeline.drive_unit),
         "normalisation_divisors": {k: round(v, 6) for k, v in norms.items()},
     }
     if left_out:
@@ -394,8 +449,10 @@ def render_conditions(
     }
     result.audit_problems = audit.check_conditions_against_design(recording, design, parts)
     for name in names:
-        found = timelines[name].problems() + audit.check_rates_against_counts(
-            parts[name], timelines[name]
+        found = (
+            timelines[name].problems()
+            + audit.check_rates_against_counts(parts[name], timelines[name])
+            + audit.check_inputs_against_spikes(networks[name], parts[name], timelines[name])
         )
         result.audit_problems += [f"condition '{name}': {problem}" for problem in found]
     # Spread between the trials of each condition. The mean of the rates of
@@ -420,8 +477,17 @@ def render_conditions(
 
     status = "ILLUSTRATION" if scene.status == "illustration" else "EVIDENCE"
     drawn, left_out = drawn_network(network, scene)
-    notes = (status, left_out_note(network, left_out), region_note(network, scene), footer)
-    footer = " - ".join(part for part in notes if part)
+    # A condition may cut every projection: take the name of the drives where there are some.
+    with_drives = next((t for t in timelines.values() if t.drives), timelines[names[0]])
+    notes = (
+        status,
+        left_out_note(network, left_out),
+        region_note(network, scene),
+    )
+    at_rest = " - ".join(part for part in (*notes, footer) if part)
+    footer = " - ".join(
+        part for part in (*notes, input_note(list(timelines.values()), scene), footer) if part
+    )
     scale = (
         "one scale for all populations and all conditions"
         if scene.normalisation == "global"
@@ -478,7 +544,7 @@ def render_conditions(
             duration_ms=first.duration_ms,
             title=scene.title,
             subtitle=subtitle if states else "",
-            footer=footer,
+            footer=footer if states else at_rest,
             size=SIZE,
             frames=frames,
         )
@@ -540,6 +606,7 @@ def render_conditions(
         "audit": {
             "rates_recounted_from_spikes": "pass",
             "trials_of_each_condition_recounted": "pass",
+            **_input_audit(with_drives),
         },
         "what_this_is": (
             "mean over the trials of each condition, side by side on one scale; "
@@ -562,10 +629,9 @@ def render_conditions(
                     pid: [round(float(v), 6) for v in r]
                     for pid, r in timelines[name].rates_hz.items()
                 },
-                "drive_proxy": {
-                    "->".join(key): [round(float(v), 6) for v in d]
-                    for key, d in timelines[name].drives.items()
-                },
+                **_drive_numbers(
+                    timelines[name], with_drives.drive_quantity, with_drives.drive_unit
+                ),
                 "between_trials": {
                     pid: {
                         "sd_hz": _rounded(found["sd"]),

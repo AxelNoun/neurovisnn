@@ -62,7 +62,7 @@ A module that puts a number on screen provides a second way to obtain it from th
 ## What the core gives you
 
 - the data model and its validation (`core/model.py`);
-- the timeline and frame interpolation (`core/timeline.py`);
+- the timeline and the state of each frame (`core/timeline.py`);
 - the drawing in the standard notation (`core/draw.py`);
 - the video, still and numbers outputs (`core/pipeline.py`);
 - the scene file and the illustration/evidence rule (`core/scene.py`).

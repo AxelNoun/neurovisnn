@@ -215,6 +215,7 @@ def test_event_spikes_become_a_recording_and_a_warning_gives_the_counts() -> Non
         )
     assert recording.n_trials == 2 and recording.n_steps == 5
     assert recording.spikes["hidden"].sum() == 3
+    assert recording.spike_phase == 0.5  # times rounded down to the grid
     assert counts == {"hidden": nir_adapter.EventCount(6, 2, 1)}
 
 
@@ -283,6 +284,7 @@ def test_gridded_and_event_populations_share_one_recording() -> None:
     recording = nir_adapter.recording_from_nir_data(data, net, dt_ms=1.0, time_unit_ms=1.0)
     assert recording.spikes["input"][1, 2, 0] == 1 and recording.spikes["hidden"][0, 2, 1] == 1
     assert recording.spikes["input"].sum() == recording.spikes["hidden"].sum() == 1
+    assert recording.spike_phase == 1.0  # the convention of the grid
 
 
 def test_event_data_need_the_unit_of_their_times() -> None:

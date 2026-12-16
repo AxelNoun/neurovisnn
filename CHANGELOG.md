@@ -6,6 +6,8 @@ All notable changes are listed here. The format follows [Keep a Changelog](https
 
 ### Added
 
+- Synaptic input of a projection (`synaptic_input`, module `circuit`), for exponential synapses declared with the new `Projection.synapse`. It replaces the drive proxy on the pictures and in `numbers.json`, is recomputed by a second method before rendering, uses the new `Recording.spike_phase` (where a spike sits in its time step), and is compared with currents recorded by NEST in `references/synaptic_input` (D054). Networks without declared synapses are drawn as before.
+- `references/pd14/draw_activity.py` draws the simulated activity of the cortical microcircuit with the `anatomy` layout, narratives R1 and R2, from the two spike files of the simulation (not committed).
 - Layout `anatomy`: one frame per declared region, stacked in the order of declaration (`anatomy_layout`, `anatomy_frames` in `neurovisnn.core.layout`), with three suggestions. The frame of a region is a new extension of the notation, in the legend (D049). With two regions or more, the footer says that their order is the one declared, not a measured depth.
 - A footer wider than the picture is written on several lines; it was cut at the right edge.
 - Adapters for Neo blocks (`recording_from_neo`) and NWB 2 files (`recording_from_nwb`, `trials_column`), on a common function that puts lists of spike times on the time grid and counts what is lost (`recording_from_spike_times`). Experimental (D048).
@@ -61,11 +63,16 @@ All notable changes are listed here. The format follows [Keep a Changelog](https
 
 ### Fixed
 
+- A frame showed a value interpolated between two bins, each placed at its start: a response appeared up to one bin before its stimulus, and the rate written on the picture was not in `numbers.json`. A frame now shows the bin that holds its time (D053). Every video and still of narratives R1, R2 and R3 changes; `numbers.json` keeps the same rates.
+- Bar of the epochs: time that belongs to no epoch is left empty. A single epoch had the colour of the rest of the bar, so its duration could not be seen.
+- The time written above that bar is rounded down: a frame just before a stimulus could name its onset.
+
 - `events_to_grid` refuses event data whose `t_max` is infinite or not a number with a message that says what to set, instead of an error of the integer conversion.
 
 ### Verified
 
 - Continuous integration passes on Linux, Windows and macOS (Python 3.11 and 3.13); the legend raster hash and the hash of the demo frames are identical on the three systems.
+- The hash of the legend with the colour code is identical on the three systems (16 December 2026, Python 3.11 and 3.13).
 - Windows 11, Python 3.11 to 3.14: `scripts\bootstrap.ps1`, the tests and the demo pass; the legend raster hash of `neurovisnn doctor` is the same as on Linux.
 - `references/shd/fetch_shd.py` downloads both files and their MD5 sums match; `read_shd` reads recordings of the real test file.
 - Reference network 1, seed 0, 200 epochs: test accuracy 69.0 % (1,563 of 2,264, Wilson 95 % interval 67.1 to 70.9 %), against 71.4 ± 1.9 % over 10 runs in the article. The same count is obtained on the processor and on the graphics card. The exported NIR graph, simulated in NumPy, gives the hidden spikes of the trained model in every cell.
@@ -82,7 +89,6 @@ All notable changes are listed here. The format follows [Keep a Changelog](https
 - Reference network 1: the mean of the ten seeds is 2.1 points under the article and the article's mean is outside the 95 % interval of our mean; the cause was not looked for, because the threshold fixed in advance is met. Four of the ten runs were interrupted and continued from their last finished epoch; that a continued run equals an uninterrupted one was checked on two epochs and on one machine only.
 - Edge annotations are plain text: the bundled font has no overline and no strike-out, so a constant parameter and a prohibited constraint are not typeset as in Senk et al. (2022). The width of a text is estimated from its number of characters. The NIR adapter writes no annotation.
 - Event-based NIRData were tested on data built in the tests and written by `nir` itself, not on a file exported by another tool.
-- The new legend raster hash was read on Windows only.
 - The NIR export of reference network 1 was not checked by a third-party simulator: Norse 1.1.0 and snnTorch 1.0.0 do not import `CubaLI`.
 - The first video shows mean firing rates over 20 test recordings; the indicators of the `train` module are in its numbers file, not drawn.
 - Narrative R5 computes the dead neuron ratio only. Layer sparsity per time step and the gradient probes are drawn when the caller passes them (`train_srnn.py --probes`, then `make_training_video.py`); they are not recounted by the audit, and this was rendered for one seed only (seed 8).
