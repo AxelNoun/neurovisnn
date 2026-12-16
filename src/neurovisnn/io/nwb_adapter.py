@@ -67,6 +67,31 @@ def _column(table: Any, name: str) -> np.ndarray:
     return np.asarray(data[:])
 
 
+def _labels(handle: Any, table: Any, population: str) -> np.ndarray:
+    """The population of each unit: a column of the units table, or of its electrodes."""
+    region, dot, column = population.partition(".")
+    if not dot:
+        return _column(table, population)
+    if region != "electrodes":
+        raise ValueError(f"'{population}': only 'electrodes.<column>' can follow a link")
+    if "electrodes" not in table or "electrodes_index" not in table:
+        raise ValueError("the units table does not say which electrodes recorded each unit")
+    values = _column(handle[table["electrodes"].attrs["table"]], column)
+    ends = np.asarray(table["electrodes_index"][:], dtype=np.int64)
+    found = np.asarray(table["electrodes"][:], dtype=np.int64)
+    labels = []
+    for unit, rows in enumerate(np.split(found, ends[:-1])):
+        if not len(rows) or rows.min() < 0 or rows.max() >= len(values):
+            raise ValueError(f"unit {unit}: its electrodes are missing or not in their table")
+        names = {str(v) for v in values[rows]}
+        if len(names) > 1:
+            raise ValueError(
+                f"unit {unit}: its electrodes have several '{column}': {sorted(names)}"
+            )
+        labels.append(names.pop())
+    return np.asarray(labels, dtype=object)
+
+
 def _rows(chosen: Sequence[int] | None, n: int, what: str) -> list[int]:
     if chosen is None:
         return list(range(n))
@@ -100,15 +125,22 @@ def recording_from_nwb(
     """Cut a :class:`Recording` from the units and the trials of an NWB file.
 
     ``population`` is the column of the units table that says which population a
-    unit belongs to. ``align`` is the column of the trials table that holds the
-    event, in seconds, and ``window_ms`` the window around it: ``(-200, 500)``
-    starts 200 ms before. Time 0 of the recording is the start of the window.
+    unit belongs to; ``"electrodes.<column>"`` takes a column of the electrodes
+    that recorded it, such as ``"electrodes.group_name"``. ``align`` is the
+    column of the trials table that holds the event, in seconds, and
+    ``window_ms`` the window around it: ``(-200, 500)`` starts 200 ms before.
+    Time 0 of the recording is the start of the window.
     ``trials`` and ``units`` choose rows of the two tables; all by default.
 
     Spikes outside every window are not part of the recording and are not
     counted as lost. Spikes of a unit that share a step are merged, counted and
     reported by a warning. When two windows overlap, the spikes they share
     appear in both trials.
+
+    An event outside its own trial is refused. Some published files hold the
+    events of a trial on another clock than its start and the spikes: the
+    window would be cut elsewhere in the session, and nothing on the picture
+    would show it.
 
     A unit that was not observed during a window (column ``obs_intervals``)
     would look silent: this is refused, with the number of units and trials
@@ -122,14 +154,19 @@ def recording_from_nwb(
         table = _table(handle, "units")
         if "spike_times" not in table or "spike_times_index" not in table:
             raise ValueError("the units table holds no spike times")
-        labels = _column(table, population)
+        labels = _labels(handle, table, population)
         unit_rows = _rows(units, len(labels), "units")
-        events = _column(_table(handle, _TRIALS), align)
+        trials_table = _table(handle, _TRIALS)
+        events = _column(trials_table, align)
         if events.dtype.kind not in "fiu":
             raise ValueError(f"column '{align}' of the trials table does not hold times")
         trial_rows = _rows(trials, len(events), "trials")
         if not unit_rows or not trial_rows:
             raise ValueError(f"{len(unit_rows)} unit(s) and {len(trial_rows)} trial(s): no spikes")
+        bounds = [
+            _column(trials_table, name)[trial_rows].astype(float)
+            for name in ("start_time", "stop_time")
+        ]
         times = _ragged(table, "spike_times", unit_rows)
         observed = _ragged(table, "obs_intervals", unit_rows) if "obs_intervals" in table else None
 
@@ -139,6 +176,17 @@ def recording_from_nwb(
         raise ValueError(
             f"{len(bad)} trial(s) have no time in '{align}' (rows {bad[:5]}...): "
             "leave them out with 'trials'"
+        )
+    # A missing bound (NaN) compares as false: it cannot contradict the event.
+    outside = (event_s < bounds[0] - _COVER_TOLERANCE_S) | (
+        event_s > bounds[1] + _COVER_TOLERANCE_S
+    )
+    if outside.any():
+        k = int(np.argmax(outside))
+        raise ValueError(
+            f"'{align}' falls outside its own trial in {int(outside.sum())} of {len(event_s)} "
+            f"trial(s) (trial {trial_rows[k]}: event at {event_s[k]:g} s, trial from "
+            f"{bounds[0][k]:g} to {bounds[1][k]:g} s): it may not be on the clock of the session"
         )
     begin = event_s + start_ms / 1000.0
     # The grid may stop before the window does: an incomplete last step is left out.

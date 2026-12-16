@@ -144,3 +144,45 @@ def test_what_is_missing_is_named(tmp_path: Path) -> None:
         io.write(pynwb.NWBFile("nothing", "id", datetime(2026, 1, 1, tzinfo=UTC)))
     with pytest.raises(ValueError, match="no table '/units'"):
         recording_from_nwb(empty, population="population", **options)
+
+
+def _probe_file(path: Path, *, unit_electrodes, onset: float) -> Path:
+    """Two electrode groups, A (electrodes 0 and 1) and B (electrode 2); one trial at 10 s."""
+    nwb = pynwb.NWBFile("made-up session", "id", datetime(2026, 1, 1, tzinfo=UTC))
+    device = nwb.create_device("probe")
+    for name, n in (("A", 2), ("B", 1)):
+        group = nwb.create_electrode_group(name, "made up", "somewhere", device)
+        for _ in range(n):
+            nwb.add_electrode(group=group, location="somewhere")
+    nwb.add_trial_column("onset", "event of the trial")
+    nwb.add_trial(start_time=10.0, stop_time=11.0, onset=onset)
+    for electrodes in unit_electrodes:
+        nwb.add_unit(spike_times=[10.5005], electrodes=electrodes)
+    with pynwb.NWBHDF5IO(str(path), "w") as io:
+        io.write(nwb)
+    return path
+
+
+def test_the_population_can_come_from_the_electrodes(tmp_path: Path) -> None:
+    options = {"population": "electrodes.group_name", "window_ms": (0.0, 2.0), "dt_ms": 1.0}
+    path = _probe_file(tmp_path / "a.nwb", unit_electrodes=[[2], [0, 1], [1]], onset=10.5)
+    rec = recording_from_nwb(path, align="onset", **options)
+    assert {name: grid.shape[2] for name, grid in rec.spikes.items()} == {"B": 1, "A": 2}
+    assert _cells(rec.spikes["A"]) == {(0, 0, 0), (0, 0, 1)}
+    straddling = _probe_file(tmp_path / "b.nwb", unit_electrodes=[[0], [1, 2]], onset=10.5)
+    with pytest.raises(ValueError, match=r"unit 1: .* several 'group_name': \['A', 'B'\]"):
+        recording_from_nwb(straddling, align="onset", **options)
+    with pytest.raises(ValueError, match="only 'electrodes"):
+        recording_from_nwb(path, **{**options, "population": "trials.onset"})
+    without = _file(tmp_path / "c.nwb")
+    with pytest.raises(ValueError, match="does not say which electrodes"):
+        recording_from_nwb(without, **options)
+
+
+def test_an_event_on_another_clock_is_refused(tmp_path: Path) -> None:
+    # 0.5 s after the start of the trial, written as 0.5 instead of 10.5.
+    options = {"population": "electrodes.group_name", "window_ms": (0.0, 2.0), "dt_ms": 1.0}
+    for onset in (0.5, 11.5):
+        path = _probe_file(tmp_path / f"{onset}.nwb", unit_electrodes=[[0]], onset=onset)
+        with pytest.raises(ValueError, match="outside its own trial in 1 of 1"):
+            recording_from_nwb(path, align="onset", **options)
