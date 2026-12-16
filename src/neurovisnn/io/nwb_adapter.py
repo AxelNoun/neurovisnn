@@ -3,8 +3,8 @@
 Neurodata Without Borders (Ruebel et al. 2022, doi:10.7554/eLife.78362) stores
 the sorted units of a session in the table ``/units``: one list of spike times
 per unit, in seconds, on the clock of the session. Trials are rows of
-``/intervals/trials``. A recording is cut from them: one window around an event
-of each trial.
+``/intervals/trials``, or of another table of ``/intervals`` when the file names
+its own. A recording is cut from them: one window around an event of each trial.
 
 The tables are read directly with h5py; PyNWB is not needed. Files in the Zarr
 backend are not read.
@@ -14,6 +14,7 @@ Requires the optional dependency: ``pip install "neurovisnn[nir]"`` (for h5py).
 
 from __future__ import annotations
 
+import warnings
 from collections.abc import Sequence
 from pathlib import Path
 from typing import Any
@@ -25,10 +26,19 @@ from neurovisnn.core.model import Recording
 from neurovisnn.io.nir_adapter import EventCount
 from neurovisnn.io.spike_times import STEP_TOLERANCE, grid_steps, recording_from_spike_times
 
-__all__ = ["recording_from_nwb", "trials_column"]
+__all__ = ["WindowMaybeUnobserved", "recording_from_nwb", "trials_column"]
 
-_TRIALS = "intervals/trials"
+_INTERVALS = "intervals"
 _COVER_TOLERANCE_S = 1e-9
+#: Below this number of units, a silence of the whole file is too common to mean anything.
+#: Chosen after a look at 56 published files: see references/recordings/check_silences.py.
+_MIN_UNITS_FOR_SILENCES = 10
+#: A silence is reported when fewer than this many as long are expected in the whole file.
+_EXPECTED_SILENCES = 0.01
+
+
+class WindowMaybeUnobserved(UserWarning):
+    """A window covers a time when the units of the file were perhaps not recorded."""
 
 
 def _h5py() -> Any:
@@ -67,29 +77,55 @@ def _column(table: Any, name: str) -> np.ndarray:
     return np.asarray(data[:])
 
 
-def _labels(handle: Any, table: Any, population: str) -> np.ndarray:
-    """The population of each unit: a column of the units table, or of its electrodes."""
+def _trials(handle: Any, name: str) -> Any:
+    """The table of ``/intervals`` whose rows are the trials."""
+    tables = sorted(handle[_INTERVALS]) if _INTERVALS in handle else []
+    if name not in tables:
+        raise ValueError(
+            f"the file has no table '/{_INTERVALS}/{name}'; its tables of intervals are "
+            f"{tables}: choose one with 'trials_table'"
+        )
+    return handle[_INTERVALS][name]
+
+
+def _labels(
+    handle: Any, table: Any, population: str, chosen: Sequence[int] | None
+) -> tuple[list[int], list[str]]:
+    """The chosen units and their population: a column of their table, or of their electrodes."""
     region, dot, column = population.partition(".")
     if not dot:
-        return _column(table, population)
+        if population == "electrodes" and population in table:
+            raise ValueError(
+                "'electrodes' points to another table: write 'electrodes.<column>', "
+                "for instance 'electrodes.location'"
+            )
+        labels = _column(table, population)
+        units = _rows(chosen, len(labels), "units")
+        return units, [str(labels[u]) for u in units]
     if region != "electrodes":
         raise ValueError(f"'{population}': only 'electrodes.<column>' can follow a link")
-    if "electrodes" not in table or "electrodes_index" not in table:
+    if "electrodes" not in table:
         raise ValueError("the units table does not say which electrodes recorded each unit")
     values = _column(handle[table["electrodes"].attrs["table"]], column)
-    ends = np.asarray(table["electrodes_index"][:], dtype=np.int64)
-    found = np.asarray(table["electrodes"][:], dtype=np.int64)
-    labels = []
-    for unit, rows in enumerate(np.split(found, ends[:-1])):
+    if "electrodes_index" in table:
+        units = _rows(chosen, len(table["electrodes_index"]), "units")
+        found = _ragged(table, "electrodes", units, dtype=np.int64)
+    else:
+        # Without an index, one electrode per unit: some published files are written so.
+        electrodes = np.asarray(table["electrodes"][:], dtype=np.int64)
+        units = _rows(chosen, len(electrodes), "units")
+        found = [np.atleast_1d(electrodes[u]) for u in units]
+    names = []
+    for unit, rows in zip(units, found, strict=True):
         if not len(rows) or rows.min() < 0 or rows.max() >= len(values):
             raise ValueError(f"unit {unit}: its electrodes are missing or not in their table")
-        names = {str(v) for v in values[rows]}
-        if len(names) > 1:
+        several = {str(v) for v in values[rows]}
+        if len(several) > 1:
             raise ValueError(
-                f"unit {unit}: its electrodes have several '{column}': {sorted(names)}"
+                f"unit {unit}: its electrodes have several '{column}': {sorted(several)}"
             )
-        labels.append(names.pop())
-    return np.asarray(labels, dtype=object)
+        names.append(several.pop())
+    return units, names
 
 
 def _rows(chosen: Sequence[int] | None, n: int, what: str) -> list[int]:
@@ -103,11 +139,18 @@ def _rows(chosen: Sequence[int] | None, n: int, what: str) -> list[int]:
 
 
 def trials_column(
-    path: str | Path, column: str, *, trials: Sequence[int] | None = None
+    path: str | Path,
+    column: str,
+    *,
+    trials: Sequence[int] | None = None,
+    trials_table: str = "trials",
 ) -> list[Any]:
-    """Values of a column of the trials table, for instance the condition of each trial."""
+    """Values of a column of the trials table, for instance the condition of each trial.
+
+    ``trials`` and ``trials_table`` are those of :func:`recording_from_nwb`.
+    """
     with _h5py().File(path, "r") as handle:
-        values = _column(_table(handle, _TRIALS), column)
+        values = _column(_trials(handle, trials_table), column)
     return [values[r] for r in _rows(trials, len(values), "trials")]
 
 
@@ -120,16 +163,19 @@ def recording_from_nwb(
     align: str = "start_time",
     trials: Sequence[int] | None = None,
     units: Sequence[int] | None = None,
+    trials_table: str = "trials",
     counts: dict[str, EventCount] | None = None,
 ) -> Recording:
     """Cut a :class:`Recording` from the units and the trials of an NWB file.
 
     ``population`` is the column of the units table that says which population a
     unit belongs to; ``"electrodes.<column>"`` takes a column of the electrodes
-    that recorded it, such as ``"electrodes.group_name"``. ``align`` is the
-    column of the trials table that holds the event, in seconds, and
-    ``window_ms`` the window around it: ``(-200, 500)`` starts 200 ms before.
-    Time 0 of the recording is the start of the window.
+    that recorded it, such as ``"electrodes.group_name"``. ``trials_table`` is the
+    table of ``/intervals`` whose rows are the trials: ``"trials"``, the standard
+    one, unless the file names its own. ``align`` is the column of that table that
+    holds the event, in seconds, and ``window_ms`` the window around it:
+    ``(-200, 500)`` starts 200 ms before. Time 0 of the recording is the start of
+    the window.
     ``trials`` and ``units`` choose rows of the two tables; all by default.
 
     Spikes outside every window are not part of the recording and are not
@@ -144,8 +190,14 @@ def recording_from_nwb(
 
     A unit that was not observed during a window (column ``obs_intervals``)
     would look silent: this is refused, with the number of units and trials
-    concerned. A file without that column says nothing about it, and every unit
-    is taken as observed all along.
+    concerned. A file without that column does not say when the units were
+    observed: they are taken as observed all along, and a
+    :class:`WindowMaybeUnobserved` warning tells how many windows cover a time
+    when the recording had perhaps stopped, all units of the file together:
+    before the first spike, after the last one, or, from 10 units on, a silence
+    too long for the rate of the file. A silence of some units only, or a short
+    one, cannot be told from rest. Leave the doubtful trials out with ``trials``,
+    or shorten the window.
     """
     start_ms, stop_ms = window_ms
     duration_ms = float(stop_ms) - float(start_ms)
@@ -154,21 +206,28 @@ def recording_from_nwb(
         table = _table(handle, "units")
         if "spike_times" not in table or "spike_times_index" not in table:
             raise ValueError("the units table holds no spike times")
-        labels = _labels(handle, table, population)
-        unit_rows = _rows(units, len(labels), "units")
-        trials_table = _table(handle, _TRIALS)
-        events = _column(trials_table, align)
+        unit_rows, chosen = _labels(handle, table, population, units)
+        rows_of_trials = _trials(handle, trials_table)
+        events = _column(rows_of_trials, align)
         if events.dtype.kind not in "fiu":
             raise ValueError(f"column '{align}' of the trials table does not hold times")
         trial_rows = _rows(trials, len(events), "trials")
         if not unit_rows or not trial_rows:
             raise ValueError(f"{len(unit_rows)} unit(s) and {len(trial_rows)} trial(s): no spikes")
         bounds = [
-            _column(trials_table, name)[trial_rows].astype(float)
+            _column(rows_of_trials, name)[trial_rows].astype(float)
             for name in ("start_time", "stop_time")
         ]
         times = _ragged(table, "spike_times", unit_rows)
         observed = _ragged(table, "obs_intervals", unit_rows) if "obs_intervals" in table else None
+        # All the units of the file, not only the chosen ones.
+        all_times = np.asarray(table["spike_times"][:], dtype=float) if observed is None else None
+        n_units = len(table["spike_times_index"])
+
+    # Sorting puts them last, where no window would find them: they would vanish unseen.
+    unreadable = sum(int(np.isnan(t).sum()) for t in times)
+    if unreadable:
+        raise ValueError(f"{unreadable} spike time(s) of the chosen units are not a number")
 
     event_s = events[trial_rows].astype(float)
     if not np.isfinite(event_s).all():
@@ -193,9 +252,10 @@ def recording_from_nwb(
     end = begin + n_steps * dt_ms / 1000.0
     if observed is not None:
         _check_observed(observed, begin, end)
+    elif all_times is not None:
+        _warn_unobserved(_silences(all_times, n_units), begin, end)
 
     trains: dict[str, list[list[np.ndarray]]] = {}
-    chosen = [str(labels[r]) for r in unit_rows]
     for name in dict.fromkeys(chosen):
         members = [np.sort(t) for t, label in zip(times, chosen, strict=True) if label == name]
         trains[name] = [[_cut(t, b, n_steps, dt_ms) for t in members] for b in begin]
@@ -213,12 +273,12 @@ def _cut(times_s: np.ndarray, begin_s: float, n_steps: int, dt_ms: float) -> np.
     return ms[(step >= 0) & (step < n_steps)]
 
 
-def _ragged(table: Any, name: str, rows: list[int]) -> list[np.ndarray]:
+def _ragged(table: Any, name: str, rows: list[int], dtype: Any = float) -> list[np.ndarray]:
     """The list of values of each chosen row of a column that holds lists."""
     ends = np.asarray(table[f"{name}_index"][:], dtype=np.int64)
     data = table[name]
     return [
-        np.asarray(data[int(ends[r - 1]) if r else 0 : int(ends[r])], dtype=float) for r in rows
+        np.asarray(data[int(ends[r - 1]) if r else 0 : int(ends[r])], dtype=dtype) for r in rows
     ]
 
 
@@ -238,4 +298,42 @@ def _check_observed(observed: list[np.ndarray], begin: np.ndarray, end: np.ndarr
             f"{len(units)} unit(s) were not observed during the whole window of some of "
             f"{len(trials)} trial(s) (column 'obs_intervals'): they would look silent; choose "
             "other 'units', other 'trials' or a shorter window"
+        )
+
+
+def _silences(times_s: np.ndarray, n_units: int) -> np.ndarray:
+    """Times, as rows (start, stop), when the recording had perhaps stopped.
+
+    ``times_s`` holds the spikes of all the units. If they came at random at a
+    constant rate, ``n * exp(-rate * length)`` silences at least that long would
+    be expected among ``n``. Real units fire in bursts and pause together: this is
+    a reason to look at the file, not a test.
+    """
+    known = np.sort(times_s[np.isfinite(times_s)])
+    if not known.size:
+        return np.empty((0, 2))
+    outside = np.array([(-np.inf, known[0]), (known[-1], np.inf)])
+    span = known[-1] - known[0]
+    if n_units < _MIN_UNITS_FOR_SILENCES or span <= 0:
+        return outside
+    length = np.diff(known)
+    expected = known.size * np.exp(-known.size / span * length)
+    (k,) = np.nonzero(expected < _EXPECTED_SILENCES)
+    return np.concatenate([outside, np.column_stack([known[k], known[k + 1]])])
+
+
+def _warn_unobserved(silences: np.ndarray, begin: np.ndarray, end: np.ndarray) -> None:
+    covered = np.zeros(len(begin))
+    for start, stop in silences:
+        covered = np.maximum(covered, np.minimum(end, stop) - np.maximum(begin, start))
+    n_doubtful = int((covered > 0).sum())
+    if n_doubtful:
+        warnings.warn(
+            f"{n_doubtful} of {len(begin)} window(s) cover a time when no unit of the file fires "
+            "(before the first spike, after the last one, or a silence too long for the rate of "
+            f"the file), by up to {covered.max() * 1000.0:.0f} ms, and the file has no column "
+            "'obs_intervals': the recording had perhaps stopped there, and the units look "
+            "silent; leave these trials out with 'trials' or shorten the window",
+            WindowMaybeUnobserved,
+            stacklevel=3,
         )
