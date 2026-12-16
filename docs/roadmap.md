@@ -32,15 +32,15 @@ Exit criteria:
 
 ## 3. Proposals and questions
 
-- three variants for each rendering, each with what it shows and what it hides: the `flow` and `motif` layouts are done (15 December 2026 for `motif`), `anatomy` comes with milestone 4
-- three suggestions per variant, applied as patches to the scene file: applying is done (15 December 2026, `neurovisnn propose --scene ... --apply ... -o ...`, a new file each time); the `flow` and `motif` variants have three suggestions each
+- three variants for each rendering, each with what it shows and what it hides: done on 16 December 2026 (`flow`, `motif`, `anatomy`)
+- three suggestions per variant, applied as patches to the scene file: applying is done (15 December 2026, `neurovisnn propose --scene ... --apply ... -o ...`, a new file each time); the three variants have three suggestions each
 - the five standard questions, asked only when the answer changes the meaning: done on 15 December 2026 (`neurovisnn scene FILE`)
 - several conditions side by side (narratives R2 and R3): done on 10 December 2026 on the synthetic demo, and tried with two conditions on the first reference network on 15 December 2026 (English and German digits, an illustration) and with three (recurrence cut, then mean rate restored), with the interval of each mean over trials; no test of a difference between conditions
 
 ## 4. Second reference network: cortical microcircuit
 
 - the model of Potjans and Diesmann (2014), simulated outside the package (`references/pd14`, its own licence)
-- `anatomy` layout
+- `anatomy` layout: done on 16 December 2026
 - drive of a projection recomputed as a synaptic input, replacing the proxy
 - Neo and NWB adapters: written on 15 December 2026, tested on files made with Neo and PyNWB; still to try on a published data set
 

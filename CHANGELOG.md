@@ -6,6 +6,7 @@ All notable changes are listed here. The format follows [Keep a Changelog](https
 
 ### Added
 
+- Layout `anatomy`: one frame per declared region, stacked in the order of declaration (`anatomy_layout`, `anatomy_frames` in `neurovisnn.core.layout`), with three suggestions. The frame of a region is a new extension of the notation, in the legend (D049).
 - Adapters for Neo blocks (`recording_from_neo`) and NWB 2 files (`recording_from_nwb`, `trials_column`), on a common function that puts lists of spike times on the time grid and counts what is lost (`recording_from_spike_times`). Experimental (D048).
 - `train` module: dead neuron ratio, layer sparsity and temporal gradient signature, ported from neurovis3d as pure NumPy functions (`neurovisnn.modules.train.indicators`). Each has an oracle test; the port is also compared with the outputs of neurovis3d on seeded inputs (`tests/fixtures/train_reference/`). The module moves from `planned` to `experimental`.
 - The NIR adapter reads nested graphs: a nested graph is inlined, its nodes are named `<graph>.<node>`, and its own `Input` and `Output` nodes are crossed like wires.
