@@ -1,6 +1,6 @@
 """Download the published recordings on which the Neo and NWB adapters are tried.
 
-Produces: ``references/recordings/data/`` (not committed), 338 MB in 56 files.
+Produces: ``references/recordings/data/`` (not committed), 404 MB in 60 files.
 Each file is compared with a SHA-256: the one DANDI publishes for the NWB
 files, and for the Blackrock file, whose repository publishes none, the one of
 the copy used on 16 December 2026.
@@ -20,7 +20,12 @@ from pathlib import Path
 
 DATA = Path(__file__).resolve().parent / "data"
 DANDI = "https://api.dandiarchive.org/api"
-DANDISETS = {"000140": "0.220113.0408", "000006": "0.220126.1855"}
+DANDISETS = {
+    "000140": "0.220113.0408",
+    "000006": "0.220126.1855",
+    "000129": "0.241017.1444",
+    "000130": "0.241017.1448",
+}
 NEV = "i140703-001-03.nev"
 NEV_URL = f"https://gin.g-node.org/INT/multielectrode_grasp/raw/master/datasets_blackrock/{NEV}"
 NEV_SHA256 = "624ff677ea548b9840436d58ed1815a119db793630ff01d76378a25a1504efe0"

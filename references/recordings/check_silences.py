@@ -7,13 +7,14 @@ Consumes: ``references/recordings/data/`` (``fetch_recordings.py``) and, when it
 is there, the NWB file of ``references/published/fetch_published.py``.
 Produces: nothing but its output.
 
-In dandiset 000140 the column ``obs_intervals`` says when the units were
-observed: the holes between its intervals are known, and the rule, which does not
+In dandisets 000140, 000129 and 000130 the column ``obs_intervals`` says when the
+units were observed: the holes between its intervals are known, and the rule, which does not
 read that column, is compared with them. Elsewhere nothing tells a hole from a
 rest, and the silences found are only counted.
 
-The two constants of the rule were set after these files were read: this is a
-description, not a validation on new data.
+The two constants of the rule were set after 000140, 000006 and 000207 were read:
+on these it is a description. 000129 and 000130 were chosen and downloaded
+afterwards, and the constants were not changed: on these it is a validation.
 
 Run from the root of the repository:
 
@@ -36,7 +37,7 @@ TOLERANCE_S = 1e-3
 
 
 def known_holes(intervals: np.ndarray) -> np.ndarray:
-    """Holes between the intervals, which all the units of 000140 share."""
+    """Holes between the intervals, which all the units of a file share here."""
     spans = np.unique(intervals, axis=0)
     holes = np.column_stack([spans[:-1, 1], spans[1:, 0]])
     return holes[holes[:, 1] - holes[:, 0] > TOLERANCE_S]
@@ -60,10 +61,13 @@ def main() -> int:
             )
             missed = holes[~inside.any(axis=0)]
             lengths = 1000 * (missed[:, 1] - missed[:, 0])
+            rests = found[~inside.any(axis=1)]
+            rests_ms = 1000 * (rests[:, 1] - rests[:, 0])
             print(
                 f"{path.name}: {len(holes)} known holes, {int(inside.any(axis=0).sum())} found, "
-                f"{int((~inside.any(axis=1)).sum())} silence(s) that are no hole; "
-                f"missed ones last {np.round(np.unique(lengths.round()), 0).tolist()} ms"
+                f"{len(rests)} silence(s) that are no hole; "
+                f"missed ones last {np.round(np.unique(lengths.round()), 0).tolist()} ms, "
+                f"those that are no hole {np.sort(rests_ms.round()).tolist()} ms"
             )
         elif n_units >= _MIN_UNITS_FOR_SILENCES:
             dense += 1

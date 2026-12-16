@@ -31,7 +31,8 @@ __all__ = ["WindowMaybeUnobserved", "recording_from_nwb", "trials_column"]
 _INTERVALS = "intervals"
 _COVER_TOLERANCE_S = 1e-9
 #: Below this number of units, a silence of the whole file is too common to mean anything.
-#: Chosen after a look at 56 published files: see references/recordings/check_silences.py.
+#: Chosen on published files, then tried unchanged on others, where real rests are
+#: reported too: see references/recordings/check_silences.py.
 _MIN_UNITS_FOR_SILENCES = 10
 #: A silence is reported when fewer than this many as long are expected in the whole file.
 _EXPECTED_SILENCES = 0.01
