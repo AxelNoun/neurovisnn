@@ -17,5 +17,16 @@
   "spikes": 1844421,
   "before": 2880,
   "after": 748163
+ },
+ "units_without_an_aligned_spike": 5,
+ "delay_of_those_trials_from_the_activity": {
+  "sessions": 31,
+  "delay_s_min_median_max": [
+   2.7,
+   2.7,
+   2.7
+  ],
+  "median_correlation": 0.79,
+  "median_correlation_without_delay": -0.18
  }
 }

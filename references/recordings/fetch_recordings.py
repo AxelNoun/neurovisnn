@@ -2,8 +2,9 @@
 
 Produces: ``references/recordings/data/`` (not committed), 404 MB in 60 files.
 Each file is compared with a SHA-256: the one DANDI publishes for the NWB
-files, and for the Blackrock file, whose repository publishes none, the one of
-the copy used on 16 December 2026.
+files, and for the Blackrock file the one of the copy used on 16 December 2026.
+Its repository publishes an MD5 and a size instead, in the git-annex key of the
+file (MD5-s168323228--2c19fedac036b789e3a1192541a6f338); that copy has both.
 
 Only the standard library. Run from the root of the repository:
 

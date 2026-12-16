@@ -16,7 +16,7 @@ python references/recordings/fetch_recordings.py    # 404 MB, SHA-256 checked
 python references/recordings/check_adapters.py      # writes results/check.json
 ```
 
-DANDI publishes the SHA-256 of its files. The other repository publishes none that we found: the script holds the SHA-256 of the copy used here, which shows a later change but does not prove that this copy was the right one.
+DANDI publishes the SHA-256 of its files. The other repository (GIN) records the size and the MD5 of `i140703-001-03.nev` in its git-annex key, `MD5-s168323228--2c19fedac036b789e3a1192541a6f338`. The copy used here has both, and the script holds its SHA-256.
 
 ## Result (16 December 2026, 1 ms steps)
 
@@ -36,7 +36,9 @@ This checks that the cells are the spikes of the file, in the right trial, step,
 - The clocks of 000006 are explained by the [code that exported the files](https://github.com/datajoint-company/DJ-NWB-Economo-2018) and by the original data ([doi:10.25378/janelia.7007846](https://doi.org/10.25378/janelia.7007846)), checked with `check_alm_clock.py`:
   - the events are relative to the start of their trial. The export adds `start_time` to them since 6 December 2019; the 53 files date from 7 October 2019;
   - the spikes are on the clock of the session: in the 1,149 units they are `start_time` + cue + the original time, which is relative to the go cue;
-  - except in about the first ten and the last ten trials of each unit, 7.5 % of the spikes of the original data. The MATLAB code of the authors leaves these trials out of its alignment, and their spikes are 2.70 s late. This is why no session has a spike in the first 5.6 s after its first trial start. The authors leave these trials empty in their own averages.
+  - except in about the first ten and the last ten trials of each unit, 7.5 % of the spikes of the original data. The MATLAB code of the authors leaves these trials out of its alignment, and their spikes are 2.70 s late. This is why no session has a spike in the first 5.6 s after its first trial start. The authors leave these trials empty in their own averages;
+  - the delay is also visible in the activity itself, without the recording window or the code of the authors: the firing rates of the units in these trials look most like those of the other trials when shifted by 2.70 s, in the 31 sessions that have enough units and trials (50 ms steps, delays from 0 to 4 s; median correlation 0.79, against -0.18 without a shift);
+  - five units of the original data have no spike in an aligned trial by this rule. Three fired in the first ten trials only (18, 1 and 553 spikes), and their averages are empty. Two fired in trials 258 to 270 only, around the end of the aligned range: the averages of the authors hold two or three of their trials, so the rule is off by a few trials for them.
 
   To draw these files around the cue: add `start_time` to the events, and drop the first ten and the last ten trials of each unit. The adapter does neither by itself.
 - In 000140 every unit points to an electrode of the PMd group, although the title of the data set names M1 as well.
