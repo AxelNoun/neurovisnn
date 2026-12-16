@@ -39,7 +39,7 @@ Exit criteria:
 
 ## 4. Second reference network: cortical microcircuit
 
-- the model of Potjans and Diesmann (2014), simulated outside the package (`references/pd14`, its own licence)
+- the model of Potjans and Diesmann (2014), simulated outside the package (`references/pd14`): done on 16 December 2026 for both conditions at full scale; the rate of L2/3e is 22 % above the published one, mostly because the article rounds the connection probabilities
 - `anatomy` layout: done on 16 December 2026, tried the same day on the simulated activity
 - drive of a projection recomputed as a synaptic input: done on 16 December 2026 for exponential synapses that the network declares, checked against NEST (`references/synaptic_input`); the proxy stays for networks that declare none
 - Neo and NWB adapters: written on 15 December 2026, tested on files made with Neo and PyNWB, then on three published data sets on 16 December 2026 (`references/recordings`)

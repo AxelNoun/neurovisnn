@@ -24,13 +24,98 @@ python references/pd14/draw_structure.py
 
 `connectivity.toml` holds the population sizes and the connection probabilities of Table 5 of the article, read in its PubMed Central version (PMC3920768) and not in the simulation code. The script draws them with the `motif` layout, one column per layer, and with the `anatomy` layout, one frame per layer, in `figures/` (not committed). A projection exists when its probability is not zero, however small: 55 between the eight populations and 4 from the thalamus. Drawn in full the picture is unreadable; with `projections_drawn = "within_loops"` 20 projections are drawn and the footer says that 39 are not. No activity is shown and every edge has the same width.
 
+## Simulation
+
+NEST does not run on Windows itself; on Windows, use WSL2. NEST has its own environment, apart from the one of `neurovisnn`:
+
+```bash
+# Linux or WSL2, Python 3.12
+python3 -m venv .venv-nest
+.venv-nest/bin/pip install -r references/pd14/requirements-nest.txt
+.venv-nest/bin/python references/pd14/simulate.py spontaneous
+.venv-nest/bin/python references/pd14/simulate.py thalamic
+```
+
+```bash
+# The environment of neurovisnn, with the extras "formats" and "nir", any system
+python references/pd14/to_nwb.py references/pd14/data/spontaneous_scale1_seed1.npz references/pd14/data/thalamic_scale1_seed1.npz
+python references/pd14/compare.py references/pd14/data/spontaneous_scale1_seed1.nwb references/pd14/data/thalamic_scale1_seed1.nwb --output references/pd14/results/comparison_seed1.json
+```
+
+The scripts are written from the text of the article; nothing is copied or adapted from the published code, so they are under the MIT licence of this repository. `simulate.py` stops before the build when the free memory is too low: full scale needs about 10.5 GB, thanks to the compact synapse type of NEST (`static_synapse_hpc`, 28 bytes per synapse measured against 44 for `static_synapse`). The spikes go to `data/`, which is not committed.
+
+`--scale 0.1` runs a reduced network to try the scripts. Its rates are **not comparable** with the article: the recurrent input is not restored, and they come out several times too high. No published value is printed next to them.
+
+`simulation.toml` holds the parameters, each with its source. Those marked `CHOICE` are ours: the main text of the article does not give them. In the thalamic condition one network receives 20 pulses, where the article averages 100 networks.
+
+### Criterion
+
+The criterion below was written on 16 December 2026, before any simulation. It applies at full scale only, to the spontaneous condition, over 60 s and all the neurons of each population.
+
+| Population | Mean rate in the article (Table 6, "Reference"), Hz |
+|---|---|
+| L2/3e | 0.86 |
+| L4e | 4.45 |
+| L5e | 7.59 |
+| L6e | 1.09 |
+
+1. Each of these four rates is within 20 % of the published value. The 20 % is a judgement: the article does not give the variability between instantiations of the reference network.
+2. In every layer the inhibitory population fires more than the excitatory one, and L5e fires most among the excitatory populations. The article gives the inhibitory rates in Figure 6B only, without numbers, so they are reported but not compared.
+3. The mean coefficient of variation of the interspike intervals is above 0.8.
+
+A criterion that fails is reported as such; neither the parameters nor the threshold are changed to meet it. The thalamic condition is described, not tested: the article gives its responses in Figure 10 only.
+
+### Result
+
+Full scale, seed 1, NEST 3.10.0: 77,169 neurons, 299,681,554 recurrent synapses. Numbers in `results/comparison_seed1.json`, written by `compare.py`.
+
+**The criterion is not met: L2/3e fires 22 % above the published rate, outside the 20 % tolerance.** Everything else in it holds.
+
+| Population | Simulated, Hz | Article, Hz | Difference | Mean CV |
+|---|---|---|---|---|
+| L2/3e | 1.052 | 0.86 | **+22.3 %** | 0.941 |
+| L2/3i | 3.146 | 2.89 (figure) | +8.9 % | 0.915 |
+| L4e | 4.470 | 4.45 | +0.5 % | 0.891 |
+| L4i | 5.946 | 5.80 (figure) | +2.6 % | 0.874 |
+| L5e | 7.866 | 7.59 | +3.6 % | 0.837 |
+| L5i | 8.790 | 8.61 (figure) | +2.1 % | 0.803 |
+| L6e | 1.087 | 1.09 | -0.3 % | 0.932 |
+| L6i | 7.876 | 7.73 (figure) | +1.9 % | 0.815 |
+
+The article gives the inhibitory rates in Figure 6B only. `read_figure_6b.py` reads the stars that mark the means, which are vector drawings in the PDF; scaled on the four rates of Table 6, it finds these four again within 0.0012 Hz. The inhibitory rates were read after the simulation and are not part of the criterion.
+
+The rate of L2/3e is steady over the 60 s, and the draw of the network does not explain the difference: two other seeds, 10 s each, give 1.065 and 1.063 Hz (`results/other_seeds_10s.json`).
+
+**Most of the difference comes from the rounding of Table 5.** The article prints the connection probabilities with three decimals. Table 3 of [arXiv:2405.02019](https://arxiv.org/abs/2405.02019) gives them with four (`connectivity_4_decimals.toml`): L2/3e receives 0.0437 from L4e, not 0.044, and 0.0076 from L6e, not 0.008. The inhibitory delay was tested too: van Albada et al. (2018), [doi:10.3389/fnins.2018.00291](https://doi.org/10.3389/fnins.2018.00291), give 0.75 +/- 0.375 ms where Table 5 has 0.8 +/- 0.4 ms.
+
+| 10 s at full scale, seeds 1 and 2 | L2/3e, Hz | L2/3i, Hz |
+|---|---|---|
+| Table 5 of the article | 1.054, 1.065 | 3.149, 3.146 |
+| four decimals | 0.923, 0.930 | 3.002, 3.009 |
+| delay of 0.75 ms | 1.035, 1.063 | 3.124, 3.143 |
+| both | 0.910, 0.916 | 2.999, 2.994 |
+| article | 0.86 | 2.89 |
+
+With four decimals L2/3e is 7 to 8 % above the article, and the delay changes it by 2 % at most. What is left is about twice the standard error of the rate in the article, which rests on 1000 neurons (0.03 Hz, from the spread between our neurons); its cause is not established. These runs were decided after the result was seen: they explain it and do not replace it. The criterion is not applied to them (their CVs are not comparable with those of 60 s, since fewer neurons fire the 10 spikes required), and `connectivity.toml` keeps the values of the article. Numbers in `results/sensitivity_10s.json`, except the first one, counted on the first 10 s of the 60 s run. To repeat them:
+
+```bash
+python references/pd14/simulate.py spontaneous --duration-ms 10000 --seed 2 --output references/pd14/data/seeds --connectivity references/pd14/connectivity_4_decimals.toml
+python references/pd14/simulate.py spontaneous --duration-ms 10000 --seed 2 --output references/pd14/data/seeds --inhibitory-delay-ms 0.75 0.375
+```
+
+The supplement of the article was read in its preprint, [arXiv:1106.5678](https://arxiv.org/abs/1106.5678): it gives neither the initial potential nor the spread of the background weights, which stay marked `CHOICE`.
+
+Thalamic condition, described only, in bins of 2 ms over 20 pulses: L4e rises from 4.5 to 7.0 Hz 4 to 6 ms after the onset of the pulse, then L2/3e from 1.0 to 2.7 Hz and L5e from 7.9 to 16.9 Hz between 6 and 8 ms. The rates of L4e, L2/3e and L5e then fall below their level before the pulse. L6e hardly responds (1.1 to 1.5 Hz).
+
+On a 6-core laptop with other programs running, the spontaneous run took 84 minutes and the thalamic one 30.
+
 ## Activity
 
 ```bash
 python references/pd14/draw_activity.py SPONTANEOUS.nwb THALAMIC.nwb
 ```
 
-Draws the simulated spikes with the `anatomy` layout, in `figures/activity/` (not committed): the thalamic pulse over time (R1), then the same clock beside the spontaneous run (R2). The two files are the full-scale runs, about 180 MB together; they are not in the repository. Only full-scale runs are accepted. Window: 20 ms before the pulse to 60 ms after, bins of 2 ms, slowed 100 times; 20 pulses and 60 spontaneous windows.
+Draws the simulated spikes with the `anatomy` layout, in `figures/activity/` (not committed): the thalamic pulse over time (R1), then the same clock beside the spontaneous run (R2). The two files are the full-scale runs of the section above, written by `to_nwb.py`, about 180 MB together; they are not in the repository. Only full-scale runs are accepted. Window: 20 ms before the pulse to 60 ms after, bins of 2 ms, slowed 100 times; 20 pulses and 60 spontaneous windows.
 
 - The weight of a projection is the mean absolute weight over all pairs of neurons, connected or not, and the synapses are those of the simulation (0.5 ms, delay 1.5 or 0.8 ms). The beads then show the mean synaptic current of one target neuron, recomputed from the spikes. Three approximations, measured on the spikes of the thalamic run in bins of 2 ms: the spikes are on steps of 1 ms, not 0.1 ms (largest change of a bin 3 % of the peak for the median projection, 5 % at worst; the mean current changes by 1 % at most); the mean delay stands for all delays (2 to 9 % of the peak, depending on the source); every source neuron counts for the same number of synapses (root mean square change of a bin 0.2 % for the median projection, 2.2 % at worst, over wirings drawn at random independently of the rates).
 - The 20 pulses fall on one network: the intervals of R2 describe the spread between pulses, not between networks.
@@ -39,6 +124,5 @@ Draws the simulated spikes with the `anatomy` layout, in `figures/activity/` (no
 
 ## To do (milestone 4)
 
-- A script that runs the model with NEST for the two conditions and saves spikes, with the versions and the seed.
 - The connection probabilities as annotations of the edges, and the synaptic weights: the description of the network holds neither.
-- Decide where the simulated spikes are published (a data repository with a DOI, not this repository).
+- Deposit the simulated spikes on Zenodo, under CC BY 4.0, when this repository is public, and cite the DOI here (D056).
