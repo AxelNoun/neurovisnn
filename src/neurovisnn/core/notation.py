@@ -20,14 +20,18 @@ in neuronal network modeling", PLoS Comput Biol 18(9): e1010086, Fig 8:
   typeset the way the article does.
 
 Senk et al. allow additional elements as long as the figure legend defines
-them. Neurovisnn adds two, always drawn in colour so that they cannot be
+them. Neurovisnn adds three, always drawn in colour so that they cannot be
 mistaken for the standard:
 
 * the *modulatory* projection, ending in an open diamond on the projection it
   scales (NIR and the standard notation have no such element);
+* the *region*, a pale frame under the nodes that declare it;
 * activity: the fill level of a node is its firing rate, and beads travelling
   along an edge show its drive. Dashes are never animated, because a dashed
   line already means "probabilistic".
+
+Colour repeats what the shape and the tip say and never informs alone: blue
+for excitatory, orange-red for inhibitory, grey for the rest (D052).
 
 This module is the single source of the notation: the legend is generated from
 the same functions that draw the diagrams, so the two cannot diverge.
@@ -312,7 +316,7 @@ def _legend_edge_annotated(x: float, y: float) -> str:
 
 def legend_svg() -> str:
     """The standard legend, drawn with the same functions as the diagrams."""
-    width, height = 1520, 1444
+    width, height = 1520, 1676
     xs = [152 + 304 * i for i in range(5)]
     out = [
         f'<svg xmlns="http://www.w3.org/2000/svg" width="{width}" height="{height}" '
@@ -399,6 +403,17 @@ def legend_svg() -> str:
         text(xs[3], cy + 92, "frame: declared region", 22, fill=THEME["muted"], anchor="middle")
     )
 
+    out.append(text(32, 1250, "Colour: repeats the shape and the tip", 26, weight="bold"))
+    coloured: list[tuple[PopulationKind, str]] = [
+        ("excitatory", "blue: excitatory"),
+        ("inhibitory", "red: inhibitory"),
+        ("stimulator", "grey: everything else"),
+    ]
+    for (kind, label), x in zip(coloured, xs, strict=False):
+        filled = node_shape(kind, x, 1330, 46)
+        out.append(f'<path d="{filled.d}" fill="{fill_colour(kind)}" fill-opacity="0.38"/>')
+        out.append(_legend_node(kind, x, 1330, label, True))
+
     # The annotations of Fig 8, in words: the bundled font has no overline or strike-out.
     notes = [
         "Notation after Senk et al. (2022), PLoS Comput Biol 18(9): e1010086, Fig 8.",
@@ -410,6 +425,6 @@ def legend_svg() -> str:
         "outer side: concept first, parameterization under it.",
         "Neurovisnn does not draw bidirectional edges yet.",
     ]
-    out += [text(32, 1258 + 34 * i, line, 20, fill=THEME["muted"]) for i, line in enumerate(notes)]
+    out += [text(32, 1490 + 34 * i, line, 20, fill=THEME["muted"]) for i, line in enumerate(notes)]
     out.append("</svg>")
     return "".join(out)

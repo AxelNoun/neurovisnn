@@ -111,7 +111,18 @@ The article has no element for a region. The arrangement is the one of Fig 1 of 
 
 Dashes are never animated. A dashed line already means "probabilistic"; moving dashes to show a flow would give one sign two meanings.
 
-Colours carry no information that shapes do not: blue fill and beads for excitatory, red for inhibitory, grey for the rest. This is one of the two colour conventions the article reports as common in the field. A diagram stays readable in greyscale.
+### Colour
+
+No standard that fixes the colour of a type of neuron was found (search of 16 December 2026): neither the community nomenclature of cortical cell types (Yuste et al. 2020, [doi:10.1038/s41593-020-0685-8](https://doi.org/10.1038/s41593-020-0685-8)) nor the common cell type nomenclature (Miller et al. 2020, [doi:10.7554/eLife.59928](https://doi.org/10.7554/eLife.59928)) proposes one, and Senk et al. give colour no meaning of its own. Neurovisnn follows four rules:
+
+1. **Colour repeats, it never informs alone.** The shape says what a node is and the tip says what an edge does. A diagram stays readable in greyscale.
+2. **Blue is excitatory, orange-red is inhibitory**, grey is everything else (inputs, recorders, generic nodes), purple is modulation. Fills and beads take these colours; the lines of the standard elements stay black.
+3. **Subtypes of inhibitory cells (PV, SOM, VIP) stay in the orange-red family** and are told apart by their names. No common colour code for them was found.
+4. **The legend always states the code**, because the opposite one is also in use.
+
+Why this pair. Senk et al. (2022) report two habits: excitatory in red and inhibitory in blue ("water tap"), or inhibitory in red and excitatory in blue or black ("bank account"), which they use in their Fig 1. The Allen Institute's whole mouse brain taxonomy agrees with the second: glutamate `#2B93DF`, GABA `#FF3358` ([file of 15 December 2023](https://allen-brain-cell-atlas.s3.us-west-2.amazonaws.com/metadata/WMB-taxonomy/20231215/cluster_annotation_term.csv)). Its colours for the subclasses are made to separate 338 of them in an atlas, not to be read on a diagram.
+
+Blue and orange-red also stay far apart for colour-blind readers, which a test checks with the simulation of Machado et al. (2009, [doi:10.1109/TVCG.2009.113](https://doi.org/10.1109/TVCG.2009.113)). Green for excitatory and red for inhibitory is avoided: without green cones the two can merge.
 
 ## Converting an existing schematic
 

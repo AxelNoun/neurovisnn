@@ -49,6 +49,7 @@ All notable changes are listed here. The format follows [Keep a Changelog](https
 
 ### Changed
 
+- The legend states the colour code (blue excitatory, red inhibitory, grey for the rest); its raster hash printed by `neurovisnn doctor` changes. `docs/notation.md` has the four rules and their sources (D052).
 - `render_all` refuses a scene whose narrative it does not draw (R4, R5) instead of rendering R1 under that name. A scene checks its `conditions`.
 
 - `from_nir` no longer raises `NotImplementedError` on a nested graph. It raises `ValueError` when a nested graph has no `Input` or no `Output` node, or when two nodes get the same name once nested graphs are inlined.

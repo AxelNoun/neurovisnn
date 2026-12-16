@@ -5,6 +5,7 @@ from __future__ import annotations
 import xml.etree.ElementTree as ET
 from typing import get_args
 
+import numpy as np
 import pytest
 
 from neurovisnn.core import notation
@@ -60,6 +61,8 @@ def test_legend_is_well_formed_and_names_every_element() -> None:
         "unidirectional",
         "bidirectional",
         "modulatory",
+        "blue: excitatory",
+        "red: inhibitory",
         "Senk",
     ]:
         assert word in texts
@@ -303,3 +306,53 @@ def test_the_legend_shows_an_annotated_edge_placed_like_on_a_diagram() -> None:
     assert where["p"][1] < 902.0 < where["w ~ D"][1]
     assert "concept above, parameterization below" in where
     assert not any("annotations yet" in (t or "") for t in where)
+
+
+# Machado, Oliveira and Fernandes (2009), full severity, on linear RGB.
+_COLOUR_BLINDNESS = {
+    "protanopia": [
+        [0.152286, 1.052583, -0.204868],
+        [0.114503, 0.786281, 0.099216],
+        [-0.003882, -0.048116, 1.051998],
+    ],
+    "deuteranopia": [
+        [0.367322, 0.860646, -0.227968],
+        [0.280085, 0.672501, 0.047413],
+        [-0.011820, 0.042940, 0.968881],
+    ],
+    "tritanopia": [
+        [1.255528, -0.076749, -0.178779],
+        [-0.078411, 0.930809, 0.147602],
+        [0.004733, 0.691367, 0.303900],
+    ],
+}
+
+
+def _lab(hex_colour: str, matrix: list[list[float]]) -> np.ndarray:
+    """CIE L*a*b* (D65) of an sRGB colour seen through ``matrix``."""
+    srgb = np.array([int(hex_colour[i : i + 2], 16) / 255 for i in (1, 3, 5)])
+    linear = np.where(srgb <= 0.04045, srgb / 12.92, ((srgb + 0.055) / 1.055) ** 2.4)
+    to_xyz = [[0.4124564, 0.3575761, 0.1804375], [0.2126729, 0.7151522, 0.0721750]]
+    to_xyz.append([0.0193339, 0.1191920, 0.9503041])
+    xyz = np.array(to_xyz) @ np.clip(np.array(matrix) @ linear, 0, 1) / [0.95047, 1.0, 1.08883]
+    f = np.where(xyz > 0.008856, np.cbrt(xyz), 7.787 * xyz + 16 / 116)
+    return np.array([116 * f[1] - 16, 500 * (f[0] - f[1]), 200 * (f[1] - f[2])])
+
+
+@pytest.mark.parametrize("vision", sorted(_COLOUR_BLINDNESS))
+def test_excitatory_and_inhibitory_differ_for_colour_blind_readers(vision: str) -> None:
+    def distance(a: str, b: str) -> float:
+        matrix = _COLOUR_BLINDNESS[vision]
+        return float(np.linalg.norm(_lab(a, matrix) - _lab(b, matrix)))
+
+    theme = notation.THEME
+    # 50 is our guard, not a published limit; the pair is at 91 or more today.
+    assert distance(theme["excitatory"], theme["inhibitory"]) > 50
+    # The measure does see a bad pair: this green and this red merge without green cones.
+    if vision == "deuteranopia":
+        assert distance("#3fe07a", "#ff3d63") < 20
+
+
+def test_colour_never_replaces_the_tip() -> None:
+    signs = ("excitatory", "inhibitory", "generic")
+    assert {notation.edge_colour(s, "additive") for s in signs} == {notation.THEME["stroke"]}
