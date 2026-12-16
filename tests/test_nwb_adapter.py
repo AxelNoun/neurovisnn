@@ -15,13 +15,18 @@ pynwb = pytest.importorskip("pynwb")
 from neurovisnn.core.model import Design  # noqa: E402
 from neurovisnn.io.nir_adapter import EventsNotOnGrid  # noqa: E402
 from neurovisnn.io.nwb_adapter import (  # noqa: E402
+    ObservationNotStated,
     WindowMaybeUnobserved,
     recording_from_nwb,
     trials_column,
 )
 
-# The made-up files hold few spikes: windows go past the last one. One test is about that.
-pytestmark = pytest.mark.filterwarnings("ignore::neurovisnn.io.nwb_adapter.WindowMaybeUnobserved")
+# The made-up files hold few spikes, and most do not say when their units were observed.
+# The last tests are about that.
+pytestmark = [
+    pytest.mark.filterwarnings("ignore::neurovisnn.io.nwb_adapter.WindowMaybeUnobserved"),
+    pytest.mark.filterwarnings("ignore::neurovisnn.io.nwb_adapter.ObservationNotStated"),
+]
 
 # Seconds on the clock of the session. Trials start at 10, 20 and 30 s, the
 # stimulus comes 0.1 s later, except in the third trial, which has none.
@@ -305,7 +310,10 @@ def test_a_window_past_the_spikes_of_the_file_is_reported(tmp_path: Path) -> Non
         recording_from_nwb(path, window_ms=(-200.0, 0.0), **options)
     with warnings.catch_warnings():
         warnings.simplefilter("error")
+        warnings.simplefilter("ignore", ObservationNotStated)
         recording_from_nwb(path, window_ms=(1.0, 500.0), trials=[0, 1], **options)
+    with warnings.catch_warnings():
+        warnings.simplefilter("error")
         # The file says when the units were observed: there is nothing to guess.
         told = _file(tmp_path / "b.nwb", observed=[[0.0, 40.0]])
         recording_from_nwb(told, window_ms=(1.0, 500.0), **options)
@@ -333,5 +341,70 @@ def test_an_interruption_of_the_recording_is_reported(tmp_path: Path) -> None:
         # A window that stops before the hole, and the same file without a hole.
         recording_from_nwb(path, **{**options, "window_ms": (0.0, 9500.0)})
         recording_from_nwb(_steady_file(tmp_path / "b.nwb", n_units=12, hole=False), **options)
-        # Two units may well pause together: nothing is said.
+        # Two units may well pause together: no window is named, only the limit is told.
         recording_from_nwb(_steady_file(tmp_path / "c.nwb", n_units=2, hole=True), **options)
+
+
+@pytest.mark.filterwarnings("ignore::neurovisnn.io.nir_adapter.EventsNotOnGrid")
+def test_what_the_file_cannot_tell_is_always_said(tmp_path: Path) -> None:
+    options = {**LABORATORY, "window_ms": (0.0, 500.0)}
+    with pytest.warns(ObservationNotStated, match=r"with 9 unit\(s\), an interruption between"):
+        recording_from_nwb(_steady_file(tmp_path / "a.nwb", n_units=9, hole=True), **options)
+    # 12 units of 1200 spikes in 60 s: ln(14400 / 0.01) / 240 per s is 59.1 ms.
+    with pytest.warns(ObservationNotStated, match="shorter than 60 ms, or of some units"):
+        recording_from_nwb(_steady_file(tmp_path / "b.nwb", n_units=12, hole=False), **options)
+
+
+@pytest.mark.filterwarnings("ignore::neurovisnn.io.nir_adapter.EventsNotOnGrid")
+def test_the_user_can_say_when_the_units_were_observed(tmp_path: Path) -> None:
+    # Two units, a hole from 30 to 32 s that nothing in the spikes proves.
+    path = _steady_file(tmp_path / "a.nwb", n_units=2, hole=True)
+    known = [(0.0, 30.0), (32.0, 60.0)]
+    with warnings.catch_warnings():
+        warnings.simplefilter("error", ObservationNotStated)
+        warnings.simplefilter("error", WindowMaybeUnobserved)
+        options = {**LABORATORY, "observed": known}
+        assert recording_from_nwb(path, **{**options, "window_ms": (0.0, 9500.0)}).n_trials == 2
+        with pytest.raises(ValueError, match=r"2 unit\(s\) .* 1 trial\(s\) \('observed'\)"):
+            recording_from_nwb(path, **{**options, "window_ms": (0.0, 11500.0)})
+
+
+@pytest.mark.parametrize(
+    ("observed", "message"),
+    [
+        ([(0.0, np.nan)], "does not start before it stops"),
+        ([(5.0, 4.0)], "does not start before it stops"),
+        ([1.0, 2.0], "list of"),
+        ([], "list of"),
+    ],
+)
+def test_intervals_that_cannot_be_read_are_refused(tmp_path: Path, observed, message) -> None:
+    path = _file(tmp_path / "a.nwb")
+    with pytest.raises(ValueError, match=message):
+        recording_from_nwb(
+            path, population="population", window_ms=WINDOW, dt_ms=1.0, observed=observed
+        )
+
+
+def test_the_intervals_of_the_file_are_not_replaced(tmp_path: Path) -> None:
+    path = _file(tmp_path / "a.nwb", observed=[[0.0, 40.0]])
+    with pytest.raises(ValueError, match="leave 'observed' out"):
+        recording_from_nwb(
+            path, population="population", window_ms=WINDOW, dt_ms=1.0, observed=[(0.0, 40.0)]
+        )
+
+
+@pytest.mark.parametrize("observed", [None, [[0.0, 40.0]]])
+def test_a_time_left_out_by_the_authors_is_refused(tmp_path: Path, observed) -> None:
+    path = _file(tmp_path / "a.nwb", observed=observed)
+    with pynwb.NWBHDF5IO(str(path), "a") as io:
+        nwb = io.read()
+        nwb.add_invalid_time_interval(start_time=20.1, stop_time=20.2)
+        io.write(nwb)
+    options = {"population": "population", "dt_ms": 1.0}
+    with pytest.raises(ValueError, match=r"1 of 3 window\(s\) .* 'invalid_times'"):
+        recording_from_nwb(path, window_ms=(0.0, 150.0), **options)
+    # The windows that end where the interval starts, or start where it ends, do not meet it.
+    assert recording_from_nwb(path, window_ms=(0.0, 100.0), **options).n_trials == 3
+    assert recording_from_nwb(path, window_ms=(200.0, 300.0), **options).n_trials == 3
+    assert recording_from_nwb(path, window_ms=(0.0, 150.0), trials=[0, 2], **options).n_trials == 2
