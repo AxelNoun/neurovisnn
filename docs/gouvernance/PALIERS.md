@@ -22,7 +22,7 @@ Critères de sortie restants :
 - [x] l'intégration continue est verte sur les trois systèmes : 4 décembre 2026, commit `d68a976`, huit travaux, sans correction
 - [x] l'empreinte de `neurovisnn doctor` est comparée entre Linux et Windows, et le résultat noté dans `DECISIONS.md` (T004) : identique
 - [x] `references/shd/fetch_shd.py` a été lancé une fois : 4 décembre 2026, sans correction, sommes MD5 conformes
-- [ ] la charte est relue et signée ; les décisions D012 à D024 sont confirmées ou renversées
+- [x] la charte est relue (16 décembre 2026) ; les décisions D012 à D024 sont confirmées ou renversées : confirmées, 15 décembre 2026
 - [x] premier commit, dépôt GitHub créé : 4 décembre 2026, dépôt privé `AxelNoun/neurovisnn`
 
 ## Palier 1. NIR et notation
@@ -42,7 +42,7 @@ Critère de sortie : `neurovisnn inspect` donne un schéma correct pour les troi
 - première vidéo sur données réelles, avec son fichier de chiffres (fait le 5 décembre 2026 : taux moyens sur 20 enregistrements de test ; les indicateurs du module `train` sont dans le fichier de chiffres, pas dessinés)
 - récit R5 (au fil de l'entraînement) (fait le 8 décembre 2026 pour les exactitudes et le taux de neurones morts, sur la graine 0 ; commande `neurovisnn render-training` depuis le 10 décembre 2026 ; la parcimonie par pas de temps et les sondes de gradient peuvent être enregistrées pendant l'entraînement depuis le 11 décembre 2026, option `--probes` de `train_srnn.py`, D037 ; le dessin des courbes est fait depuis le 12 décembre 2026, D038 ; graine 8 réentraînée avec l'option, finie le 13 décembre 2026, critère de D037 satisfait ; vidéo rendue sur ses 200 époques et regardée le 15 décembre 2026, T030 ; une seule graine)
 
-Critère de sortie : une personne extérieure reproduit la vidéo à partir du dépôt en suivant le README. Essai sur un clone neuf le 15 décembre 2026 (T031) : l'installation et les tests passent ; les vidéos d'entraînement des graines 0 et 8 sont reproduites à l'empreinte près, leurs réseaux exportés étant versionnés depuis ce jour (D040) ; la première vidéo (`make_video.py`) demande encore un fichier écrit après entraînement (6 à 9 h). Pas encore essayé par une personne extérieure.
+Critère de sortie : une personne extérieure reproduit la vidéo à partir du dépôt en suivant le README. Essai sur un clone neuf le 15 décembre 2026 (T031) : l'installation et les tests passent ; les vidéos d'entraînement des graines 0 et 8 sont reproduites à l'empreinte près, leurs réseaux exportés étant versionnés depuis ce jour (D040) ; la première vidéo (`make_video.py`) demande encore un fichier écrit après entraînement (6 à 9 h). Pas encore essayé par une personne extérieure ; protocole et critère écrits d'avance le 16 décembre 2026 dans `ESSAI_EXTERIEUR.md`.
 
 ## Palier 3. Propositions et questions
 

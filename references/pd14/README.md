@@ -112,4 +112,4 @@ On a 6-core laptop with other programs running, the spontaneous run took 84 minu
 ## To do (milestone 4)
 
 - The connection probabilities as annotations of the edges, and the synaptic weights: the description of the network holds neither.
-- Decide where the simulated spikes are published (a data repository with a DOI, not this repository).
+- Deposit the simulated spikes on Zenodo, under CC BY 4.0, when this repository is public, and cite the DOI here (D056).

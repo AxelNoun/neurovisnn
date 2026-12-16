@@ -1,6 +1,6 @@
 # Charte de Neurovisnn
 
-Version 1.0, projet du 3 décembre 2026. **Non signée** : à relire, corriger et valider par Axel.
+Version 1.0, texte du 3 décembre 2026.
 
 Cette charte dit ce que le projet s'interdit et ce qu'il s'impose. Une règle n'y entre que si elle peut être vérifiée : par un test, par une commande, ou par une relecture avec une question précise.
 
