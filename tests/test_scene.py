@@ -122,6 +122,6 @@ def test_a_suggestion_that_breaks_the_scene_is_refused() -> None:
     evidence = Scene(status="evidence", grouping="label")
     with pytest.raises(SceneError, match="exploratory"):
         apply_suggestion(evidence, Suggestion("cluster", {"grouping": "clustering"}))
-    for bad in ("anatomy", "flow.", "flow.0", "flow.x", "nowhere.1", "anatomy.1"):
+    for bad in ("nowhere", "flow.", "flow.0", "flow.x", "nowhere.1", "anatomy.4"):
         with pytest.raises(SceneError):
             find_suggestion(bad)
