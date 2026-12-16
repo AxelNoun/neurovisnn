@@ -42,7 +42,7 @@ Exit criteria:
 - the model of Potjans and Diesmann (2014), simulated outside the package (`references/pd14`, its own licence)
 - `anatomy` layout: done on 16 December 2026
 - drive of a projection recomputed as a synaptic input, replacing the proxy
-- Neo and NWB adapters: written on 15 December 2026, tested on files made with Neo and PyNWB; still to try on a published data set
+- Neo and NWB adapters: written on 15 December 2026, tested on files made with Neo and PyNWB, then on three published data sets on 16 December 2026 (`references/recordings`)
 
 ## 5. Public release
 

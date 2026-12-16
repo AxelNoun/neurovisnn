@@ -1,0 +1,38 @@
+# Published recordings: trial of the Neo and NWB adapters
+
+Three public data sets, all under CC BY 4.0, read by `neurovisnn.io.neo_adapter` and `neurovisnn.io.nwb_adapter`, then by a second reading that does not use the adapters. The data are not committed.
+
+| Data set | Why this one | File(s) |
+|---|---|---|
+| MC_Maze_Small, [dandiset 000140](https://doi.org/10.48324/dandi.000140/0.220113.0408), part of the Neural Latents Benchmark; task of Churchland et al. (2010), [doi:10.1016/j.neuron.2010.09.015](https://doi.org/10.1016/j.neuron.2010.09.015) | macaque, trials aligned on the movement, and the intervals during which each unit was observed (`obs_intervals`) | the 2 NWB files |
+| Mouse ALM, [dandiset 000006](https://doi.org/10.48324/dandi.000006/0.220126.1855); Economo et al. (2018), [doi:10.1038/s41586-018-0642-9](https://doi.org/10.1038/s41586-018-0642-9) | a cell type per unit, files written with another version of the format (2.0.2) | the 53 NWB files |
+| Reach-to-grasp, [INT/multielectrode_grasp](https://gin.g-node.org/INT/multielectrode_grasp); Brochier et al. (2018), [doi:10.1038/sdata.2018.55](https://doi.org/10.1038/sdata.2018.55) | macaque, published as a data descriptor, read by Neo from the file of the acquisition system | `i140703-001-03.nev` |
+
+## Run
+
+```bash
+pip install -e ".[nir,formats]"
+python references/recordings/fetch_recordings.py    # 338 MB, SHA-256 checked
+python references/recordings/check_adapters.py      # writes results/check.json
+```
+
+DANDI publishes the SHA-256 of its files. The other repository publishes none that we found: the script holds the SHA-256 of the copy used here, which shows a later change but does not prove that this copy was the right one.
+
+## Result (16 December 2026, 1 ms steps)
+
+| Recording | Trials x steps x units | Cells with a spike | Cells that differ |
+|---|---|---|---|
+| 000140, train | 100 x 700 x 142 | 41,347 | 0 |
+| 000140, test | 100 x 700 x 107 | 32,897 | 0 |
+| 000006, 53 sessions | 1,149 units, 2,000 steps | 5,355,387 | 0 |
+| i140703, sorted units | 162 x 2000 x 175 | 494,880 | 0 |
+
+This checks that the cells are the spikes of the file, in the right trial, step, unit and population. It says nothing on the neuroscience, and no video was made from these recordings.
+
+## What the trial changed and what it found
+
+- In 000140 the area of a unit is not in the units table but in the electrodes it points to. The adapter could not read it; it now accepts `population="electrodes.<column>"`.
+- In 000006 the events of a trial (`cue_start_time` and others) are smaller than its `start_time` in the 53 sessions: they are on another clock. The adapter cut the windows elsewhere in the session without a word. It now refuses an event outside its own trial.
+- Also in 000006, no session has a spike in the first 5.6 s that follow its first trial start, with up to 79 units. The relation between the starts and the spikes is therefore uncertain, and the files do not settle it: adding `start_time` to the events is a guess. To be asked to the authors before any figure is made from these files.
+- In 000140 every unit points to an electrode of the PMd group, although the title of the data set names M1 as well.
+- In i140703 the last trial starts less than 2 s before the end of the recording. The Neo adapter refuses segments of unequal length; the script leaves this trial out and counts it.

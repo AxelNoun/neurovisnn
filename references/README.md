@@ -11,6 +11,8 @@ Data and simulation outputs are never committed (see `.gitignore`). Each subdire
 
 A third reference network is planned for milestone 6.
 
+`recordings/` is not a network: it tries the Neo and NWB adapters on three published data sets. See `recordings/README.md`.
+
 ## Rule
 
 Only public data and public models. Anything received privately stays out of this repository, in any form.

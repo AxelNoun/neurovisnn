@@ -16,6 +16,9 @@ DOIs were resolved and compared with the titles below on 3 December 2026.
 - Cramer B, Stradmann Y, Schemmel J, Zenke F (2022). The Heidelberg spiking data sets for the systematic evaluation of spiking neural networks. *IEEE Transactions on Neural Networks and Learning Systems* 33(7): 2744-2757. [doi:10.1109/TNNLS.2020.3044364](https://doi.org/10.1109/TNNLS.2020.3044364)
 - Potjans TC, Diesmann M (2014). The cell-type specific cortical microcircuit: relating structure and activity in a full-scale spiking network model. *Cerebral Cortex* 24(3): 785-806. [doi:10.1093/cercor/bhs358](https://doi.org/10.1093/cercor/bhs358)
 - Plesser HE, Davison AP, Diesmann M, et al. (2025). Building on models: a perspective for computational neuroscience. *Cerebral Cortex* 35(11): bhaf295. [doi:10.1093/cercor/bhaf295](https://doi.org/10.1093/cercor/bhaf295)
+- Brochier T, Zehl L, Hao Y, et al. (2018). Massively parallel recordings in macaque motor cortex during an instructed delayed reach-to-grasp task. *Scientific Data* 5: 180055. [doi:10.1038/sdata.2018.55](https://doi.org/10.1038/sdata.2018.55)
+- Churchland MM, Cunningham JP, Kaufman MT, Ryu SI, Shenoy KV (2010). Cortical preparatory activity: representation of movement or first cog in a dynamical machine? *Neuron* 68(3): 387-400. [doi:10.1016/j.neuron.2010.09.015](https://doi.org/10.1016/j.neuron.2010.09.015)
+- Economo MN, Viswanathan S, Tasic B, et al. (2018). Distinct descending motor cortex pathways and their roles in movement. *Nature* 563: 79-84. [doi:10.1038/s41586-018-0642-9](https://doi.org/10.1038/s41586-018-0642-9)
 
 **Method**
 

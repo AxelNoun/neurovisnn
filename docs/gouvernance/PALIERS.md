@@ -56,7 +56,7 @@ Critère de sortie : une personne extérieure reproduit la vidéo à partir du d
 - microcircuit cortical simulé hors paquet (`references/pd14`, sous sa licence)
 - disposition `anatomy` (faite le 16 décembre 2026, D049)
 - entrée synaptique recalculée, à la place de l'approximation actuelle
-- adaptateurs Neo et NWB (écrits le 15 décembre 2026, D048 ; testés sur des fichiers fabriqués avec Neo et PyNWB, pas encore sur un jeu de données publié)
+- adaptateurs Neo et NWB (écrits le 15 décembre 2026, D048 ; testés sur des fichiers fabriqués avec Neo et PyNWB, puis sur trois jeux de données publiés le 16 décembre 2026, D050, T037)
 
 ## Palier 5. Publication
 
