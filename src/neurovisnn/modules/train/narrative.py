@@ -32,7 +32,7 @@ from neurovisnn.core import audit, render
 from neurovisnn.core.draw import Series, diagram_svg, series_panel
 from neurovisnn.core.layout import LAYOUTS
 from neurovisnn.core.model import Network
-from neurovisnn.core.pipeline import SIZE, Outputs, region_frames
+from neurovisnn.core.pipeline import SIZE, Outputs, region_frames, region_note
 from neurovisnn.core.scene import Scene
 from neurovisnn.core.timeline import FrameState
 from neurovisnn.modules.train.indicators import DEFAULT_TAU_DEAD
@@ -209,7 +209,7 @@ def render_training(
     out.mkdir(parents=True, exist_ok=True)
 
     status = "ILLUSTRATION" if scene.status == "illustration" else "EVIDENCE"
-    footer = f"{status} - {footer}" if footer else status
+    footer = " - ".join(part for part in (status, region_note(network, scene), footer) if part)
     tau_hz = tau_dead * 1000.0 / log.dt_ms
     subtitle = (
         f"One value per epoch, on {log.evaluated_on or 'the evaluation set'} - "

@@ -100,7 +100,9 @@ It stands for a projection whose effect is not added to the input of the target,
 
 ### Region
 
-A pale sand-coloured frame under the nodes, with the name of the region in its corner. Only the `anatomy` layout draws it. The frames follow the order in which the regions are declared: they show neither a depth nor a distance.
+A pale sand-coloured frame under the nodes, with the name of the region in its corner. Only the `anatomy` layout draws it. The frames follow the order in which the regions are declared: they show neither a depth nor a distance, and with two regions or more the footer of the picture says so.
+
+The article has no element for a region. The arrangement is the one of Fig 1 of [Potjans and Diesmann (2014)](https://doi.org/10.1093/cercor/bhs358): one band per cortical layer, the excitatory population on the left and the inhibitory one on the right, the thalamic input outside. That figure draws only the connections with a probability above 0.04; Neurovisnn applies no threshold.
 
 ### Activity
 

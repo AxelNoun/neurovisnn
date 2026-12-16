@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import itertools
 import math
+import textwrap
 from collections.abc import Sequence
 from dataclasses import dataclass
 from itertools import pairwise
@@ -38,6 +39,24 @@ _ANNOTATION_GAP = 14.0  # between the middle of an edge and the box of its annot
 _ANNOTATION_LEADING = 6.0  # between two lines of annotation on the same side
 _HEADER_HEIGHT = 150.0  # title and subtitle
 _FOOTER_HEIGHT = 190.0  # epoch bar and footer
+_FOOTER_SIZE = 20.0
+_FOOTER_LEADING = 26.0
+
+
+def _footer_lines(footer: str, width: float, height: float) -> list[str]:
+    """The footer, on several lines when it is wider than the picture.
+
+    It states what the picture leaves out, so it must never be cut. There are no
+    text metrics here: 0.515 of the font size per character, on average.
+    """
+    lines = textwrap.wrap(footer, max(1, int((width - 160) / (0.515 * _FOOTER_SIZE))))
+    first = height - 40 - _FOOTER_LEADING * max(0, len(lines) - 2)
+    return [
+        notation.text(
+            80, first + k * _FOOTER_LEADING, line, _FOOTER_SIZE, fill=notation.THEME["muted"]
+        )
+        for k, line in enumerate(lines)
+    ]
 
 
 def _towards(a: Point, b: Point, distance: float) -> Point:
@@ -561,8 +580,7 @@ def diagram_svg(
     if epochs and duration_ms:
         out += _epoch_bar(epochs, duration_ms, state.t_ms if state else None, width, height)
     out += extra
-    if footer:
-        out.append(notation.text(80, height - 40, footer, 20, fill=theme["muted"]))
+    out += _footer_lines(footer, width, height)
     out.append("</svg>")
     return "".join(out)
 
@@ -901,7 +919,6 @@ def conditions_svg(
         out += _epoch_bar(
             epochs, duration_ms, first_state.t_ms if first_state else None, width, height
         )
-    if footer:
-        out.append(notation.text(80, height - 40, footer, 20, fill=theme["muted"]))
+    out += _footer_lines(footer, width, height)
     out.append("</svg>")
     return "".join(out)

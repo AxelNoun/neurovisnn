@@ -41,6 +41,7 @@ __all__ = [
     "frames_svg",
     "left_out_note",
     "region_frames",
+    "region_note",
     "render_all",
     "render_conditions",
     "subtitle_for",
@@ -98,6 +99,17 @@ def left_out_note(network: Network, left_out: list[Projection]) -> str:
         f"{len(left_out)} of {len(network.projections)} projections join two loops "
         "and are not drawn"
     )
+
+
+def region_note(network: Network, scene: Scene) -> str:
+    """What the picture must say when it stacks regions; empty otherwise.
+
+    Frames named after cortical layers read as a depth, and nothing in the
+    network can confirm the order in which they were declared.
+    """
+    if len(region_frames(network, scene)) < 2:
+        return ""
+    return "regions in the order declared, not a measured depth"
 
 
 def subtitle_for(scene: Scene, recording: Recording) -> str:
@@ -228,7 +240,8 @@ def render_all(
 
     status = "ILLUSTRATION" if scene.status == "illustration" else "EVIDENCE"
     drawn, left_out = drawn_network(network, scene)
-    footer = " - ".join(part for part in (status, left_out_note(network, left_out), footer) if part)
+    notes = (status, left_out_note(network, left_out), region_note(network, scene), footer)
+    footer = " - ".join(part for part in notes if part)
     subtitle = subtitle_for(scene, recording)
 
     static = diagram_svg(
@@ -407,7 +420,8 @@ def render_conditions(
 
     status = "ILLUSTRATION" if scene.status == "illustration" else "EVIDENCE"
     drawn, left_out = drawn_network(network, scene)
-    footer = " - ".join(part for part in (status, left_out_note(network, left_out), footer) if part)
+    notes = (status, left_out_note(network, left_out), region_note(network, scene), footer)
+    footer = " - ".join(part for part in notes if part)
     scale = (
         "one scale for all populations and all conditions"
         if scene.normalisation == "global"

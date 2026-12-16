@@ -29,7 +29,7 @@ from neurovisnn.core import render
 from neurovisnn.core.draw import diagram_svg
 from neurovisnn.core.layout import LAYOUTS
 from neurovisnn.core.model import Network, Population, Projection
-from neurovisnn.core.pipeline import SIZE, drawn_network, left_out_note, region_frames
+from neurovisnn.core.pipeline import SIZE, drawn_network, left_out_note, region_frames, region_note
 from neurovisnn.core.scene import PROJECTIONS_DRAWN, Scene
 
 HERE = Path(__file__).resolve().parent
@@ -76,13 +76,13 @@ def main() -> int:
     for layout, choice in itertools.product(TITLES, PROJECTIONS_DRAWN):
         scene = Scene(layout=layout, projections_drawn=choice).validate()
         drawn, left_out = drawn_network(network, scene)
-        note = left_out_note(network, left_out)
         source = "Structure from Table 5 of Potjans and Diesmann (2014). No activity is shown."
+        notes = (left_out_note(network, left_out), region_note(network, scene), source)
         svg = diagram_svg(
             drawn,
             LAYOUTS[scene.layout](network, *SIZE),
             title=TITLES[layout],
-            footer=" - ".join(part for part in ("ILLUSTRATION", note, source) if part),
+            footer=" - ".join(part for part in ("ILLUSTRATION", *notes) if part),
             size=SIZE,
             frames=region_frames(network, scene),
         )

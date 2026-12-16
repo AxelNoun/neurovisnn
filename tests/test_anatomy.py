@@ -199,6 +199,24 @@ def test_panels_too_low_for_their_rates_are_refused(
         return
     pipeline.render_all(*args, video=False)
     svg = (tmp_path / "out" / "still.svg").read_text(encoding="utf-8")
+    assert "not a measured depth" in svg
     last_note = max(float(y) for y in re.findall(r'y="([\d.]+)"[^>]*>[^<]*w \u00d7', svg))
     inputs = [float(y) for y in re.findall(r'y="([\d.]+)"[^>]*>in<', svg)]
     assert len(inputs) == 3 and min(inputs) - 28 * 0.8 > last_note
+
+
+def test_the_picture_says_that_the_order_of_the_regions_is_not_a_depth() -> None:
+    scene = Scene(layout="anatomy")
+    assert "order declared" in pipeline.region_note(_layers(2), scene)
+    assert pipeline.region_note(_layers(1), scene) == ""  # one region has no order
+    assert pipeline.region_note(_layers(2), Scene(layout="flow")) == ""
+
+
+def test_a_footer_wider_than_the_picture_is_not_cut() -> None:
+    footer = " - ".join(["what the picture leaves out"] * 10)
+    net = _layers(1)
+    svg = diagram_svg(net, anatomy_layout(net, 1920, 1080), footer=footer)
+    lines = re.findall(r'y="([\d.]+)"[^>]*font-size="20.00"[^>]*>([^<]*)<', svg)
+    assert " ".join(text for _, text in lines) == footer
+    assert len(lines) == 2 and max(len(text) for _, text in lines) <= 171
+    assert all(float(y) <= 1080 - 14 for y, _ in lines)

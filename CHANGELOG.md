@@ -6,7 +6,8 @@ All notable changes are listed here. The format follows [Keep a Changelog](https
 
 ### Added
 
-- Layout `anatomy`: one frame per declared region, stacked in the order of declaration (`anatomy_layout`, `anatomy_frames` in `neurovisnn.core.layout`), with three suggestions. The frame of a region is a new extension of the notation, in the legend (D049).
+- Layout `anatomy`: one frame per declared region, stacked in the order of declaration (`anatomy_layout`, `anatomy_frames` in `neurovisnn.core.layout`), with three suggestions. The frame of a region is a new extension of the notation, in the legend (D049). With two regions or more, the footer says that their order is the one declared, not a measured depth.
+- A footer wider than the picture is written on several lines; it was cut at the right edge.
 - Adapters for Neo blocks (`recording_from_neo`) and NWB 2 files (`recording_from_nwb`, `trials_column`), on a common function that puts lists of spike times on the time grid and counts what is lost (`recording_from_spike_times`). Experimental (D048).
 - `references/recordings`: the Neo and NWB adapters tried on three published data sets, against a second reading that does not use them; no cell differs. Two changes to `recording_from_nwb` came out of it: the population can be read from the electrodes of a unit (`population="electrodes.<column>"`), and an event outside its own trial is refused (D050).
 - `train` module: dead neuron ratio, layer sparsity and temporal gradient signature, ported from neurovis3d as pure NumPy functions (`neurovisnn.modules.train.indicators`). Each has an oracle test; the port is also compared with the outputs of neurovis3d on seeded inputs (`tests/fixtures/train_reference/`). The module moves from `planned` to `experimental`.
