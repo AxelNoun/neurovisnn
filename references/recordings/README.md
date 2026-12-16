@@ -33,6 +33,11 @@ This checks that the cells are the spikes of the file, in the right trial, step,
 
 - In 000140 the area of a unit is not in the units table but in the electrodes it points to. The adapter could not read it; it now accepts `population="electrodes.<column>"`.
 - In 000006 the events of a trial (`cue_start_time` and others) are smaller than its `start_time` in the 53 sessions: they are on another clock. The adapter cut the windows elsewhere in the session without a word. It now refuses an event outside its own trial.
-- Also in 000006, no session has a spike in the first 5.6 s that follow its first trial start, with up to 79 units. The relation between the starts and the spikes is therefore uncertain, and the files do not settle it: adding `start_time` to the events is a guess. To be asked to the authors before any figure is made from these files.
+- The clocks of 000006 are explained by the [code that exported the files](https://github.com/datajoint-company/DJ-NWB-Economo-2018) and by the original data ([doi:10.25378/janelia.7007846](https://doi.org/10.25378/janelia.7007846)), checked with `check_alm_clock.py`:
+  - the events are relative to the start of their trial. The export adds `start_time` to them since 6 December 2019; the 53 files date from 7 October 2019;
+  - the spikes are on the clock of the session: in the 1,149 units they are `start_time` + cue + the original time, which is relative to the go cue;
+  - except in about the first ten and the last ten trials of each unit, 7.5 % of the spikes of the original data. The MATLAB code of the authors leaves these trials out of its alignment, and their spikes are 2.70 s late. This is why no session has a spike in the first 5.6 s after its first trial start. The authors leave these trials empty in their own averages.
+
+  To draw these files around the cue: add `start_time` to the events, and drop the first ten and the last ten trials of each unit. The adapter does neither by itself.
 - In 000140 every unit points to an electrode of the PMd group, although the title of the data set names M1 as well.
 - In i140703 the last trial starts less than 2 s before the end of the recording. The Neo adapter refuses segments of unequal length; the script leaves this trial out and counts it.

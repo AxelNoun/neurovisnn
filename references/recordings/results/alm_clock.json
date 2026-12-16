@@ -1,0 +1,21 @@
+{
+ "script": "references/recordings/check_alm_clock.py",
+ "sessions": 65,
+ "units": 1989,
+ "units_in_the_nwb_files": 1149,
+ "of_which_equal_to_start_plus_cue_plus_time": 1149,
+ "limits_s": [
+  -0.79,
+  2.95
+ ],
+ "aligned_trials": {
+  "spikes": 22790701,
+  "before": 9513999,
+  "after": 31141
+ },
+ "ten_first_and_ten_last_trials": {
+  "spikes": 1844421,
+  "before": 2880,
+  "after": 748163
+ }
+}
