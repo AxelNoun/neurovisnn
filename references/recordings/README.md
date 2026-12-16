@@ -41,3 +41,13 @@ This checks that the cells are the spikes of the file, in the right trial, step,
   To draw these files around the cue: add `start_time` to the events, and drop the first ten and the last ten trials of each unit. The adapter does neither by itself.
 - In 000140 every unit points to an electrode of the PMd group, although the title of the data set names M1 as well.
 - In i140703 the last trial starts less than 2 s before the end of the recording. The Neo adapter refuses segments of unequal length; the script leaves this trial out and counts it.
+
+## Interruptions of the recording
+
+When a file has no `obs_intervals`, the NWB adapter warns about windows that cover a time when no unit of the file fires: before the first spike, after the last one, or, from 10 units on, a silence too long for the rate of the file. `python references/recordings/check_silences.py` measures the last rule on these files and on the one of `../published/`.
+
+- 000140 tells when its units were observed. Without reading that column, the rule finds 99 of 99 holes in the test file and 82 of 99 in the training file; the 17 others last 14 to 34 ms. It reports no silence that is not a hole.
+- 000006 tells nothing. Of its 53 files, 19 have at least 10 units, and each holds 107 to 185 such silences, up to 107 s. Nothing in the files says which ones are interruptions.
+- The file of 000207 (14 units) holds none.
+
+The two constants of the rule were set after these files were read: this describes the rule, it does not validate it on new data.
