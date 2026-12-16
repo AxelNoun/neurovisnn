@@ -1,6 +1,6 @@
 # Published recordings: trial of the Neo and NWB adapters
 
-Three public data sets, all under CC BY 4.0, read by `neurovisnn.io.neo_adapter` and `neurovisnn.io.nwb_adapter`, then by a second reading that does not use the adapters. The data are not committed.
+Three public data sets, all under CC BY 4.0, read by `neurovisnn.io.neo_adapter` and `neurovisnn.io.nwb_adapter`, then by a second reading that does not use the adapters. Two others, under the same licence, serve only to validate the rule of [the last section](#interruptions-of-the-recording). The data are not committed.
 
 | Data set | Why this one | File(s) |
 |---|---|---|
@@ -12,7 +12,7 @@ Three public data sets, all under CC BY 4.0, read by `neurovisnn.io.neo_adapter`
 
 ```bash
 pip install -e ".[nir,formats]"
-python references/recordings/fetch_recordings.py    # 338 MB, SHA-256 checked
+python references/recordings/fetch_recordings.py    # 404 MB, SHA-256 checked
 python references/recordings/check_adapters.py      # writes results/check.json
 ```
 
@@ -50,4 +50,19 @@ When a file has no `obs_intervals`, the NWB adapter warns about windows that cov
 - 000006 tells nothing. Of its 53 files, 19 have at least 10 units, and each holds 107 to 185 such silences, up to 107 s. Nothing in the files says which ones are interruptions.
 - The file of 000207 (14 units) holds none.
 
-The two constants of the rule were set after these files were read: this describes the rule, it does not validate it on new data.
+The two constants of the rule (10 units, 0.01 silence expected) were set after these files were read: so far this describes the rule.
+
+It was then validated on two data sets of other laboratories, chosen for their `obs_intervals` and their size before any of their spikes was read, with the constants unchanged: MC_RTT ([dandiset 000129](https://doi.org/10.48324/dandi.000129/0.241017.1444)) and DMFC_RSG ([dandiset 000130](https://doi.org/10.48324/dandi.000130/0.241017.1448)), both prepared for the Neural Latents Benchmark like 000140.
+
+| File | Known holes | Found | Silences that are no hole |
+|---|---|---|---|
+| 000129, test | 271 | 271 | 2 (45 ms) |
+| 000129, train | 3 | 3 | 4 (33 to 42 ms) |
+| 000130, test | 282 | 282 | 3 (63 to 70 ms) |
+| 000130, train | 5 | 5 | 33 (54 to 110 ms) |
+
+- All 561 holes are found, but they last 72 to 138 ms, and 40 to 130 units are recorded: this says nothing of shorter holes or of sparser files.
+- 42 silences are rests of units that were observed. In 000130, 32 of the 33 fall within 140 s near the end of the session. The rule supposes a constant rate and independent spikes, which real units do not respect.
+- A warning is therefore a reason to look at the file, not a proof that the recording had stopped. This is why the adapter warns and does not refuse. The constants were not adjusted to these results.
+
+What the spikes cannot tell is said at each reading of a file without `obs_intervals`: the shortest interruption that would be noticed (34 to 60 ms in the six files of 000129, 000130 and 000140 when the column is removed), or, below 10 units, that none would be (34 of the 53 files of 000006). If you know when the units were recorded, give it to `recording_from_nwb` with `observed`: on copies of these six files without the column, `observed` gave the same cells and the same refusals as the column itself (`python references/recordings/check_observed.py`). A window that meets `/intervals/invalid_times`, the standard table of what the authors leave out of analysis, is refused; none of the files tried here has this table.

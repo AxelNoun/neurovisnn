@@ -51,6 +51,8 @@ def recording_from_neo(
     share. The trial lasts until their ``t_stop``. Segments of different lengths
     need ``duration_ms``; it cannot be longer than the shortest segment, since
     the missing part would be drawn as silence.
+    The units are taken as observed from ``t_start`` to ``t_stop``: Neo trains do
+    not say otherwise. If the recording stopped in between, leave the segment out.
 
     Raises ``ValueError`` listing every problem found. Lost spikes are counted
     as in :func:`neurovisnn.io.spike_times.recording_from_spike_times`.

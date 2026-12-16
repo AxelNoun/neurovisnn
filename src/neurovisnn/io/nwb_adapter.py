@@ -26,15 +26,25 @@ from neurovisnn.core.model import Recording
 from neurovisnn.io.nir_adapter import EventCount
 from neurovisnn.io.spike_times import STEP_TOLERANCE, grid_steps, recording_from_spike_times
 
-__all__ = ["WindowMaybeUnobserved", "recording_from_nwb", "trials_column"]
+__all__ = [
+    "ObservationNotStated",
+    "WindowMaybeUnobserved",
+    "recording_from_nwb",
+    "trials_column",
+]
 
 _INTERVALS = "intervals"
 _COVER_TOLERANCE_S = 1e-9
 #: Below this number of units, a silence of the whole file is too common to mean anything.
-#: Chosen after a look at 56 published files: see references/recordings/check_silences.py.
+#: Chosen on published files, then tried unchanged on others, where real rests are
+#: reported too: see references/recordings/check_silences.py.
 _MIN_UNITS_FOR_SILENCES = 10
 #: A silence is reported when fewer than this many as long are expected in the whole file.
 _EXPECTED_SILENCES = 0.01
+
+
+class ObservationNotStated(UserWarning):
+    """The file does not say when its units were observed: some interruptions cannot be seen."""
 
 
 class WindowMaybeUnobserved(UserWarning):
@@ -164,6 +174,7 @@ def recording_from_nwb(
     trials: Sequence[int] | None = None,
     units: Sequence[int] | None = None,
     trials_table: str = "trials",
+    observed: Sequence[tuple[float, float]] | None = None,
     counts: dict[str, EventCount] | None = None,
 ) -> Recording:
     """Cut a :class:`Recording` from the units and the trials of an NWB file.
@@ -190,14 +201,22 @@ def recording_from_nwb(
 
     A unit that was not observed during a window (column ``obs_intervals``)
     would look silent: this is refused, with the number of units and trials
-    concerned. A file without that column does not say when the units were
-    observed: they are taken as observed all along, and a
-    :class:`WindowMaybeUnobserved` warning tells how many windows cover a time
-    when the recording had perhaps stopped, all units of the file together:
-    before the first spike, after the last one, or, from 10 units on, a silence
-    too long for the rate of the file. A silence of some units only, or a short
-    one, cannot be told from rest. Leave the doubtful trials out with ``trials``,
-    or shorten the window.
+    concerned. So is a window that meets an interval of ``/intervals/invalid_times``,
+    the table of what its authors leave out of analysis.
+
+    A file without ``obs_intervals`` does not say when the units were observed, and
+    nothing in the spikes tells a short interruption, or one of a few units, from
+    rest. If you know it from another source, give ``observed``: the intervals, in
+    seconds on the clock of the session, during which all the chosen units were
+    recorded; they are used like the column. Otherwise the units are taken as
+    observed all along, and two warnings say what this is worth:
+
+    - :class:`ObservationNotStated`, always: the shortest interruption that would
+      be noticed, or that none would be, below 10 units;
+    - :class:`WindowMaybeUnobserved`: how many windows cover a time when the
+      recording had perhaps stopped, all units of the file together: before the
+      first spike, after the last one, or a silence too long for the rate of the
+      file. Leave these trials out with ``trials``, or shorten the window.
     """
     start_ms, stop_ms = window_ms
     duration_ms = float(stop_ms) - float(start_ms)
@@ -219,9 +238,18 @@ def recording_from_nwb(
             for name in ("start_time", "stop_time")
         ]
         times = _ragged(table, "spike_times", unit_rows)
-        observed = _ragged(table, "obs_intervals", unit_rows) if "obs_intervals" in table else None
+        stated = "obs_intervals" in table
+        if stated and observed is not None:
+            raise ValueError(
+                "the file says when its units were observed (column 'obs_intervals'): "
+                "leave 'observed' out"
+            )
+        spans = _ragged(table, "obs_intervals", unit_rows) if stated else None
+        if observed is not None:
+            spans = [_intervals(observed, "observed")] * len(unit_rows)
+        invalid = _invalid_times(handle)
         # All the units of the file, not only the chosen ones.
-        all_times = np.asarray(table["spike_times"][:], dtype=float) if observed is None else None
+        all_times = np.asarray(table["spike_times"][:], dtype=float) if spans is None else None
         n_units = len(table["spike_times_index"])
 
     # Sorting puts them last, where no window would find them: they would vanish unseen.
@@ -250,9 +278,11 @@ def recording_from_nwb(
     begin = event_s + start_ms / 1000.0
     # The grid may stop before the window does: an incomplete last step is left out.
     end = begin + n_steps * dt_ms / 1000.0
-    if observed is not None:
-        _check_observed(observed, begin, end)
+    _check_valid(invalid, begin, end)
+    if spans is not None:
+        _check_observed(spans, begin, end, "observed" if observed is not None else "obs_intervals")
     elif all_times is not None:
+        _warn_not_stated(all_times, n_units)
         _warn_unobserved(_silences(all_times, n_units), begin, end)
 
     trains: dict[str, list[list[np.ndarray]]] = {}
@@ -282,7 +312,40 @@ def _ragged(table: Any, name: str, rows: list[int], dtype: Any = float) -> list[
     ]
 
 
-def _check_observed(observed: list[np.ndarray], begin: np.ndarray, end: np.ndarray) -> None:
+def _intervals(values: Any, name: str) -> np.ndarray:
+    """Intervals as rows (start, stop). One that cannot be read would be ignored unseen."""
+    rows = np.asarray(values, dtype=float)
+    if rows.ndim != 2 or rows.shape[1] != 2:
+        raise ValueError(f"'{name}' must be a list of (start, stop), in seconds")
+    if not (rows[:, 0] < rows[:, 1]).all():
+        raise ValueError(f"'{name}' holds an interval that does not start before it stops")
+    return rows
+
+
+def _invalid_times(handle: Any) -> np.ndarray:
+    """What the authors of the file leave out of analysis: a standard table of NWB."""
+    table = handle.get(f"{_INTERVALS}/invalid_times")
+    if table is None or not len(table["start_time"]):
+        return np.empty((0, 2))
+    bounds = [_column(table, name) for name in ("start_time", "stop_time")]
+    return _intervals(np.column_stack(bounds), "invalid_times")
+
+
+def _check_valid(invalid: np.ndarray, begin: np.ndarray, end: np.ndarray) -> None:
+    met = (
+        (invalid[None, :, 0] < end[:, None] - _COVER_TOLERANCE_S)
+        & (invalid[None, :, 1] > begin[:, None] + _COVER_TOLERANCE_S)
+    ).any(axis=1)
+    if met.any():
+        raise ValueError(
+            f"{int(met.sum())} of {len(begin)} window(s) meet a time that the file leaves out of "
+            "analysis (table 'invalid_times'); choose other 'trials' or a shorter window"
+        )
+
+
+def _check_observed(
+    observed: list[np.ndarray], begin: np.ndarray, end: np.ndarray, source: str
+) -> None:
     units, trials = set(), set()
     for u, intervals in enumerate(observed):
         spans = intervals.reshape(-1, 2)
@@ -296,9 +359,17 @@ def _check_observed(observed: list[np.ndarray], begin: np.ndarray, end: np.ndarr
     if units:
         raise ValueError(
             f"{len(units)} unit(s) were not observed during the whole window of some of "
-            f"{len(trials)} trial(s) (column 'obs_intervals'): they would look silent; choose "
+            f"{len(trials)} trial(s) ('{source}'): they would look silent; choose "
             "other 'units', other 'trials' or a shorter window"
         )
+
+
+def _shortest_silence_s(known: np.ndarray, n_units: int) -> float:
+    """Length from which :func:`_silences` reports a silence; infinite when it reports none."""
+    span = known[-1] - known[0] if known.size else 0.0
+    if n_units < _MIN_UNITS_FOR_SILENCES or span <= 0:
+        return np.inf
+    return float(np.log(known.size / _EXPECTED_SILENCES) * span / known.size)
 
 
 def _silences(times_s: np.ndarray, n_units: int) -> np.ndarray:
@@ -313,13 +384,25 @@ def _silences(times_s: np.ndarray, n_units: int) -> np.ndarray:
     if not known.size:
         return np.empty((0, 2))
     outside = np.array([(-np.inf, known[0]), (known[-1], np.inf)])
-    span = known[-1] - known[0]
-    if n_units < _MIN_UNITS_FOR_SILENCES or span <= 0:
-        return outside
-    length = np.diff(known)
-    expected = known.size * np.exp(-known.size / span * length)
-    (k,) = np.nonzero(expected < _EXPECTED_SILENCES)
+    (k,) = np.nonzero(np.diff(known) > _shortest_silence_s(known, n_units))
     return np.concatenate([outside, np.column_stack([known[k], known[k + 1]])])
+
+
+def _warn_not_stated(times_s: np.ndarray, n_units: int) -> None:
+    shortest = _shortest_silence_s(np.sort(times_s[np.isfinite(times_s)]), n_units)
+    if np.isfinite(shortest):
+        limit = (
+            f"an interruption shorter than {np.ceil(shortest * 1000.0):.0f} ms, or of some units"
+        )
+    else:
+        limit = f"with {n_units} unit(s), an interruption between the first and the last spike"
+    warnings.warn(
+        f"the file does not say when its units were observed (no column 'obs_intervals'): {limit} "
+        "would not be noticed, and the units would look silent; if you know when they were "
+        "recorded, give it with 'observed'",
+        ObservationNotStated,
+        stacklevel=3,
+    )
 
 
 def _warn_unobserved(silences: np.ndarray, begin: np.ndarray, end: np.ndarray) -> None:
