@@ -93,7 +93,9 @@ def synapse_spec(nest, syn: dict, source: str, target: str, scale: float) -> dic
     }
 
 
-def simulate(condition: str, scale: float, seed: int, table: dict, config: dict) -> tuple:
+def simulate(
+    condition: str, scale: float, seed: int, table: dict, config: dict, build_only: bool = False
+) -> tuple:
     # Read by OpenMP when NEST loads: threads that wait give their core back. Without it the
     # run is several times slower as soon as other programs use the processor.
     os.environ.setdefault("OMP_WAIT_POLICY", "passive")
@@ -179,6 +181,8 @@ def simulate(condition: str, scale: float, seed: int, table: dict, config: dict)
         nest.Connect(nodes, recorders[name])
     built = time.perf_counter()
     print(f"built: {nest.num_connections} connections in {built - start:.0f} s", flush=True)
+    if build_only:  # check_wiring.py reads the connections, which do not depend on the run
+        return {}, {}
 
     nest.Simulate(run["warmup_ms"])
     print(f"warm-up done at {time.perf_counter() - start:.0f} s", flush=True)
