@@ -21,6 +21,10 @@ Measured on 22 December 2026 with `resvg_py` 0.5.0 and `imageio-ffmpeg` 0.8.2.
 | Synthetic demo, narrative R1 (180 frames) | 8: Ubuntu x86_64 (Python 3.11, 3.13), Windows Server x86_64 (3.11, 3.13) and macOS arm64 (3.11, 3.13) in continuous integration at commit `1149264`; Windows 11 x86_64 (3.14.2); Ubuntu 24.04 under WSL2 (3.12.3). NumPy 2.4.6, 2.5.3 and 2.5.5 | 43 items the same, `frames_sha256` = `f24428c513d5efaa23fbd229920a6388a6ee73c15e6982c03a6ac01fbb345bd6` |
 | Synthetic demo, narrative R3 (180 frames) | 8: Windows 11 (3.14.2) and Ubuntu 24.04 under WSL2 (3.12.3), then the six environments of continuous integration at commit `eba7733` | 46 items the same, `frames_sha256` = `1efe66acb0376305194a084bbe84cbeed05544d1b6d4d3b7f242cb28c59be820` |
 | Synthetic demo, narrative R4 (360 frames) | the same 8 as R3 | 47 items the same, `frames_sha256` = `0edb3ee29483cd64efa37ac40abd95a15f8188f8f8fce2d6720952f028fb5aa3` |
+| Synthetic demo, narrative R2 (180 frames) | 2: Windows 11 (3.14.2); Ubuntu 24.04 under WSL2 (3.12.3) | 46 items the same, `frames_sha256` = `10485f47eefc1baadeb1453c7a8ca1142b3ef1b4ebf5250fb5e3ed979b058ff8` |
+| Synthetic demo, layout `motif` (180 frames) | the same 2 | 43 items the same, `frames_sha256` = `320e34ea42d49955331367e5e76dd35d3689f1effa5eb3f253a448c462a7a4de` |
+| Made-up network of two layers, layout `anatomy` (90 frames) | the same 2 | 53 items the same, `frames_sha256` = `5fe30000a3834e8d5fa784dd188acf33ebb94c705e6c24029295bbd102426be0` |
+| Training run of seed 8 of the first reference network, narrative R5 with its probes (600 frames) | the same 2 | 57 items the same, `frames_sha256` = `2ab5e1d2c802c3e1b13e0029699b8051a579dead4d27afa18a946df05d3fc45e`, the hash committed with the run on 15 December 2026 (`references/shd/video/seed_8_probes_training/numbers.json`) |
 | Legend (`neurovisnn doctor`) | the 8 of the first line | raster hash `be83a62f9b5de0478a73eaae0da9c86b5cd29b85f7aab07c1621742712327b14` |
 
 An item is a file (SVG or PNG) or a leaf of `numbers.json`. The numbers of R3 include the Student and bootstrap intervals of the rates.
@@ -37,14 +41,15 @@ The video of the R1 demo, on the six environments of continuous integration:
 neurovisnn doctor                       # prints the raster hash of the legend
 neurovisnn demo -o out/demo             # prints the hash of the frames
 python scripts/compare_renders.py out/mine out/theirs
+python scripts/render_check_set.py out/check   # every narrative and every layout, about 7 minutes
 ```
 
-`scripts/compare_renders.py` takes two or more output folders, compares everything point 1 lists, names each difference with the folders that hold it, and reports the hashes of the videos without requiring them to agree. It needs the standard library only. Continuous integration runs it on the R1, R3 and R4 demos of the three systems (job "Same frames on the three systems").
+`scripts/compare_renders.py` takes two or more output folders, compares everything point 1 lists, names each difference with the folders that hold it, and reports the hashes of the videos without requiring them to agree. It needs the standard library only. `scripts/render_check_set.py` renders the set that the table lists: the five narratives and the three layouts, each at least once. A test fails if a narrative or a layout is added to the package and not to the set. Continuous integration renders the set on the three systems and compares it at every push (job "Same frames on the three systems"): R1 in its six environments, the rest with one Python version per system, since the two versions of a system gave the same files for R1, R3 and R4.
 
 ## What this statement does not cover
 
 - Other versions of `resvg_py`: the rasteriser makes the pixels, and a new version may change them. `constraints/tested.txt` pins the versions that were tried.
-- Narratives R2 and R5 and the layouts `motif` and `anatomy` have not been compared across systems. A training video (R5) was reproduced across two Python versions on one machine (T031 in the decisions log).
+- The set tries each narrative and each layout once, not every combination of the two, and the narratives R2 to R4 on the synthetic demo only.
 - The training of the reference networks (PyTorch) and the simulations (NEST) under `references/`: their own READMEs say what was reproduced.
 - The readers of file formats (NIR, Neo, NWB) have not been compared across systems.
 - The synthetic demo draws its spikes with NumPy's random generator: its numbers may change with a major version of NumPy.

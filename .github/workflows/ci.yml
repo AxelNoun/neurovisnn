@@ -39,10 +39,11 @@ jobs:
         run: neurovisnn doctor
       - name: Render the demo
         run: neurovisnn demo -o out/demo
-      - name: Render the demo under three conditions, then one route at a time
-        run: |
-          neurovisnn demo --narrative R3 -o out/demo-r3
-          neurovisnn demo --narrative R4 -o out/demo-r4
+      - name: Render the other narratives and layouts (one Python version per system)
+        # R1 is the demo above. The two Python versions of a system gave the same
+        # files for R1, R3 and R4 (docs/reproducibility.md): one is enough here.
+        if: matrix.python == '3.13'
+        run: python scripts/render_check_set.py out/check --only r2 r3 r4 motif anatomy r5
       - name: Keep the demos
         uses: actions/upload-artifact@v7
         with:
@@ -64,8 +65,10 @@ jobs:
       - name: Compare what must be the same (docs/reproducibility.md)
         run: |
           python3 scripts/compare_renders.py renders/*/demo
-          python3 scripts/compare_renders.py renders/*/demo-r3
-          python3 scripts/compare_renders.py renders/*/demo-r4
+          for name in r2 r3 r4 motif anatomy r5; do
+            echo "== $name"
+            python3 scripts/compare_renders.py renders/*/check/$name
+          done
 
   core-only:
     name: Core only (numpy, no extras)
