@@ -179,3 +179,85 @@ def test_standard_error_of_a_sample_without_replacement():
     means = [(rates[i] + rates[j]) / 2 for i in range(10) for j in range(i)]
     assert standard_error(rates, 2) == pytest.approx(np.std(means))
     assert standard_error(rates, 10) == 0.0
+
+
+def _write_realization(folder: Path, published_l23e: list[float]) -> None:
+    """A realization in the format of the INM-6 reference data: two neurons per population."""
+    folder.mkdir(parents=True)
+    names = ["L23E", "L23I", "L4E", "L4I", "L5E", "L5I", "L6E", "L6I"]
+    bounds = [(1 + 2 * i, 2 + 2 * i) for i in range(len(names))]
+    np.savetxt(folder / "population_nodeids.dat", bounds, fmt="%d")
+    (folder / "sim_dict.json").write_text(
+        json.dumps({"t_presim": 500.0, "t_sim": 1000.0, "rng_seed": 1}), encoding="utf-8"
+    )
+    (folder / "net_dict.json").write_text(
+        json.dumps({"V0_type": "optimized", "bg_input_type": "dc"}), encoding="utf-8"
+    )
+    # Neuron 1 fires twice in the window and once during the warm-up, which must not count.
+    lines = ["# NEST version: 3.8.0", "# RecordingBackendASCII version: 2", "sender\ttime_ms"]
+    lines += ["1\t100.0", "1\t600.0", "1\t1500.0"]
+    (folder / "spike_recorder-1-000.dat").write_text("\n".join(lines) + "\n", encoding="utf-8")
+    published = {name: [0.0, 0.0] for name in names}
+    published["L23E"] = published_l23e
+    (folder / "rates.json").write_text(json.dumps(published), encoding="utf-8")
+
+
+def test_inm6_recount_keeps_the_window_after_the_warm_up(tmp_path):
+    compare = load("compare_inm6_reference")
+    _write_realization(tmp_path / "seed-1", [2.0, 0.0])
+    rates, settings = compare.realization_rates(tmp_path / "seed-1")
+    # Two spikes of one of two neurons in 1 s: 1 Hz; the spike at 100 ms is left out.
+    assert rates["L2/3e"] == pytest.approx(1.0)
+    assert rates["L4e"] == 0.0
+    assert settings["window_ms"] == [500.0, 1500.0]
+
+
+def test_inm6_recount_stops_when_rates_json_disagrees(tmp_path):
+    compare = load("compare_inm6_reference")
+    _write_realization(tmp_path / "seed-1", [3.0, 0.0])
+    with pytest.raises(SystemExit, match=r"recount differs from rates\.json"):
+        compare.realization_rates(tmp_path / "seed-1")
+
+
+def _write_run(folder: Path, last_spike_ms: float, malformed: bool = False) -> None:
+    """A run of the authors' current implementation: two neurons per population."""
+    folder.mkdir(parents=True)
+    bounds = [(1 + 2 * i, 2 + 2 * i) for i in range(8)]
+    np.savetxt(folder / "population_nodeids.dat", bounds, fmt="%d")
+    params = {"CC_type": "poisson", "V0_type": "optimized", "rng_seed": 1}
+    params |= {"N_scaling": 1.0, "K_scaling": 1.0, "t_presim": 500.0, "t_sim": 1000.0}
+    (folder / "params.json").write_text(json.dumps(params), encoding="utf-8")
+    lines = ["# NEST version: 3.10.0", "# RecordingBackendASCII version: 2", "sender\ttime_ms"]
+    lines += ["1\t100.0", "1\t600.0", f"3\t{last_spike_ms}"]
+    if malformed:
+        lines.append("3\t")
+    (folder / "spike_recorder-1-0.dat").write_text("\n".join(lines) + "\n", encoding="utf-8")
+
+
+def test_inm6_run_rates_counts_the_window_after_the_warm_up(tmp_path):
+    rates = load("inm6_run_rates")
+    _write_run(tmp_path / "run", last_spike_ms=1500.0)
+    run = rates.run_rates(tmp_path / "run")
+    assert run["rates_hz"]["L2/3e"] == pytest.approx(0.5)  # one spike of two neurons in 1 s
+    assert run["rates_hz"]["L2/3i"] == pytest.approx(0.5)
+    assert run["nest"] == "3.10.0"
+    assert run["settings"]["CC_type"] == "poisson"
+
+
+@pytest.mark.parametrize(
+    ("last_spike_ms", "malformed", "message"),
+    [(900.0, False, "last spike at 900.0 ms"), (1500.0, True, "malformed line")],
+)
+def test_inm6_run_rates_refuses_a_run_cut_short(tmp_path, last_spike_ms, malformed, message):
+    rates = load("inm6_run_rates")
+    _write_run(tmp_path / "run", last_spike_ms=last_spike_ms, malformed=malformed)
+    with pytest.raises(SystemExit, match=message):
+        rates.run_rates(tmp_path / "run")
+
+
+def test_inm6_run_rates_refuses_a_run_without_params(tmp_path):
+    rates = load("inm6_run_rates")
+    _write_run(tmp_path / "run", last_spike_ms=1500.0)
+    (tmp_path / "run" / "params.json").unlink()
+    with pytest.raises(SystemExit, match=r"no params\.json"):
+        rates.run_rates(tmp_path / "run")

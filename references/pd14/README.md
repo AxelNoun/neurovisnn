@@ -135,6 +135,42 @@ python references/pd14/simulate.py spontaneous --duration-ms 10000 --seed 2 --ou
 python references/pd14/compare_authors.py RUN_60_S.npz OTHER_RUN.npz --output references/pd14/results/authors_comparison.json
 ```
 
+**Against the reference data of the authors' current implementation, four populations differ by far more than the spread between networks.** The authors publish ten realizations of 10 s of their current PyNEST implementation ([github.com/INM-6/microcircuit-PD14-model](https://github.com/INM-6/microcircuit-PD14-model)), simulated with NEST 3.8.0, with population-specific initial potentials (`V0_type = "optimized"`) and DC background: [doi:10.5281/zenodo.18957278](https://doi.org/10.5281/zenodo.18957278), archive `data_T10s.tgz`, CC BY 4.0. `compare_inm6_reference.py` recounts the rates from their spike files, over the window of their own analysis, and stops if the recount differs from their `rates.json`; it does not. Numbers in `results/inm6_reference_comparison.json`.
+
+| | Ours, 60 s, Hz | Documented, Hz | Ten realizations, mean +/- sd, Hz | Ours - mean, in sd |
+|---|---|---|---|---|
+| L2/3e | 0.903 | 0.903 | 0.926 +/- 0.026 | -0.9 |
+| L2/3i | 2.965 | 2.965 | 2.973 +/- 0.018 | -0.4 |
+| L4e | 4.386 | 4.414 | 4.180 +/- 0.014 | +15.0 |
+| L4i | 5.871 | 5.876 | 5.700 +/- 0.007 | +23.2 |
+| L5e | 7.556 | 7.569 | 8.043 +/- 0.131 | -3.7 |
+| L5i | 8.635 | 8.633 | 8.463 +/- 0.015 | +11.4 |
+| L6e | 1.112 | 1.105 | 1.103 +/- 0.024 | +0.4 |
+| L6i | 7.825 | 7.829 | 7.656 +/- 0.013 | +13.3 |
+
+The rates documented for NEST 3.8 differ from these reference data by as much as ours do: the gap is between two outputs of the authors' own code before it is between theirs and ours.
+
+**The cause is the background input.** The reference data replace the Poisson background of the article (one independent train per neuron, `[background]` of `simulation.toml`) by a constant current of the same mean (`bg_input_type = "dc"`, the default of the current implementation). Three runs of the authors' current implementation (commit `b0e24c99`, 21 December 2026) with NEST 3.10.0, seed 123450, 10 s, settings in `inm6/`, numbers in `results/inm6_runs.json`:
+
+| Background, initial potential | L2/3e | L2/3i | L4e | L4i | L5e | L5i | L6e | L6i |
+|---|---|---|---|---|---|---|---|---|
+| DC, original | 0.944 | 2.983 | 4.182 | 5.700 | 8.011 | 8.482 | 1.089 | 7.657 |
+| DC, optimized | 0.948 | 2.983 | 4.172 | 5.695 | 7.927 | 8.470 | 1.077 | 7.647 |
+| Poisson, optimized | 0.906 | 2.974 | 4.389 | 5.868 | 7.586 | 8.640 | 1.099 | 7.833 |
+| Ours, 60 s (Poisson) | 0.903 | 2.965 | 4.386 | 5.871 | 7.556 | 8.635 | 1.112 | 7.825 |
+
+With DC background, their code under NEST 3.10 gives their reference data whatever the initial potential (L4e 4.18 Hz against 4.180 +/- 0.014); with Poisson background, it gives our rates and the documented ones (L4e 4.389 against 4.386 and 4.414). Neither the version of NEST nor the initial potential matters at this precision. One network per setting; the gaps it settles are 11 to 23 standard deviations between networks. These runs too were decided after the result: they are exploratory.
+
+To repeat the comparison, after downloading and extracting the archive, and the three runs, in the environment of the authors' implementation (Linux or WSL2, 9.9 GB of memory measured and 13 to 29 minutes each on a 12-thread laptop):
+
+```bash
+python references/pd14/compare_inm6_reference.py references/pd14/data/inm6_reference_T10s/data_T10s --output references/pd14/results/inm6_reference_comparison.json
+microcircuit --params references/pd14/inm6/dc_original.yaml run
+microcircuit --params references/pd14/inm6/dc_optimized.yaml run
+microcircuit --params references/pd14/inm6/poisson_optimized.yaml run
+python references/pd14/inm6_run_rates.py references/pd14/data/inm6_runs/dc_original references/pd14/data/inm6_runs/dc_optimized references/pd14/data/inm6_runs/poisson_optimized --output references/pd14/results/inm6_runs.json
+```
+
 Thalamic condition, described only, in bins of 2 ms over 20 pulses: L4e rises from 4.5 to 7.0 Hz 4 to 6 ms after the onset of the pulse, then L2/3e from 1.0 to 2.7 Hz and L5e from 7.9 to 16.9 Hz between 6 and 8 ms. The rates of L4e, L2/3e and L5e then fall below their level before the pulse. L6e hardly responds (1.1 to 1.5 Hz).
 
 On a 6-core laptop with other programs running, the spontaneous run took 84 minutes and the thalamic one 30.

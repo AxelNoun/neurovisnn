@@ -1,0 +1,13 @@
+# Run of the authors' current implementation (github.com/INM-6/microcircuit-PD14-model, commit
+# b0e24c99 of 21 December 2026) with NEST 3.10.0, from the root of this repository:
+#   microcircuit --params references/pd14/inm6/poisson_optimized.yaml run
+# Only the values below differ from its defaults. Rates: inm6_run_rates.py.
+N_scaling: 1.0
+K_scaling: 1.0
+t_presim: 500.0
+t_sim: 10000.0
+local_num_threads: 8
+rng_seed: 123450
+V0_type: optimized
+CC_type: poisson
+data_path: references/pd14/data/inm6_runs/poisson_optimized
