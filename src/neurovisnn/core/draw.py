@@ -12,7 +12,7 @@ from __future__ import annotations
 import itertools
 import math
 import textwrap
-from collections.abc import Sequence
+from collections.abc import Collection, Sequence
 from dataclasses import dataclass
 from itertools import pairwise
 
@@ -546,6 +546,7 @@ def diagram_svg(
     radius: float | None = None,
     extra: Sequence[str] = (),
     frames: Sequence[RegionFrame] = (),
+    only: Collection[tuple[str, str]] | None = None,
 ) -> str:
     """SVG of the network; with ``state``, of the network at that instant.
 
@@ -557,12 +558,17 @@ def diagram_svg(
     ``extra`` holds SVG elements drawn over the diagram, such as the panels of
     :func:`series_panel`; the caller keeps the nodes clear of them.
     ``frames`` are the regions of the ``anatomy`` layout, drawn under everything.
+    With ``only``, the projections whose key is not in it are left out, and nothing
+    else moves: the curves and the labels are placed as if every projection of
+    ``network`` were drawn.
     """
     width, height = size
     theme = notation.THEME
     if radius is None:
         radius = _auto_radius(positions, frames)
-    defs, body = _network_elements(network, positions, state, radius, size, "nv-clip", frames)
+    defs, body = _network_elements(
+        network, positions, state, radius, size, "nv-clip", frames, only=only
+    )
     out: list[str] = [
         f'<svg xmlns="http://www.w3.org/2000/svg" width="{width}" height="{height}" '
         f'viewBox="0 0 {width} {height}">',
@@ -633,8 +639,12 @@ def _network_elements(
     clip_prefix: str,
     frames: Sequence[RegionFrame] = (),
     header: float = _HEADER_HEIGHT,
+    only: Collection[tuple[str, str]] | None = None,
 ) -> tuple[list[str], list[str]]:
     """Edges, annotations, nodes and labels of one network, and the clip paths they need.
+
+    The geometry is always that of all the projections of ``network``; ``only``
+    names the ones that are drawn.
 
     ``clip_prefix`` keeps the clip paths of two networks drawn in one picture apart.
     """
@@ -723,11 +733,14 @@ def _network_elements(
         elements, covered = annotation_svg(
             points, proj.concept, proj.parameterization, outward=outward
         )
-        annotations += elements
+        if only is None or proj.key in only:
+            annotations += elements
         obstacles += covered
     labels = _place_labels(network, shapes, obstacles, size, frames, header)
 
     for proj in plain:
+        if only is not None and proj.key not in only:
+            continue
         level = state.drive_levels.get(proj.key, 0.0) if state else 0.0
         stroke_width = 3.0 + 7.0 * level if state else 4.0
         dash = ' stroke-dasharray="14 10"' if proj.rule == "probabilistic" else ""
@@ -749,6 +762,8 @@ def _network_elements(
 
     # A modulatory projection ends on the middle of the projection it scales.
     for proj, start, end in modulators:
+        if only is not None and proj.key not in only:
+            continue
         out.append(
             f'<path d="M{start[0]:.2f} {start[1]:.2f}L{end[0]:.2f} {end[1]:.2f}" fill="none" '
             f'stroke="{notation.edge_colour(proj.sign, proj.nature)}" stroke-width="4" '
@@ -806,6 +821,8 @@ def _network_elements(
         # A halo hides a piece of a line, never a tip: the tips are drawn again over it.
         ends = [(proj, *curves[proj.key][-2:]) for proj in plain] + modulators
         for proj, start, end in ends:
+            if only is not None and proj.key not in only:
+                continue
             before = _towards(end, start, 1.0)
             out.append(
                 f'<path d="M{before[0]:.2f} {before[1]:.2f}L{end[0]:.2f} {end[1]:.2f}" '

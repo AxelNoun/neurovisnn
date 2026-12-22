@@ -17,6 +17,7 @@ from neurovisnn.core.scene import Scene
 __all__ = [
     "CONDITIONS",
     "FOOTER",
+    "ROUTES",
     "demo_conditions",
     "demo_design",
     "demo_network",
@@ -134,6 +135,10 @@ def demo_conditions(
         for name in names[1:]
     }
     return recording, design
+
+
+#: Routes of the toy network for the narrative R4: the way through, then the inhibitory loop.
+ROUTES = [["input", "exc", "readout"], ["exc", "inh", "exc"]]
 
 
 def demo_scene() -> Scene:

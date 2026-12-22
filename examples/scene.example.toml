@@ -30,6 +30,12 @@ narrative = "R1"
 # rescue): the conditions to show, in the order of the panels. R3 needs it.
 # conditions = ["control", "weak inhibition"]
 
+# For R4 (one route at a time): chains of populations, two neighbours joined by
+# a projection. The recording is shown once per route. To mark the scene as
+# evidence, the routes must have been fixed before the results were seen.
+# routes = [["input", "exc", "readout"], ["exc", "inh", "exc"]]
+# routes_fixed_before_results = false
+
 # How cells are grouped: label, input_weights, selectivity or clustering.
 grouping = "label"
 grouping_fixed_before_results = false

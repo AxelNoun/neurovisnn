@@ -43,6 +43,16 @@ def test_weight_is_the_mean_over_all_pairs_of_neurons(scripts) -> None:
         assert proj.synapse == scripts.Synapse(0.5, "pA", delay)
 
 
+def test_the_routes_are_chains_of_projections_of_the_article(scripts) -> None:
+    from neurovisnn.core.pipeline import route_networks
+    from neurovisnn.core.scene import Scene
+
+    structure = scripts.microcircuit(FOLDER / "connectivity.toml")
+    scene = Scene(narrative="R4", routes=scripts.ROUTES)
+    drawn = route_networks(structure, scene)
+    assert [len(network.projections) for network in drawn] == [4, 2, 2]
+
+
 def test_a_reduced_run_is_refused(scripts) -> None:
     structure = scripts.microcircuit(FOLDER / "connectivity.toml")
     sizes = {pid: pop.size for pid, pop in structure.populations.items()}

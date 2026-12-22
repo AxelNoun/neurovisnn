@@ -92,6 +92,11 @@ class Scene:
     #: ``within_loops`` leaves out the projections between two local loops; the
     #: footer of the picture and ``numbers.json`` then say how many and which.
     projections_drawn: str = "all"
+    #: Routes shown by the narrative R4, one after the other: each is a list of
+    #: populations, and two neighbours must be joined by a projection of the network.
+    routes: list[list[str]] = field(default_factory=list)
+    #: A route chosen after the activity was seen is already a result.
+    routes_fixed_before_results: bool = False
 
     def problems(self) -> list[str]:
         out: list[str] = []
@@ -136,7 +141,13 @@ class Scene:
                     f"reference_condition is '{self.reference_condition}', but the first of "
                     f"conditions is '{names[0]}': the reference comes first"
                 )
+        out += self._route_problems()
         if self.status == "evidence":
+            if self.narrative == "R4" and not self.routes_fixed_before_results:
+                out.append(
+                    "the routes of narrative 'R4' are chosen by the author: to be evidence, they "
+                    "must be fixed before the results are seen (routes_fixed_before_results = true)"
+                )
             if self.grouping == "clustering":
                 out.append("clusters found in activity are exploratory: they cannot be evidence")
             elif self.grouping not in _SAFE_FOR_EVIDENCE and not self.grouping_fixed_before_results:
@@ -144,6 +155,36 @@ class Scene:
                     f"grouping '{self.grouping}' depends on activity: to be evidence, it must be "
                     "fixed before the results are seen (grouping_fixed_before_results = true) "
                     "or measured on held-out trials"
+                )
+        return out
+
+    def _route_problems(self) -> list[str]:
+        routes = self.routes
+        well_formed = isinstance(routes, list) and all(
+            isinstance(route, list)
+            and len(route) >= 2
+            and all(isinstance(pid, str) and pid for pid in route)
+            for route in routes
+        )
+        if not well_formed:
+            return ["routes must be a list of routes, each a list of at least two populations"]
+        out: list[str] = []
+        if len({tuple(route) for route in routes}) != len(routes):
+            out.append(f"routes holds a route twice: {routes}")
+        if routes and self.narrative != "R4":
+            out.append(
+                f"routes is set, but only narrative 'R4' shows routes, not '{self.narrative}'"
+            )
+        if self.narrative == "R4":
+            if not routes:
+                out.append(
+                    "narrative 'R4' shows one route at a time: name them in routes, "
+                    'for example routes = [["input", "exc", "readout"]]'
+                )
+            if self.projections_drawn != "all":
+                out.append(
+                    "narrative 'R4' draws the projections of one route at a time: "
+                    "leave projections_drawn at 'all'"
                 )
         return out
 
@@ -193,6 +234,8 @@ def _toml_value(name: str, value: object) -> str:
         return json.dumps(value, ensure_ascii=False)
     if isinstance(value, list) and all(isinstance(v, str) for v in value):
         return "[" + ", ".join(json.dumps(v, ensure_ascii=False) for v in value) + "]"
+    if isinstance(value, list) and all(isinstance(v, list) for v in value):
+        return "[" + ", ".join(_toml_value(name, v) for v in value) + "]"
     raise SceneError(f"scene key '{name}' holds a value that cannot be written: {value!r}")
 
 
