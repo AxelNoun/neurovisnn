@@ -30,7 +30,7 @@ Every rendering goes through the same steps, whatever the module:
  video.mp4 (ffmpeg, H.264) + numbers.json       core/pipeline.py  provenance and hashes
 ```
 
-`core/pipeline.py` strings the steps together. For the narratives R2 and R3 the same chain runs once per condition of the design (`core/conditions.py` splits the trials and gives all conditions one scale) and the panels are drawn side by side, each with the projections of its condition (`Design.weight_factors`). Each step is an ordinary function; a module may replace one without touching the others.
+`core/pipeline.py` strings the steps together. For the narratives R2 and R3 the same chain runs once per condition of the design (`core/conditions.py` splits the trials and gives all conditions one scale) and the panels are drawn side by side, each with the projections of its condition (`Design.weight_factors`). For the narrative R4 the chain runs once and the frames are drawn once per route of the scene, with the projections of that route only (`render_routes`). Each step is an ordinary function; a module may replace one without touching the others.
 
 ## Core and modules
 
@@ -81,5 +81,5 @@ A scene is a TOML file holding every choice behind a rendering: layout, speed, b
 ## Reproducibility, precisely
 
 - On one machine, two runs give identical SVG, identical PNG frames and an identical MP4. This is tested.
-- Across machines, SVG files are identical by construction. PNG and MP4 identity across operating systems has **not** been checked yet: `neurovisnn doctor` prints a hash of the rasterised legend so that two machines can be compared.
+- Across systems, the SVG files, the PNG frames and the numbers are the same on Linux, Windows and macOS; the MP4 file is not, because each system has its own ffmpeg build. What was measured, and how to compare two renderings: [reproducibility.md](reproducibility.md).
 - The synthetic demo depends on NumPy's random generator; its numbers may change with a major NumPy version.

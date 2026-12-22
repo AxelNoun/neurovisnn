@@ -15,6 +15,7 @@ from __future__ import annotations
 import json
 from collections.abc import Iterator
 from dataclasses import asdict, dataclass, field
+from itertools import pairwise
 from pathlib import Path
 
 import numpy as np
@@ -45,6 +46,8 @@ __all__ = [
     "region_note",
     "render_all",
     "render_conditions",
+    "render_routes",
+    "route_networks",
     "subtitle_for",
 ]
 
@@ -255,15 +258,23 @@ def render_all(
             still_at_ms=still_at_ms,
             extra_numbers=extra_numbers,
         )
+    if scene.narrative == "R4":
+        return render_routes(
+            network,
+            recording,
+            design,
+            scene,
+            out_dir,
+            footer=footer,
+            video=video,
+            still_at_ms=still_at_ms,
+            extra_numbers=extra_numbers,
+        )
     if scene.narrative != "R1":
         # Rendering R1 under another name would show something the scene did not ask for.
-        hint = (
-            "use neurovisnn.modules.train.narrative.render_training"
-            if scene.narrative == "R5"
-            else "it is not implemented yet"
-        )
         raise NotImplementedError(
-            f"render_all draws the narratives R1, R2 and R3; for '{scene.narrative}', {hint}"
+            f"render_all draws the narratives R1 to R4; for '{scene.narrative}', "
+            "use neurovisnn.modules.train.narrative.render_training"
         )
     network.validate()
     recording.validate(network)
@@ -366,6 +377,245 @@ def render_all(
     }
     if left_out:
         numbers["projections_not_drawn"] = ["->".join(proj.key) for proj in left_out]
+    if extra_numbers is not None:
+        numbers["extra"] = extra_numbers
+    (out / "numbers.json").write_text(json.dumps(numbers, indent=2) + "\n", encoding="utf-8")
+    result.files["numbers"] = "numbers.json"
+    return result
+
+
+#: Longest line that names a route under the title, in characters: beyond it the
+#: line would leave the picture.
+_ROUTE_LINE = 150
+
+
+def route_networks(network: Network, scene: Scene) -> list[Network]:
+    """The network once per route of the scene, with the projections of that route only.
+
+    Every population is kept: its rate is true whatever is drawn around it. All
+    the problems of all the routes are given at once.
+    """
+    problems: list[str] = []
+    out: list[Network] = []
+    for number, route in enumerate(scene.routes, start=1):
+        unknown = sorted({pid for pid in route if pid not in network.populations})
+        if unknown:
+            problems.append(
+                f"route {number} names {unknown}; populations: {sorted(network.populations)}"
+            )
+            continue
+        steps = set(pairwise(route))
+        kept = [proj for proj in network.projections if proj.key in steps]
+        missing = sorted(steps - {proj.key for proj in kept})
+        problems += [
+            f"route {number}: the network has no projection from '{source}' to '{target}'"
+            for source, target in missing
+        ]
+        # A modulatory projection acts on another projection, not on its target
+        # population: a route cannot go through it.
+        problems += [
+            f"route {number}: the projection from '{proj.source}' to '{proj.target}' is "
+            "modulatory, it scales another projection and does not lead to a population"
+            for proj in kept
+            if proj.nature == "modulatory"
+        ]
+        out.append(Network(network.populations, kept, network.name))
+    if problems:
+        raise SceneError("the routes do not fit the network:\n" + "\n".join(problems))
+    return out
+
+
+def _route_line(network: Network, route: list[str], number: int, n_routes: int) -> str:
+    names = " \u2192 ".join(network.populations[pid].name for pid in route)
+    return f"Route {number} of {n_routes}: {names}"
+
+
+def render_routes(
+    network: Network,
+    recording: Recording,
+    design: Design,
+    scene: Scene,
+    out_dir: str | Path,
+    *,
+    footer: str = "",
+    video: bool = True,
+    still_at_ms: float | None = None,
+    extra_numbers: dict[str, object] | None = None,
+) -> Outputs:
+    """Narrative R4: the same recording once per route, the routes one after the other.
+
+    A route is a chain of populations named in the scene. While it is shown, only
+    its projections are drawn. Nothing else changes from one route to the next:
+    the rates, the places of the nodes and the numbers every edge is divided by
+    are those of the whole network, and the labels and the curves are placed once
+    for all the routes, so the same edge has the same place and the same width in
+    every route that holds it. The
+    routes are a choice of the author; the picture does not show that the activity
+    follows them, and its footer says so.
+    """
+    scene.validate()
+    if scene.narrative != "R4":
+        raise SceneError(f"render_routes draws narrative 'R4', the scene says '{scene.narrative}'")
+    network.validate()
+    recording.validate(network)
+    design.validate(recording)
+    if scene.layout not in LAYOUTS:
+        raise NotImplementedError(
+            f"layout '{scene.layout}' is not implemented yet; available: {sorted(LAYOUTS)}"
+        )
+    positions = LAYOUTS[scene.layout](network, *SIZE)
+    frames = region_frames(network, scene)
+    drawn = route_networks(network, scene)
+    n_routes = len(drawn)
+    lines = [
+        _route_line(network, route, number, n_routes)
+        for number, route in enumerate(scene.routes, start=1)
+    ]
+    shared = subtitle_for(scene, recording)
+    too_long = [line for line in lines if len(f"{line} - {shared}") > _ROUTE_LINE]
+    if too_long:
+        raise SceneError(
+            f"a route is too long to be named on the picture ({len(too_long[0])} characters): "
+            "cut it in two routes, or give shorter labels to its populations"
+        )
+    if video:
+        render.require_video()
+    out = Path(out_dir)
+    result = Outputs()
+
+    timeline = build_timeline(network, recording, design, scene.bin_ms)
+    result.audit_problems = (
+        timeline.problems()
+        + audit.check_rates_against_counts(recording, timeline)
+        + audit.check_inputs_against_spikes(network, recording, timeline)
+    )
+    if result.audit_problems:
+        return result
+    out.mkdir(parents=True, exist_ok=True)
+
+    status = "ILLUSTRATION" if scene.status == "illustration" else "EVIDENCE"
+    at_rest = " - ".join(
+        part
+        for part in (
+            status,
+            f"{n_routes} routes shown in turn",
+            region_note(network, scene),
+            footer,
+        )
+        if part
+    )
+    static = diagram_svg(
+        network, positions, title=scene.title, footer=at_rest, size=SIZE, frames=frames
+    )
+    (out / "network.svg").write_text(static, encoding="utf-8")
+    result.files["network"] = "network.svg"
+
+    def footer_of(route: Network) -> str:
+        hidden = len(network.projections) - len(route.projections)
+        notes = (
+            status,
+            f"{hidden} of {len(network.projections)} projections are not on this route "
+            "and are not drawn",
+            "routes chosen by the author, not found in the activity",
+            region_note(network, scene),
+            input_note([timeline], scene),
+            footer,
+        )
+        return " - ".join(part for part in notes if part)
+
+    states = list(
+        frame_states(
+            timeline, fps=scene.fps, slowdown=scene.slowdown, normalisation=scene.normalisation
+        )
+    )
+    per_route = len(states)
+    assert per_route == frame_count(timeline.duration_ms, scene.fps, scene.slowdown)
+    result.n_frames = per_route * n_routes
+
+    # Curves and labels are placed once, on the projections of all the routes
+    # together: nothing jumps when the route changes. The projections of no route
+    # are left out of it; on a dense network they would push the labels around
+    # for edges that are never seen.
+    on_a_route = {proj.key for route in drawn for proj in route.projections}
+    shown = Network(
+        network.populations,
+        [proj for proj in network.projections if proj.key in on_a_route],
+        network.name,
+    )
+
+    def picture(k: int, state: object) -> str:
+        return diagram_svg(
+            shown,
+            positions,
+            only={proj.key for proj in drawn[k].projections},
+            state=state,
+            epochs=timeline.epochs,
+            duration_ms=timeline.duration_ms,
+            title=scene.title,
+            subtitle=f"{lines[k]} - {shared}",
+            footer=footer_of(drawn[k]),
+            size=SIZE,
+            frames=frames,
+        )
+
+    target = timeline.duration_ms / 2 if still_at_ms is None else still_at_ms
+    still_state = min(states, key=lambda s: abs(s.t_ms - target))
+    stills = [picture(k, still_state) for k in range(n_routes)]
+    for k, still in enumerate(stills, start=1):
+        (out / f"still_route_{k}.svg").write_text(still, encoding="utf-8")
+        result.files[f"still_route_{k}_svg"] = f"still_route_{k}.svg"
+
+    if video:
+        for k, still in enumerate(stills, start=1):
+            (out / f"still_route_{k}.png").write_bytes(render.rasterize(still))
+            result.files[f"still_route_{k}_png"] = f"still_route_{k}.png"
+        hashes: list[bytes] = []
+
+        def png_frames() -> Iterator[bytes]:
+            for k in range(n_routes):
+                for state in states:
+                    png = render.rasterize(picture(k, state))
+                    hashes.append(render.sha256_of([png]).encode())
+                    yield png
+
+        render.encode_mp4(png_frames(), out / "video.mp4", fps=scene.fps)
+        result.files["video"] = "video.mp4"
+        result.frames_sha256 = render.sha256_of(hashes)
+
+    _, _, norms = timeline.normalised(scene.normalisation)
+    numbers = {
+        "provenance": audit.provenance(
+            scene=asdict(scene),
+            network=network.name,
+            n_trials=recording.n_trials,
+            dt_ms=recording.dt_ms,
+            n_frames=result.n_frames,
+            frames_sha256=result.frames_sha256,
+            video_sha256=audit.sha256_file(out / "video.mp4") if video else None,
+        ),
+        "audit": {"rates_recounted_from_spikes": "pass", **_input_audit(timeline)},
+        "what_this_is": (
+            "one recording shown once per route; a route is a chain of projections chosen by "
+            "the author, and nothing here measures that the activity follows it"
+        ),
+        "step_ms": timeline.step_ms,
+        "epochs": [asdict(e) for e in timeline.epochs],
+        "routes": [
+            {
+                "populations": route,
+                # In the order of the route; a step taken twice is written once.
+                "projections_drawn": list(
+                    dict.fromkeys("->".join(step) for step in pairwise(scene.routes[k]))
+                ),
+                "first_frame": k * per_route,
+                "n_frames": per_route,
+            }
+            for k, route in enumerate(scene.routes)
+        ],
+        "rates_hz": {pid: _rounded(r) for pid, r in timeline.rates_hz.items()},
+        **_drive_numbers(timeline, timeline.drive_quantity, timeline.drive_unit),
+        "normalisation_divisors": {k: round(v, 6) for k, v in norms.items()},
+    }
     if extra_numbers is not None:
         numbers["extra"] = extra_numbers
     (out / "numbers.json").write_text(json.dumps(numbers, indent=2) + "\n", encoding="utf-8")

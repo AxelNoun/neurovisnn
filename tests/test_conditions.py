@@ -183,11 +183,9 @@ def test_render_all_draws_r2_and_refuses_what_it_does_not_draw(tmp_path: Path) -
     render_all(_network(), _recording(), _design(), _scene(), tmp_path / "r2", video=False)
     numbers = json.loads((tmp_path / "r2" / "numbers.json").read_text(encoding="utf-8"))
     assert [c["name"] for c in numbers["conditions"]] == ["x", "y"]
-    with pytest.raises(NotImplementedError, match="'R4', it is not implemented yet"):
-        render_all(_network(), _recording(), _design(), _scene(narrative="R4"), tmp_path / "r4")
     with pytest.raises(NotImplementedError, match="render_training"):
         render_all(_network(), _recording(), _design(), _scene(narrative="R5"), tmp_path / "r5")
-    assert not (tmp_path / "r4").exists() and not (tmp_path / "r5").exists()
+    assert not (tmp_path / "r5").exists()
 
 
 def test_the_rendering_of_conditions_is_reproducible(tmp_path: Path) -> None:

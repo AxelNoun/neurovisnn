@@ -3,8 +3,9 @@
 Consumes: the two full-scale NWB files of the simulation, spontaneous and
 thalamic (not committed), and ``connectivity.toml``.
 Produces, in ``references/pd14/figures/activity/`` (not committed): ``R1/``, the
-brief thalamic stimulation over time, and ``R2/``, the same clock beside the
-spontaneous run. Each holds the video, a still, the diagram and ``numbers.json``.
+brief thalamic stimulation over time, ``R2/``, the same clock beside the
+spontaneous run, and ``R4/``, the stimulation again, one route at a time. Each holds
+the video, its stills, the diagram and ``numbers.json``.
 Working hypotheses:
 
 * the weight of a projection is the mean absolute weight over all the pairs of
@@ -15,12 +16,16 @@ Working hypotheses:
 * a spontaneous trial is a window of the run at the same place as the pulse in a
   thalamic trial: nothing happens there, so its time 0 is arbitrary;
 * the spontaneous run has no thalamic neuron. Its thalamus is drawn at 0 Hz and
-  its thalamic projections as cut.
+  its thalamic projections as cut;
+* the routes of R4 are ours (``ROUTES``). They were written after the responses of
+  R1 had been seen: an illustration, which cannot be marked as evidence.
 
 Not part of the installed package. Needs ``pip install -e ".[video,formats]"``. Run
 from the root of the repository:
 
     python references/pd14/draw_activity.py SPONTANEOUS.nwb THALAMIC.nwb
+
+``--only R4`` renders one narrative.
 """
 
 from __future__ import annotations
@@ -46,6 +51,13 @@ BIN_MS = 2.0
 SLOWDOWN = 100.0
 STILL_AFTER_PULSE_MS = 7.0  # middle of the bin in which L5e and L2/3e fire most
 SPONTANEOUS, THALAMIC = "spontaneous", "thalamic pulse"
+#: Routes of narrative R4, chains of projections of Table 5: from the thalamus down the
+#: excitatory populations, from the thalamus through layer 6, and the loop of layer 4.
+ROUTES = [
+    [THALAMUS, "L4e", "L2/3e", "L5e", "L6e"],
+    [THALAMUS, "L6e", "L4e"],
+    ["L4e", "L4i", "L4e"],
+]
 
 
 def simulation_info(path: Path) -> dict:
@@ -89,6 +101,7 @@ def main() -> int:
     parser.add_argument("thalamic", type=Path)
     parser.add_argument("--output", type=Path, default=HERE / "figures" / "activity")
     parser.add_argument("--no-video", action="store_true")
+    parser.add_argument("--only", nargs="+", choices=("R1", "R2", "R4"), help="narratives")
     args = parser.parse_args()
     structure = microcircuit(HERE / "connectivity.toml")
     info, info_rest = simulation_info(args.thalamic), simulation_info(args.spontaneous)
@@ -138,8 +151,16 @@ def main() -> int:
             replace(scene, narrative="R2", conditions=[SPONTANEOUS, THALAMIC]),
             f"{source}; no thalamus in the spontaneous run",
         ),
+        "R4": (
+            driven,
+            Design(epochs=epochs),
+            replace(scene, narrative="R4", routes=ROUTES, projections_drawn="all"),
+            source,
+        ),
     }
     for name, (recording, design, view, footer) in runs.items():
+        if args.only and name not in args.only:
+            continue
         result = render_all(
             network,
             recording,

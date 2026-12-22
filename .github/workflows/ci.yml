@@ -39,12 +39,36 @@ jobs:
         run: neurovisnn doctor
       - name: Render the demo
         run: neurovisnn demo -o out/demo
-      - name: Keep the demo
+      - name: Render the other narratives and layouts (one Python version per system)
+        # R1 is the demo above. The two Python versions of a system gave the same
+        # files for R1, R3 and R4 (docs/reproducibility.md): one is enough here.
+        if: matrix.python == '3.13'
+        run: python scripts/render_check_set.py out/check --only r2 r3 r4 motif anatomy r5
+      - name: Keep the demos
         uses: actions/upload-artifact@v7
         with:
           name: demo-${{ matrix.os }}-py${{ matrix.python }}
-          path: out/demo
+          path: out
           retention-days: 14
+
+  same-everywhere:
+    name: Same frames on the three systems
+    needs: test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - name: Fetch the demo of every system
+        uses: actions/download-artifact@v7
+        with:
+          pattern: demo-*
+          path: renders
+      - name: Compare what must be the same (docs/reproducibility.md)
+        run: |
+          python3 scripts/compare_renders.py renders/*/demo
+          for name in r2 r3 r4 motif anatomy r5; do
+            echo "== $name"
+            python3 scripts/compare_renders.py renders/*/check/$name
+          done
 
   core-only:
     name: Core only (numpy, no extras)

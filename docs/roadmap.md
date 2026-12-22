@@ -42,6 +42,7 @@ Exit criteria:
 - the model of Potjans and Diesmann (2014), simulated outside the package (`references/pd14`): done on 16 December 2026 for both conditions at full scale; the rate of L2/3e is 22 % above the published one, mostly because the article rounds the connection probabilities
 - `anatomy` layout: done on 16 December 2026, tried the same day on the simulated activity
 - drive of a projection recomputed as a synaptic input: done on 16 December 2026 for exponential synapses that the network declares, checked against NEST (`references/synaptic_input`); the proxy stays for networks that declare none
+- narrative R4, one route of the circuit at a time: done on 22 December 2026 for routes named in the scene; tried on the demo and on the simulated microcircuit
 - Neo and NWB adapters: written on 15 December 2026, tested on files made with Neo and PyNWB, then on three published data sets on 16 December 2026 (`references/recordings`)
 
 ## 5. Public release
@@ -49,7 +50,7 @@ Exit criteria:
 - documentation site and gallery
 - PyPI release
 - interactive page (same drawing, with a timeline)
-- cross-platform reproducibility statement
+- cross-platform reproducibility statement: written on 22 December 2026 ([reproducibility.md](reproducibility.md)); frames and numbers the same on the three systems for every narrative and every layout, compared at every push; the MP4 file is not
 
 ## 6. Third reference network and article
 
