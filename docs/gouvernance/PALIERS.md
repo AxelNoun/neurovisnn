@@ -63,7 +63,7 @@ Critère de sortie : une personne extérieure reproduit la vidéo à partir du d
 
 - site de documentation, galerie
 - publication sur PyPI
-- page interactive
+- page interactive (faite le 22 décembre 2026, D058 : `page.html`, les images SVG de la vidéo dans un seul fichier, avec une ligne de temps ; les cinq récits)
 - énoncé de reproductibilité entre systèmes (écrit le 22 décembre 2026, `docs/reproducibility.md`, T041 : SVG, images PNG et chiffres identiques sur Linux, Windows et macOS, comparés à chaque push par `scripts/compare_renders.py` sur les cinq récits et les trois dispositions, rendus par `scripts/render_check_set.py` ; le fichier MP4 dépend du ffmpeg de chaque système et n'entre pas dans l'énoncé)
 
 ## Palier 6. Réseau de référence 3 et article

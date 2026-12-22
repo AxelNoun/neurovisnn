@@ -5,10 +5,11 @@ each with its ``numbers.json``, rendered with the video.
 Produces: a report on the standard output, and the exit code 1 when something that
 must be the same on every machine is not.
 Working hypothesis: what must be the same is what is computed before the video
-encoder runs, that is the SVG files, the PNG stills, the hash of the PNG frames
-and every number of ``numbers.json`` except the description of the machine. The
-MP4 file is the work of the ffmpeg build of each machine: its hash is reported
-and never fails the comparison (see ``docs/reproducibility.md``).
+encoder runs, that is the SVG files, the PNG stills, the page of the SVG frames,
+the hash of the PNG frames and every number of ``numbers.json`` except the
+description of the machine. The MP4 file is the work of the ffmpeg build of each
+machine: its hash is reported and never fails the comparison (see
+``docs/reproducibility.md``).
 
 Needs the standard library only. Run from anywhere:
 
@@ -24,8 +25,8 @@ from pathlib import Path
 
 #: Keys of ``provenance`` that describe the machine, not the result.
 MACHINE_KEYS = ("python", "platform", "numpy", "video_sha256")
-#: Files that hold the picture before any encoding.
-PICTURES = (".svg", ".png")
+#: Files that hold the picture before any encoding; the page holds the SVG frames.
+PICTURES = (".svg", ".png", ".html")
 
 
 def _leaves(value: object, path: str = "") -> dict[str, str]:

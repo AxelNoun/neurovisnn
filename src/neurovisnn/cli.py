@@ -139,6 +139,9 @@ def _cmd_scene(args: argparse.Namespace) -> int:
     return 0
 
 
+_PAGE_HELP = "also write page.html: the frames as SVG, with a timeline"
+
+
 def _cmd_demo(args: argparse.Namespace) -> int:
     from neurovisnn import demo
     from neurovisnn.core.pipeline import render_all
@@ -163,6 +166,7 @@ def _cmd_demo(args: argparse.Namespace) -> int:
         footer=demo.FOOTER,
         video=not args.no_video,
         still_at_ms=300.0,
+        page=args.page,
     )
     if result.audit_problems:
         print("AUDIT FAILED, nothing was rendered:")
@@ -212,6 +216,7 @@ def _cmd_render_training(args: argparse.Namespace) -> int:
             frames_per_epoch=args.frames_per_epoch,
             footer=args.footer,
             video=not args.no_video,
+            page=args.page,
             still_at_epoch=args.still_at_epoch,
             extra_numbers={
                 "log_file": Path(args.log).name,
@@ -339,6 +344,7 @@ def _parser() -> argparse.ArgumentParser:
         "(default: that of the scene)",
     )
     demo.add_argument("--no-video", action="store_true", help="write the SVG and JSON only")
+    demo.add_argument("--page", action="store_true", help=_PAGE_HELP)
     demo.set_defaults(run=_cmd_demo)
 
     training = sub.add_parser(
@@ -370,6 +376,7 @@ def _parser() -> argparse.ArgumentParser:
     training.add_argument("--scene", help="scene file (narrative R5) instead of --title")
     training.add_argument("--raw-kinds", action="store_true", help="do not infer E/I from weights")
     training.add_argument("--no-video", action="store_true", help="write the SVG and JSON only")
+    training.add_argument("--page", action="store_true", help=_PAGE_HELP)
     training.set_defaults(run=_cmd_render_training)
 
     sub.add_parser("doctor", help="check the installation").set_defaults(run=_cmd_doctor)

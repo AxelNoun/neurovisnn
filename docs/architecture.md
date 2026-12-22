@@ -75,7 +75,7 @@ A scene is a TOML file holding every choice behind a rendering: layout, speed, b
 ## What is deliberately not here
 
 - **No simulator.** Neurovisnn reads what simulators and training frameworks produce.
-- **No browser in the rendering path.** Frames are rasterised by resvg and encoded by ffmpeg.
+- **No browser in the rendering path.** Frames are rasterised by resvg and encoded by ffmpeg. The interactive page (`core/page.py`) is written as text from the same SVG frames; a browser reads it, none makes it, and its script only shows the frame asked for.
 - **No graph library.** The layout needs a few dozen lines; the strong candidates for more are under licences that would constrain users (see [prior-art.md](prior-art.md)).
 
 ## Reproducibility, precisely

@@ -6,7 +6,7 @@ This page says what a rendering must give again on another machine, what it need
 
 For one scene, one network, one recording and one version of Neurovisnn:
 
-1. **The same on every system**: the SVG files, the PNG stills, the PNG frames that go into the video (their hash is `frames_sha256` in `numbers.json`) and every number of `numbers.json`, except the keys that describe the machine (`python`, `platform`, `numpy`, `video_sha256`).
+1. **The same on every system**: the SVG files, the interactive page (`page.html`), the PNG stills, the PNG frames that go into the video (their hash is `frames_sha256` in `numbers.json`) and every number of `numbers.json`, except the keys that describe the machine (`python`, `platform`, `numpy`, `video_sha256`).
 2. **The same on one system, not across systems**: the file `video.mp4`. It is written by the ffmpeg build that `imageio-ffmpeg` ships for each system, and these builds do not hold the same encoder.
 3. **To cite a rendering**, give `frames_sha256`, not the hash of the video. A video is a lossy copy of the frames; the frames are what the tool vouches for.
 
@@ -28,6 +28,8 @@ Measured on 22 December 2026 with `resvg_py` 0.5.0 and `imageio-ffmpeg` 0.8.2.
 | Legend (`neurovisnn doctor`) | the 8 of the first line | raster hash `be83a62f9b5de0478a73eaae0da9c86b5cd29b85f7aab07c1621742712327b14` |
 
 An item is a file (SVG or PNG) or a leaf of `numbers.json`. The numbers of R3 include the Student and bootstrap intervals of the rates.
+
+The interactive pages were added to the set afterwards, the same day: the seven `page.html` are the same, byte for byte, on Windows 11 (Python 3.14.2) and on Ubuntu 24.04 under WSL2 (Python 3.12.3), and the hashes of the frames above did not change. Each rendering then counts one item more than the table says.
 
 The video of the R1 demo, on the six environments of continuous integration:
 

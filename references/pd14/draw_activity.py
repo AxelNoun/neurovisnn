@@ -33,6 +33,7 @@ from __future__ import annotations
 import argparse
 import json
 import sys
+import tomllib
 from dataclasses import replace
 from pathlib import Path
 
@@ -49,6 +50,10 @@ BEFORE_MS, AFTER_MS = 20.0, 60.0
 DT_MS = 1.0  # shorter than the refractory period (2 ms): no cortical spike is merged
 BIN_MS = 2.0
 SLOWDOWN = 100.0
+#: "connection probabilities >0.04 are shown": legend of Fig. 1 of Potjans and Diesmann (2014).
+#: The projections between two layers above it are drawn as named entries, the others counted.
+#: The threshold is the one of the article: it was not chosen here, and reads no activity.
+SHOWN_ABOVE = 0.04
 STILL_AFTER_PULSE_MS = 7.0  # middle of the bin in which L5e and L2/3e fire most
 SPONTANEOUS, THALAMIC = "spontaneous", "thalamic pulse"
 #: Routes of narrative R4, chains of projections of Table 5: from the thalamus down the
@@ -58,6 +63,26 @@ ROUTES = [
     [THALAMUS, "L6e", "L4e"],
     ["L4e", "L4i", "L4e"],
 ]
+
+
+def shown_between_layers(path: Path) -> list[list[str]]:
+    """Projections between two cortical layers whose probability is above ``SHOWN_ABOVE``."""
+    table = tomllib.loads(path.read_text(encoding="utf-8"))
+    names = table["populations"]
+    return [
+        [source, target]
+        for target, row in table["probability"].items()
+        for source, probability in zip(names, row, strict=True)
+        if probability > SHOWN_ABOVE
+        and THALAMUS not in (source, target)
+        # The layer is the name without its last letter (e or i).
+        and source[:-1] != target[:-1]
+    ]
+
+
+def from_thalamus(network: Network) -> list[list[str]]:
+    """Every projection of the thalamus: as curves they would run across the layers."""
+    return [list(proj.key) for proj in network.projections if proj.source == THALAMUS]
 
 
 def simulation_info(path: Path) -> dict:
@@ -129,7 +154,8 @@ def main() -> int:
     scene = Scene(
         title="Cortical microcircuit: a brief thalamic stimulation",
         layout="anatomy",
-        projections_drawn="within_loops",
+        projections_drawn="named",
+        named=shown_between_layers(HERE / "connectivity.toml") + from_thalamus(network),
         bin_ms=BIN_MS,
         slowdown=SLOWDOWN,
     )
@@ -148,13 +174,20 @@ def main() -> int:
                     SPONTANEOUS: {p.key: 0.0 for p in network.projections if p.source == THALAMUS}
                 },
             ),
-            replace(scene, narrative="R2", conditions=[SPONTANEOUS, THALAMIC]),
+            replace(
+                scene,
+                narrative="R2",
+                conditions=[SPONTANEOUS, THALAMIC],
+                # The panels of R2 are too narrow for named entries.
+                projections_drawn="within_loops",
+                named=[],
+            ),
             f"{source}; no thalamus in the spontaneous run",
         ),
         "R4": (
             driven,
             Design(epochs=epochs),
-            replace(scene, narrative="R4", routes=ROUTES, projections_drawn="all"),
+            replace(scene, narrative="R4", routes=ROUTES, projections_drawn="all", named=[]),
             source,
         ),
     }

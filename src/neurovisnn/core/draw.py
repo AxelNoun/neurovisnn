@@ -18,7 +18,7 @@ from itertools import pairwise
 
 from neurovisnn.core import notation
 from neurovisnn.core.layout import LABEL_ROOM, SMALLEST_RADIUS, Positions, RegionFrame
-from neurovisnn.core.model import Epoch, Network, Projection
+from neurovisnn.core.model import Epoch, ModelError, Network, Projection
 from neurovisnn.core.notation import NodeShape
 from neurovisnn.core.timeline import FrameState
 
@@ -107,6 +107,190 @@ def _frame_loop_sides(
 
 
 _BOWS = (0.16, 0.30, 0.45, 0.60, 0.80)
+
+# Named entries (``projections_drawn = "named"``), all in radii of a node unless said.
+_ENTRY_SIZE = 20.0  # font size of the name of the source, in user units
+_ENTRY_LENGTH = 0.6  # the line of an entry, tip room not included
+_ENTRY_SHORTEST = 44.0  # the same, at least, in user units: room for one bead
+_ENTRY_NAME_GAP = 8.0  # between the free end of an entry and the name, in user units
+_ENTRY_TOP = 0.10  # an entry arrives this far under the top of the shape, in heights of it
+_ENTRY_BASE = 0.04  # and this far above its base
+_PAIR_GAP = 0.80  # between the two lines of a reciprocal pair inside a region
+_TIDY_LOOP = ((0.22, 1.0), (0.34, 1.75))  # a self-loop: where it leaves the node, how far it goes
+_LOOP_FAR = 1.65  # where the compact self-loop ends, from the centre of its node
+_ENTRY_UNDER = 31.0  # a third entry runs this far under the base of its target, in user units
+_NAMED_MARGIN = 9.0  # between a node and its frame, above and under, in user units
+
+
+def _outline_x(shape: NodeShape, y: float, side: float) -> float:
+    """x of the outline of a shape at height ``y``, on its left (-1) or its right (+1)."""
+    corners = shape.outline
+    hits = [
+        ax + (bx - ax) * (y - ay) / (by - ay)
+        for (ax, ay), (bx, by) in zip(corners, (*corners[1:], corners[0]), strict=True)
+        if (ay - y) * (by - y) <= 0 and ay != by
+    ]
+    if not hits:
+        raise ValueError(f"no outline at height {y:.2f}")
+    return max(hits) if side > 0 else min(hits)
+
+
+def _centred(positions: Positions, frames: Sequence[RegionFrame]) -> Positions:
+    """The nodes of each region at mid-height of its frame.
+
+    The layout stands them higher, to leave room for a label under them; with
+    named entries the label is beside the node.
+    """
+    middle = {pid: frame.top + frame.height / 2 for frame in frames for pid in frame.members}
+    return {pid: (x, middle.get(pid, y)) for pid, (x, y) in positions.items()}
+
+
+def _line(start: Point, end: Point) -> list[Point]:
+    """A straight line as the control points of a curve, so that it is drawn like one."""
+    return [start, ((start[0] + end[0]) / 2, (start[1] + end[1]) / 2), end]
+
+
+@dataclass(frozen=True)
+class _Entry:
+    """A named entry: its line, and where the name of its source is written."""
+
+    points: tuple[Point, ...]
+    name_at: Point
+    anchor: str
+
+
+def _entry_sides(frames: Sequence[RegionFrame]) -> dict[str, tuple[float, ...]]:
+    """Sides of each node of a region where entries arrive: the outer one, then the inner one.
+
+    A node between two others in its region has none: both its sides face a neighbour
+    and carry the lines that join them.
+    """
+    sides: dict[str, tuple[float, ...]] = {}
+    for frame in frames:
+        last = len(frame.members) - 1
+        for k, pid in enumerate(frame.members):
+            sides[pid] = (-1.0, 1.0) if k == 0 else (1.0, -1.0) if k == last else ()
+    return sides
+
+
+def _named_entries(
+    network: Network,
+    positions: Positions,
+    shapes: dict[str, NodeShape],
+    radius: float,
+    frames: Sequence[RegionFrame],
+    named: Collection[tuple[str, str]],
+) -> dict[tuple[str, str], _Entry]:
+    """The line and the name of every named entry; refuses those that have no room.
+
+    On the outer side of its target the first entry arrives near the top of the
+    shape and the second near its base, clear of the self-loop between them. A
+    third runs under the base and turns up into it, where the frame leaves the
+    room; the next ones arrive on the inner side, above and under the lines that
+    join the neighbour. The entries of a node follow the order in which their
+    sources are declared, those of an input last.
+    """
+    sides = _entry_sides(frames)
+    bottom = {pid: frame.top + frame.height for frame in frames for pid in frame.members}
+    room = notation.MARKER_LENGTH + _TIP_GAP
+    length = max(_ENTRY_LENGTH * radius, _ENTRY_SHORTEST)
+    order = list(network.populations)
+    arriving: dict[str, list[Projection]] = {}
+    for proj in network.projections:
+        if proj.key in named and proj.nature != "modulatory":
+            arriving.setdefault(proj.target, []).append(proj)
+    entries: dict[tuple[str, str], _Entry] = {}
+    problems: list[str] = []
+    for target, projections in arriving.items():
+        if target not in sides:
+            problems.append(f"population '{target}' has no region: its entries cannot be named")
+            continue
+        shape = shapes[target]
+        cx = positions[target][0]
+        height = shape.y_max - shape.y_min
+        heights = (shape.y_min + _ENTRY_TOP * height, shape.y_max - _ENTRY_BASE * height)
+        # The sources that have a region first, in the order declared; then the inputs.
+        projections.sort(key=lambda proj: (proj.source not in sides, order.index(proj.source)))
+        # The outer side first, top then base; under the base when the frame has the
+        # room; then the inner side, above and under the lines that join the neighbour.
+        slots: list[tuple[float, float]] = []
+        if sides[target]:
+            outer = sides[target][0]
+            slots = [(outer, y) for y in heights]
+            under = shape.y_max + _ENTRY_UNDER
+            if under + 3.0 <= bottom[target]:
+                slots.append((outer, under))
+            slots += [(-outer, y) for y in heights]
+        if len(projections) > len(slots):
+            problems.append(
+                f"population '{target}' would receive {len(projections)} named entries and has "
+                f"room for {len(slots)}: list fewer of them in the scene key named"
+            )
+            continue
+        for proj, (side, y) in zip(projections, slots, strict=False):
+            far = _outline_x(shape, heights[1], side) + side * (room + length)
+            if y > shape.y_max:
+                # Under the base, then up into it: the two control points in the corner.
+                foot = cx + side * 0.30 * radius
+                points = [(far, y), (foot, y), (foot, y), (foot, shape.y_max + room)]
+            else:
+                # Every entry of a node starts in the same column, where the names are read.
+                points = _line((far, y), (_outline_x(shape, y, side) + side * room, y))
+            entries[proj.key] = _Entry(
+                tuple(points),
+                (far + side * _ENTRY_NAME_GAP, y + 0.36 * _ENTRY_SIZE),
+                "start" if side > 0 else "end",
+            )
+    if problems:
+        raise ModelError(f"Network '{network.name}' with named entries", problems)
+    return entries
+
+
+def _tidy_points(
+    proj: Projection,
+    positions: Positions,
+    shapes: dict[str, NodeShape],
+    radius: float,
+    frames: Sequence[RegionFrame],
+    reciprocal: bool,
+) -> list[Point] | None:
+    """With named entries: a compact self-loop and straight lines inside a region.
+
+    None for a projection that keeps the usual curve: one that leaves its
+    region, or that would run through a node standing between its two ends.
+    """
+    frame = next((f for f in frames if {proj.source, proj.target} <= set(f.members)), None)
+    if frame is None:
+        return None
+    room = notation.MARKER_LENGTH + _TIP_GAP
+    src, tgt = positions[proj.source], positions[proj.target]
+    if proj.source == proj.target:
+        sides = _entry_sides([frame])[proj.source]
+        if not sides:
+            return None
+        side = sides[0]
+        (leave, near), (wide, far) = _TIDY_LOOP
+        shape = shapes[proj.source]
+
+        def at(across: float, along: float) -> Point:
+            return (src[0] + side * along * radius, src[1] + across * radius)
+
+        out, back = at(leave, near), at(-leave, near)
+        return [
+            _towards(src, out, shape.boundary(src, out) + _START_GAP),
+            at(wide, far),
+            at(-wide, far),
+            _towards(src, back, shape.boundary(src, back) + room),
+        ]
+    members = list(frame.members)
+    if abs(members.index(proj.source) - members.index(proj.target)) != 1:
+        return None
+    way = 1.0 if tgt[0] > src[0] else -1.0
+    # As the curves do: the line that goes right is the lower one of a pair.
+    y = src[1] + (way * _PAIR_GAP * radius / 2 if reciprocal else 0.0)
+    start = (_outline_x(shapes[proj.source], y, way) + way * _START_GAP, y)
+    end = (_outline_x(shapes[proj.target], y, -way) - way * room, y)
+    return _line(start, end)
 
 
 def _edge_points(
@@ -227,7 +411,9 @@ def annotation_svg(
     return elements, covered
 
 
-def _auto_radius(positions: Positions, frames: Sequence[RegionFrame] = ()) -> float:
+def _auto_radius(
+    positions: Positions, frames: Sequence[RegionFrame] = (), named: bool = False
+) -> float:
     """Node size: as large as the closest pair of nodes allows, 84 at most.
 
     In a region the node leaves room, inside the frame, for its label under it
@@ -238,7 +424,12 @@ def _auto_radius(positions: Positions, frames: Sequence[RegionFrame] = ()) -> fl
         math.hypot(a[0] - b[0], a[1] - b[1]) for i, a in enumerate(points) for b in points[i + 1 :]
     ]
     largest = min(84.0, min(gaps) / 3.3) if gaps else 84.0
-    if frames:
+    if frames and named:
+        # The label stands beside the node, not under it: the node takes the height.
+        room = min(frame.height for frame in frames) - 2 * _NAMED_MARGIN
+        beside = min(gap for gap in gaps if gap > 0) / 2.2 if gaps else 84.0
+        largest = min(84.0, beside, max(SMALLEST_RADIUS, room / 2))
+    elif frames:
         room = min(frame.height for frame in frames) - LABEL_ROOM - 2 * 8.0
         beside = min(frame.width / (2 * len(frame.members)) for frame in frames)
         largest = min(largest, max(SMALLEST_RADIUS, min(room / 2, (beside - 8.0) / _LOOP_REACH)))
@@ -547,6 +738,7 @@ def diagram_svg(
     extra: Sequence[str] = (),
     frames: Sequence[RegionFrame] = (),
     only: Collection[tuple[str, str]] | None = None,
+    named: Collection[tuple[str, str]] | None = None,
 ) -> str:
     """SVG of the network; with ``state``, of the network at that instant.
 
@@ -561,13 +753,17 @@ def diagram_svg(
     With ``only``, the projections whose key is not in it are left out, and nothing
     else moves: the curves and the labels are placed as if every projection of
     ``network`` were drawn.
+    ``named`` holds the keys of the projections drawn as named entries: a short
+    line on the target, with the name of the source at its free end. When it is
+    given, even empty, the lines inside a region are straight and the self-loops
+    compact, which leaves the room the entries need.
     """
     width, height = size
     theme = notation.THEME
     if radius is None:
-        radius = _auto_radius(positions, frames)
+        radius = _auto_radius(positions, frames, named is not None)
     defs, body = _network_elements(
-        network, positions, state, radius, size, "nv-clip", frames, only=only
+        network, positions, state, radius, size, "nv-clip", frames, only=only, named=named
     )
     out: list[str] = [
         f'<svg xmlns="http://www.w3.org/2000/svg" width="{width}" height="{height}" '
@@ -640,6 +836,7 @@ def _network_elements(
     frames: Sequence[RegionFrame] = (),
     header: float = _HEADER_HEIGHT,
     only: Collection[tuple[str, str]] | None = None,
+    named: Collection[tuple[str, str]] | None = None,
 ) -> tuple[list[str], list[str]]:
     """Edges, annotations, nodes and labels of one network, and the clip paths they need.
 
@@ -649,6 +846,8 @@ def _network_elements(
     ``clip_prefix`` keeps the clip paths of two networks drawn in one picture apart.
     """
     theme = notation.THEME
+    if named is not None:
+        positions = _centred(positions, frames)
     shapes = {
         pid: notation.node_shape(pop.kind, *positions[pid], radius)
         for pid, pop in network.populations.items()
@@ -678,7 +877,21 @@ def _network_elements(
     plain = [p for p in network.projections if p.nature != "modulatory"]
     keys = {proj.key for proj in plain}
     loop_sides = _frame_loop_sides(frames, positions, radius)
+    entries = (
+        _named_entries(network, positions, shapes, radius, frames, named)
+        if named is not None
+        else {}
+    )
     for proj in plain:
+        if proj.key in entries:
+            curves[proj.key] = list(entries[proj.key].points)
+            continue
+        if named is not None:
+            reciprocal = (proj.target, proj.source) in keys
+            tidy = _tidy_points(proj, positions, shapes, radius, frames, reciprocal)
+            if tidy is not None:
+                curves[proj.key] = tidy
+                continue
         # Between frames a lone projection may bend either way, the shorter detour
         # first; the two of a reciprocal pair keep to their own side.
         either_way = bool(frames) and (proj.target, proj.source) not in keys
@@ -736,7 +949,27 @@ def _network_elements(
         if only is None or proj.key in only:
             annotations += elements
         obstacles += covered
+    for key, entry in entries.items():
+        # The name of the source of an entry: no label goes over it.
+        reach = 0.62 * _ENTRY_SIZE * len(network.populations[key[0]].name)
+        way = 1.0 if entry.anchor == "start" else -1.0
+        obstacles += [
+            (entry.name_at[0] + way * reach * k / 4, entry.name_at[1] - 0.36 * _ENTRY_SIZE)
+            for k in range(5)
+        ] * 10
     labels = _place_labels(network, shapes, obstacles, size, frames, header)
+    if named is not None:
+        # Beside the node, past its self-loop and between its entries: under it is
+        # where a third entry runs.
+        block = _NAME_SIZE + 10.0 + _VALUE_SIZE
+        for pid, sides in _entry_sides(frames).items():
+            if sides:
+                cx, cy = positions[pid]
+                labels[pid] = _Label(
+                    cx + sides[0] * (_LOOP_FAR * radius + 16.0),
+                    cy - block / 2 + 0.80 * _NAME_SIZE,
+                    "start" if sides[0] > 0 else "end",
+                )
 
     for proj in plain:
         if only is not None and proj.key not in only:
@@ -752,8 +985,10 @@ def _network_elements(
         )
         if state and proj.key in state.bead_phase:
             colour = theme.get(proj.sign, theme["generic"])
-            for i in range(_BEADS):
-                t = (i / _BEADS + state.bead_phase[proj.key]) % 1.0
+            # One bead on the short line of a named entry: four would hide it.
+            beads = 1 if proj.key in entries else _BEADS
+            for i in range(beads):
+                t = (i / beads + state.bead_phase[proj.key]) % 1.0
                 x, y = _bezier(curves[proj.key], 0.04 + 0.92 * t)
                 out.append(
                     f'<circle cx="{x:.2f}" cy="{y:.2f}" r="{5.0 + 6.0 * level:.2f}" '
@@ -771,6 +1006,19 @@ def _network_elements(
         )
 
     out += annotations + region_names
+    for key, entry in entries.items():
+        if only is not None and key not in only:
+            continue
+        source = network.populations[key[0]]
+        name = notation.text(
+            *entry.name_at,
+            source.name,
+            _ENTRY_SIZE,
+            weight="bold",
+            fill=notation.fill_colour(source.kind),
+            anchor=entry.anchor,
+        )
+        out += [notation.halo(name, theme["region"]), name]
 
     crowded = _crowded_values(state, labels) if state else set()
     halos: list[str] = []

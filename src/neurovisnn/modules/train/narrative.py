@@ -32,6 +32,7 @@ from neurovisnn.core import audit, render
 from neurovisnn.core.draw import Series, diagram_svg, series_panel
 from neurovisnn.core.layout import LAYOUTS
 from neurovisnn.core.model import Network
+from neurovisnn.core.page import write_page
 from neurovisnn.core.pipeline import SIZE, Outputs, region_frames, region_note
 from neurovisnn.core.scene import Scene
 from neurovisnn.core.timeline import FrameState
@@ -137,6 +138,7 @@ def render_training(
     extra_numbers: dict[str, object] | None = None,
     traces: Sequence[EpochTrace] = (),
     not_shown: Sequence[str] = _NOT_SHOWN,
+    page: bool = False,
 ) -> Outputs:
     """Render a training run epoch by epoch and write the files into ``out_dir``.
 
@@ -309,6 +311,20 @@ def render_training(
     (out / "still.svg").write_text(still, encoding="utf-8")
     result.files["still_svg"] = "still.svg"
     result.n_frames = log.n_epochs * frames_per_epoch
+    if page:
+        # Each epoch is held for several frames, as in the video; the page writes it once.
+        write_page(
+            out / "page.html",
+            (
+                frame(index, index * frames_per_epoch)
+                for index in range(log.n_epochs)
+                for _ in range(frames_per_epoch)
+            ),
+            title=scene.title,
+            fps=scene.fps,
+            start=still_index * frames_per_epoch,
+        )
+        result.files["page"] = "page.html"
 
     if video:
         (out / "still.png").write_bytes(render.rasterize(still))

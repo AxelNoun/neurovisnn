@@ -5,7 +5,7 @@ log and the exported network of seed 8 of the first reference network
 (``references/shd/results/seed_8_probes.json`` and its probes,
 ``references/shd/data/srnn_seed_8.nir``, all committed).
 Produces, in the folder given: one output folder per rendering, each with its
-video, stills, diagram and ``numbers.json``:
+video, stills, diagram and ``numbers.json`` and its page:
 
     r1, r2, r3, r4   the synthetic demo under each narrative, layout ``flow``
     motif            the synthetic demo, narrative R1, layout ``motif``
@@ -100,7 +100,14 @@ def _demo(narrative: str, layout: str, out: Path) -> list[str]:
         if narrative == "R4":
             scene.routes = [list(route) for route in demo.ROUTES]
     result = render_all(
-        demo.demo_network(), recording, design, scene, out, footer=demo.FOOTER, still_at_ms=300.0
+        demo.demo_network(),
+        recording,
+        design,
+        scene,
+        out,
+        footer=demo.FOOTER,
+        still_at_ms=300.0,
+        page=True,
     )
     return result.audit_problems
 
@@ -109,7 +116,14 @@ def _anatomy(out: Path) -> list[str]:
     scene = Scene(title="Two made-up layers", layout="anatomy", bin_ms=10.0, slowdown=10.0)
     design = Design(epochs=[Epoch("stimulus", *STIMULUS_MS)])
     result = render_all(
-        layered_network(), layered_recording(), design, scene, out, footer=FOOTER, still_at_ms=150.0
+        layered_network(),
+        layered_recording(),
+        design,
+        scene,
+        out,
+        footer=FOOTER,
+        still_at_ms=150.0,
+        page=True,
     )
     return result.audit_problems
 
@@ -126,6 +140,7 @@ def _training(out: Path) -> list[str]:
         TRAINING_TAG,
         "--output",
         str(out),
+        "--page",
     ]
     done = subprocess.run(command, capture_output=True, text=True, check=False)
     if done.returncode != 0:

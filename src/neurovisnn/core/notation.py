@@ -20,12 +20,15 @@ in neuronal network modeling", PLoS Comput Biol 18(9): e1010086, Fig 8:
   typeset the way the article does.
 
 Senk et al. allow additional elements as long as the figure legend defines
-them. Neurovisnn adds three, always drawn in colour so that they cannot be
+them. Neurovisnn adds four, always drawn in colour so that they cannot be
 mistaken for the standard:
 
 * the *modulatory* projection, ending in an open diamond on the projection it
   scales (NIR and the standard notation have no such element);
 * the *region*, a pale frame under the nodes that declare it;
+* the *named entry*, a short line that arrives on its target and carries, at its
+  free end, the name of its source in the colour of that source: a projection
+  from another region, drawn without a line across the picture;
 * activity: the fill level of a node is its firing rate, and beads travelling
   along an edge show its drive. Dashes are never animated, because a dashed
   line already means "probabilistic".
@@ -401,6 +404,19 @@ def legend_svg() -> str:
     out += region_svg(xs[3] - 85, cy - 46, 170, 92, "L4")
     out.append(
         text(xs[3], cy + 92, "frame: declared region", 22, fill=THEME["muted"], anchor="middle")
+    )
+
+    # A named entry, as on a diagram: the name of the source, then the line and its tip.
+    ex = xs[4] - 30
+    out.append(
+        text(ex - 8, cy + 7.2, "L4e", 20, weight="bold", fill=THEME["excitatory"], anchor="end")
+    )
+    out.append(
+        f'<path d="M{ex:.2f} {cy:.2f}L{ex + 91:.2f} {cy:.2f}" fill="none" '
+        f'stroke="{THEME["stroke"]}" stroke-width="4" marker-end="url(#nv-tip-excitatory)"/>'
+    )
+    out.append(
+        text(xs[4], cy + 92, "named entry: from L4e", 22, fill=THEME["muted"], anchor="middle")
     )
 
     out.append(text(32, 1250, "Colour: repeats the shape and the tip", 26, weight="bold"))
