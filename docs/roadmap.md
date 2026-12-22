@@ -56,6 +56,7 @@ Exit criteria:
 
 - a third reference network
 - article describing the method and the three use cases
+- last step, once everything else is settled: find why L2/3e responds two to four times too strongly to the thalamic pulse of the cortical microcircuit (`references/pd14`), starting with other draws of the network; it blocks nothing, and until then Figure 10 is not claimed to be reproduced
 
 ## Later
 

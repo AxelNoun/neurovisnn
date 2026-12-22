@@ -70,3 +70,4 @@ Critère de sortie : une personne extérieure reproduit la vidéo à partir du d
 
 - troisième réseau de référence
 - article : la méthode et les trois cas d'usage
+- en toute dernière étape, une fois le reste réglé (décision d'Axel, 22 décembre 2026) : chercher pourquoi L2/3e répond deux à quatre fois trop fort au stimulus thalamique du microcircuit (T042), en commençant par trois autres réseaux à 120 Hz avec les paramètres des auteurs, soit environ 2 h de calcul ; ne bloque aucun palier, mais ne pas écrire d'ici là que la figure 10 est reproduite
