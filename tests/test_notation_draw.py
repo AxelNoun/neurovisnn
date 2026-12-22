@@ -62,6 +62,7 @@ def test_legend_is_well_formed_and_names_every_element() -> None:
         "unidirectional",
         "bidirectional",
         "modulatory",
+        "named entry",
         "blue: excitatory",
         "red: inhibitory",
         "Senk",

@@ -64,6 +64,10 @@ GROUPINGS = {
 PROJECTIONS_DRAWN = {
     "all": "Every projection",
     "within_loops": "Projections between two different local loops are counted, not drawn",
+    "named": (
+        "Projections between two different local loops are short lines on their target, "
+        "with the name of their source"
+    ),
 }
 
 _SAFE_FOR_EVIDENCE = {"label", "input_weights"}
@@ -92,6 +96,10 @@ class Scene:
     #: ``within_loops`` leaves out the projections between two local loops; the
     #: footer of the picture and ``numbers.json`` then say how many and which.
     projections_drawn: str = "all"
+    #: With ``projections_drawn = "named"``: the projections between two local loops
+    #: that are drawn as named entries, each as ``[source, target]``. Empty: all of
+    #: them. The others are counted, not drawn.
+    named: list[list[str]] = field(default_factory=list)
     #: Routes shown by the narrative R4, one after the other: each is a list of
     #: populations, and two neighbours must be joined by a projection of the network.
     routes: list[list[str]] = field(default_factory=list)
@@ -141,6 +149,7 @@ class Scene:
                     f"reference_condition is '{self.reference_condition}', but the first of "
                     f"conditions is '{names[0]}': the reference comes first"
                 )
+        out += self._named_problems()
         out += self._route_problems()
         if self.status == "evidence":
             if self.narrative == "R4" and not self.routes_fixed_before_results:
@@ -156,6 +165,36 @@ class Scene:
                     "fixed before the results are seen (grouping_fixed_before_results = true) "
                     "or measured on held-out trials"
                 )
+        return out
+
+    def _named_problems(self) -> list[str]:
+        named = self.named
+        well_formed = isinstance(named, list) and all(
+            isinstance(pair, list)
+            and len(pair) == 2
+            and all(isinstance(pid, str) and pid for pid in pair)
+            for pair in named
+        )
+        if not well_formed:
+            return ["named must be a list of projections, each as [source, target]"]
+        out: list[str] = []
+        if len({tuple(pair) for pair in named}) != len(named):
+            out.append(f"named holds a projection twice: {named}")
+        if named and self.projections_drawn != "named":
+            out.append(
+                "named is set, but projections_drawn is "
+                f"'{self.projections_drawn}': set projections_drawn = \"named\""
+            )
+        if self.projections_drawn == "named" and self.narrative in CONDITIONS_SHOWN:
+            out.append(
+                f"narrative '{self.narrative}' shows the conditions side by side, in panels too "
+                'narrow for named entries: set projections_drawn = "within_loops"'
+            )
+        if self.projections_drawn == "named" and self.layout != "anatomy":
+            out.append(
+                "projections_drawn = 'named' places the entries around the frames of the "
+                f"regions: set layout = \"anatomy\", not '{self.layout}'"
+            )
         return out
 
     def _route_problems(self) -> list[str]:

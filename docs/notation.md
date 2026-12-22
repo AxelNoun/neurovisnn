@@ -90,7 +90,7 @@ Every element was compared with Fig 8 of the article, read in full resolution, a
 
 ## The Neurovisnn extensions
 
-The article allows additional elements provided the legend defines them. Neurovisnn adds three, and always draws them **in colour**, while it draws the standard elements in black, so that the two cannot be mistaken. The article itself leaves colour free.
+The article allows additional elements provided the legend defines them. Neurovisnn adds four, and always draws them **in colour**, while it draws the standard elements in black, so that the two cannot be mistaken. The article itself leaves colour free.
 
 ### Modulatory projection
 
@@ -103,6 +103,16 @@ It stands for a projection whose effect is not added to the input of the target,
 A pale sand-coloured frame under the nodes, with the name of the region in its corner. Only the `anatomy` layout draws it. The frames follow the order in which the regions are declared: they show neither a depth nor a distance, and with two regions or more the footer of the picture says so.
 
 The article has no element for a region. The arrangement is the one of Fig 1 of [Potjans and Diesmann (2014)](https://doi.org/10.1093/cercor/bhs358): one band per cortical layer, the excitatory population on the left and the inhibitory one on the right, the thalamic input outside. That figure draws only the connections with a probability above 0.04; Neurovisnn applies no threshold.
+
+### Named entry
+
+A short line that arrives on its target, with the name of its source written at its free end, in bold and in the colour of that source. The line itself keeps the standard signs: black, dashed when the rule is probabilistic, its tip for the sign.
+
+It stands for a projection that enters a region from outside it, and replaces the line that would cross the picture from the source. Nothing about the projection is lost: its source is named instead of joined. The drawing is then read from the target: all the inputs of a population are around it, but what a population sends is not gathered in one place.
+
+Only a scene with `projections_drawn = "named"` draws it, in the `anatomy` layout and not in the panels of R2 and R3, which are too narrow. By default every projection between two local loops in different regions becomes a named entry; the scene key `named` lists them instead, the others between two loops being counted in the footer and named in `numbers.json`, and may add the projections of an input. A population takes five named entries at most, four when its frame leaves no room under it; more are refused, and the message says to list fewer. The lines inside a region are then straight and the label of a node stands beside it.
+
+The article has no such element. Its nearest relative is the off-page connector of circuit diagrams.
 
 ### Activity
 

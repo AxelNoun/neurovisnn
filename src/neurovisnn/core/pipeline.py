@@ -30,7 +30,7 @@ from neurovisnn.core.layout import (
     RegionFrame,
     between_loops,
 )
-from neurovisnn.core.model import Design, Network, Projection, Recording
+from neurovisnn.core.model import Design, ModelError, Network, Projection, Recording
 from neurovisnn.core.page import write_page
 from neurovisnn.core.scene import CONDITIONS_SHOWN, Scene, SceneError
 from neurovisnn.core.timeline import Timeline, frame_count, frame_states
@@ -43,6 +43,7 @@ __all__ = [
     "frames_svg",
     "input_note",
     "left_out_note",
+    "named_entries",
     "region_frames",
     "region_note",
     "render_all",
@@ -140,19 +141,66 @@ def drawn_network(network: Network, scene: Scene) -> tuple[Network, list[Project
     if scene.projections_drawn == "all":
         return network, []
     left_out = between_loops(network)
+    if scene.projections_drawn == "named":
+        # Not strict: a condition may have cut a projection that the scene names.
+        chosen = named_entries(network, scene, strict=False)
+        left_out = [proj for proj in left_out if proj.key not in chosen]
     hidden = {id(proj) for proj in left_out}
     kept = [proj for proj in network.projections if id(proj) not in hidden]
     return Network(network.populations, kept, network.name), left_out
 
 
-def left_out_note(network: Network, left_out: list[Projection]) -> str:
-    """What the picture must say when projections are left out; empty otherwise."""
+def named_entries(network: Network, scene: Scene, *, strict: bool = True) -> set[tuple[str, str]]:
+    """Keys of the projections drawn as named entries; empty unless the scene asks for them.
+
+    Without ``scene.named``: the projections between two local loops
+    (:func:`between_loops`) that enter a region from another one. ``scene.named``
+    lists them instead, and may add a projection that enters a region from a
+    population without one (an input). The choice reads the structure and the
+    scene, never the activity. A projection listed that the network does not have
+    is refused, unless ``strict`` is off: it is then passed over.
+    """
+    if scene.projections_drawn != "named":
+        return set()
+    region = {pid: pop.region for pid, pop in network.populations.items()}
+
+    def enters(proj: Projection) -> bool:
+        apart = region[proj.source] != region[proj.target]
+        return proj.nature != "modulatory" and region[proj.target] is not None and apart
+
+    if not scene.named:
+        return {proj.key for proj in between_loops(network) if enters(proj)}
+    eligible = {proj.key for proj in network.projections if enters(proj)}
+    asked = [(source, target) for source, target in scene.named]
+    problems = [
+        f"named lists '{source}' -> '{target}', which is not a projection of the network "
+        "that enters a region from outside it"
+        for source, target in asked
+        if (source, target) not in eligible
+    ]
+    if problems and strict:
+        raise ModelError(f"Network '{network.name}' with projections_drawn = 'named'", problems)
+    return set(asked) & eligible
+
+
+def _named_or_none(network: Network, scene: Scene) -> set[tuple[str, str]] | None:
+    """The named entries for the drawing functions; None when the scene does not ask for them."""
+    if scene.projections_drawn != "named":
+        return None
+    return named_entries(network, scene)
+
+
+def left_out_note(network: Network, left_out: list[Projection], named: int = 0) -> str:
+    """What the picture must say about the projections between loops; empty when all are drawn."""
+    total = len(network.projections)
+    lines = f"{named} of {total} projections are short lines named after their source"
+    if named and left_out:
+        return f"{lines}, {len(left_out)} that join two loops are not drawn"
+    if named:
+        return lines
     if not left_out:
         return ""
-    return (
-        f"{len(left_out)} of {len(network.projections)} projections join two loops "
-        "and are not drawn"
-    )
+    return f"{len(left_out)} of {total} projections join two loops and are not drawn"
 
 
 def region_note(network: Network, scene: Scene) -> str:
@@ -197,12 +245,14 @@ def frames_svg(
     positions = LAYOUTS[scene.layout](network, *SIZE)
     frames = region_frames(network, scene)
     drawn, _ = drawn_network(network, scene)
+    named = _named_or_none(network, scene)
     for state in frame_states(
         timeline, fps=scene.fps, slowdown=scene.slowdown, normalisation=scene.normalisation
     ):
         yield diagram_svg(
             drawn,
             positions,
+            named=named,
             state=state,
             epochs=timeline.epochs,
             duration_ms=timeline.duration_ms,
@@ -310,9 +360,10 @@ def render_all(
 
     status = "ILLUSTRATION" if scene.status == "illustration" else "EVIDENCE"
     drawn, left_out = drawn_network(network, scene)
+    named = _named_or_none(network, scene)
     notes = (
         status,
-        left_out_note(network, left_out),
+        left_out_note(network, left_out, len(named or ())),
         region_note(network, scene),
     )
     at_rest = " - ".join(part for part in (*notes, footer) if part)
@@ -320,7 +371,7 @@ def render_all(
     subtitle = subtitle_for(scene, recording)
 
     static = diagram_svg(
-        drawn, positions, title=scene.title, footer=at_rest, size=SIZE, frames=frames
+        drawn, positions, title=scene.title, footer=at_rest, size=SIZE, frames=frames, named=named
     )
     (out / "network.svg").write_text(static, encoding="utf-8")
     result.files["network"] = "network.svg"
@@ -337,6 +388,7 @@ def render_all(
     still = diagram_svg(
         drawn,
         positions,
+        named=named,
         state=still_state,
         epochs=timeline.epochs,
         duration_ms=timeline.duration_ms,
@@ -393,6 +445,10 @@ def render_all(
     }
     if left_out:
         numbers["projections_not_drawn"] = ["->".join(proj.key) for proj in left_out]
+    if named:
+        numbers["projections_named"] = [
+            "->".join(proj.key) for proj in network.projections if proj.key in named
+        ]
     if extra_numbers is not None:
         numbers["extra"] = extra_numbers
     (out / "numbers.json").write_text(json.dumps(numbers, indent=2) + "\n", encoding="utf-8")
