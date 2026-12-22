@@ -31,6 +31,7 @@ from neurovisnn.core.layout import (
     between_loops,
 )
 from neurovisnn.core.model import Design, Network, Projection, Recording
+from neurovisnn.core.page import write_page
 from neurovisnn.core.scene import CONDITIONS_SHOWN, Scene, SceneError
 from neurovisnn.core.timeline import Timeline, frame_count, frame_states
 from neurovisnn.modules.circuit.derive import drive_proxy, population_rate, synaptic_input
@@ -234,6 +235,7 @@ def render_all(
     video: bool = True,
     still_at_ms: float | None = None,
     extra_numbers: dict[str, object] | None = None,
+    page: bool = False,
 ) -> Outputs:
     """Run the whole chain and write the files into ``out_dir``.
 
@@ -244,6 +246,9 @@ def render_all(
     ``numbers.json``: figures a module or a script computed on the same data
     and that belong with the rendering, although the picture does not show
     them. It must hold JSON types only.
+
+    With ``page``, the SVG frames are also written in one HTML file with a
+    timeline, ``page.html`` (:mod:`neurovisnn.core.page`); it needs no extra.
     """
     scene.validate()
     if scene.narrative in CONDITIONS_SHOWN:
@@ -257,6 +262,7 @@ def render_all(
             video=video,
             still_at_ms=still_at_ms,
             extra_numbers=extra_numbers,
+            page=page,
         )
     if scene.narrative == "R4":
         return render_routes(
@@ -269,6 +275,7 @@ def render_all(
             video=video,
             still_at_ms=still_at_ms,
             extra_numbers=extra_numbers,
+            page=page,
         )
     if scene.narrative != "R1":
         # Rendering R1 under another name would show something the scene did not ask for.
@@ -341,6 +348,15 @@ def render_all(
     )
     (out / "still.svg").write_text(still, encoding="utf-8")
     result.files["still_svg"] = "still.svg"
+    if page:
+        write_page(
+            out / "page.html",
+            frames_svg(network, timeline, scene, subtitle=subtitle, footer=footer),
+            title=scene.title,
+            fps=scene.fps,
+            start=states.index(still_state),
+        )
+        result.files["page"] = "page.html"
 
     if video:
         (out / "still.png").write_bytes(render.rasterize(still))
@@ -441,6 +457,7 @@ def render_routes(
     video: bool = True,
     still_at_ms: float | None = None,
     extra_numbers: dict[str, object] | None = None,
+    page: bool = False,
 ) -> Outputs:
     """Narrative R4: the same recording once per route, the routes one after the other.
 
@@ -565,6 +582,16 @@ def render_routes(
         (out / f"still_route_{k}.svg").write_text(still, encoding="utf-8")
         result.files[f"still_route_{k}_svg"] = f"still_route_{k}.svg"
 
+    if page:
+        write_page(
+            out / "page.html",
+            (picture(k, state) for k in range(n_routes) for state in states),
+            title=scene.title,
+            fps=scene.fps,
+            start=states.index(still_state),
+        )
+        result.files["page"] = "page.html"
+
     if video:
         for k, still in enumerate(stills, start=1):
             (out / f"still_route_{k}.png").write_bytes(render.rasterize(still))
@@ -666,6 +693,7 @@ def render_conditions(
     video: bool = True,
     still_at_ms: float | None = None,
     extra_numbers: dict[str, object] | None = None,
+    page: bool = False,
 ) -> Outputs:
     """Narratives R2 and R3: the conditions of the design side by side, on one clock.
 
@@ -823,9 +851,19 @@ def render_conditions(
     result.n_frames = len(states)
     assert result.n_frames == frame_count(first.duration_ms, scene.fps, scene.slowdown)
     target = first.duration_ms / 2 if still_at_ms is None else still_at_ms
-    still = picture(min(states, key=lambda s: abs(s[0].t_ms - target)))
+    still_frame = min(states, key=lambda s: abs(s[0].t_ms - target))
+    still = picture(still_frame)
     (out / "still.svg").write_text(still, encoding="utf-8")
     result.files["still_svg"] = "still.svg"
+    if page:
+        write_page(
+            out / "page.html",
+            (picture(frame) for frame in states),
+            title=scene.title,
+            fps=scene.fps,
+            start=states.index(still_frame),
+        )
+        result.files["page"] = "page.html"
 
     if video:
         (out / "still.png").write_bytes(render.rasterize(still))

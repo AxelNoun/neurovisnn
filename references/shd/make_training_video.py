@@ -133,6 +133,7 @@ def main() -> int:
         "--output", type=Path, help="default: references/shd/video/seed_<seed>_training"
     )
     parser.add_argument("--no-video", action="store_true", help="write the SVG and JSON only")
+    parser.add_argument("--page", action="store_true", help="also write page.html")
     parser.add_argument("--tag", default="", help="suffix of the result file (see train_srnn.py)")
     args = parser.parse_args()
     name = f"seed_{args.seed}{args.tag}"
@@ -222,6 +223,7 @@ def main() -> int:
         frames_per_epoch=FRAMES_PER_EPOCH,
         footer=footer,
         video=not args.no_video,
+        page=args.page,
         still_at_epoch=training["kept_epoch"],
         extra_numbers=extra,
         traces=traces,
