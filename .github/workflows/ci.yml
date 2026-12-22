@@ -39,12 +39,33 @@ jobs:
         run: neurovisnn doctor
       - name: Render the demo
         run: neurovisnn demo -o out/demo
-      - name: Keep the demo
+      - name: Render the demo under three conditions, then one route at a time
+        run: |
+          neurovisnn demo --narrative R3 -o out/demo-r3
+          neurovisnn demo --narrative R4 -o out/demo-r4
+      - name: Keep the demos
         uses: actions/upload-artifact@v7
         with:
           name: demo-${{ matrix.os }}-py${{ matrix.python }}
-          path: out/demo
+          path: out
           retention-days: 14
+
+  same-everywhere:
+    name: Same frames on the three systems
+    needs: test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - name: Fetch the demo of every system
+        uses: actions/download-artifact@v7
+        with:
+          pattern: demo-*
+          path: renders
+      - name: Compare what must be the same (docs/reproducibility.md)
+        run: |
+          python3 scripts/compare_renders.py renders/*/demo
+          python3 scripts/compare_renders.py renders/*/demo-r3
+          python3 scripts/compare_renders.py renders/*/demo-r4
 
   core-only:
     name: Core only (numpy, no extras)
