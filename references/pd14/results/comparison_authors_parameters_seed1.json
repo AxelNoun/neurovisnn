@@ -1,0 +1,107 @@
+{
+  "spontaneous_scale1_seed1_connectivity_4_decimals_authors_parameters": {
+    "condition": "spontaneous",
+    "scale": 1.0,
+    "seed": 1,
+    "duration_ms": 60000.0,
+    "sizes": {
+      "L2/3e": 20683,
+      "L2/3i": 5834,
+      "L4e": 21915,
+      "L4i": 5479,
+      "L5e": 4850,
+      "L5i": 1065,
+      "L6e": 14395,
+      "L6i": 2948
+    },
+    "versions": {
+      "nest": "3.10.0",
+      "numpy": "2.5.5",
+      "python": "3.12.3",
+      "platform": "Linux-6.18.33.2-microsoft-standard-WSL2-x86_64-with-glibc2.39"
+    },
+    "populations": {
+      "L2/3e": {
+        "rate_hz": 0.9030016599784042,
+        "mean_cv": 0.9376665485280901,
+        "neurons_in_cv": 18562,
+        "published_hz": 0.86,
+        "relative_difference": 0.05000193020744681
+      },
+      "L2/3i": {
+        "rate_hz": 2.9654725174265795,
+        "mean_cv": 0.9154604095055562,
+        "neurons_in_cv": 5825,
+        "figure_6b_hz": 2.89,
+        "relative_difference": 0.02611505793307245
+      },
+      "L4e": {
+        "rate_hz": 4.385812609323903,
+        "mean_cv": 0.8923399037581662,
+        "neurons_in_cv": 21891,
+        "published_hz": 4.45,
+        "relative_difference": -0.014424132736201578
+      },
+      "L4i": {
+        "rate_hz": 5.87071545902537,
+        "mean_cv": 0.8746422309950671,
+        "neurons_in_cv": 5477,
+        "figure_6b_hz": 5.798,
+        "relative_difference": 0.012541472753599514
+      },
+      "L5e": {
+        "rate_hz": 7.556099656357389,
+        "mean_cv": 0.8406794161525075,
+        "neurons_in_cv": 4846,
+        "published_hz": 7.59,
+        "relative_difference": -0.004466448437761672
+      },
+      "L5i": {
+        "rate_hz": 8.634585289514867,
+        "mean_cv": 0.8065520468289917,
+        "neurons_in_cv": 1063,
+        "figure_6b_hz": 8.607,
+        "relative_difference": 0.003204983096882552
+      },
+      "L6e": {
+        "rate_hz": 1.1121465786731504,
+        "mean_cv": 0.9303829391561734,
+        "neurons_in_cv": 12313,
+        "published_hz": 1.09,
+        "relative_difference": 0.020317962085458996
+      },
+      "L6i": {
+        "rate_hz": 7.824813432835821,
+        "mean_cv": 0.8152151713714897,
+        "neurons_in_cv": 2947,
+        "figure_6b_hz": 7.732,
+        "relative_difference": 0.012003806626464275
+      }
+    },
+    "criterion": {
+      "rates_within_20_percent": {
+        "L2/3e": true,
+        "L4e": true,
+        "L5e": true,
+        "L6e": true
+      },
+      "inhibitory_above_excitatory": {
+        "L2/3": true,
+        "L4": true,
+        "L5": true,
+        "L6": true
+      },
+      "l5e_highest_excitatory": true,
+      "mean_cv_above_0.8": {
+        "L2/3e": true,
+        "L2/3i": true,
+        "L4e": true,
+        "L4i": true,
+        "L5e": true,
+        "L5i": true,
+        "L6e": true,
+        "L6i": true
+      }
+    }
+  }
+}

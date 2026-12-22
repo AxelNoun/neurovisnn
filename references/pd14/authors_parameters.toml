@@ -1,0 +1,16 @@
+# Changes to simulation.toml, read by simulate.py --changes. Sensitivity test only: with
+# connectivity_4_decimals.toml they give the parameters of the implementation of the model by
+# its authors, where these differ from ours.
+#
+# Source: documentation of NEST 3.8, pages "PyNEST Microcircuit: Network Parameters" and
+# "PyNEST Microcircuit: Network" (22 December 2026). Only the values are taken; no code is
+# copied (GPL-2.0-or-later). The background weights are constant there, as in simulation.toml.
+
+[neuron]
+v_init_normal_mv = [-58.0, 10.0]    # "original"; mean, standard deviation; replaces v_init_mv
+
+[synapse]
+l4e_to_l23e_weight_sd_pa = 17.6     # 10 % of the doubled weight
+delay_i_ms = 0.75
+delay_i_sd_ms = 0.375
+delay_min_ms = 0.05                 # half a step; NEST rounds it to one step

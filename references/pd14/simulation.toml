@@ -29,7 +29,9 @@ c_m_pf = 250.0
 v_reset_mv = -65.0
 v_threshold_mv = -50.0
 e_l_mv = -65.0                  # VA18, Table 1; PD14 gives no resting potential
-v_init_mv = [-65.0, -50.0]      # CHOICE: uniform between reset and threshold
+v_init_mv = [-65.0, -50.0]      # CHOICE: uniform between reset and threshold. The authors'
+                                # implementation draws from N(-58, 10) mV: no visible effect
+                                # on the rates (README.md, "Result")
 
 [synapse]                       # PD14, Table 5
 weight_pa = 87.8
@@ -51,7 +53,8 @@ delay_min_ms = 0.1              # PD14: positive, multiples of the step. A small
 rate_hz = 8.0
 # Order of `populations` in connectivity.toml, without Th
 k_ext = [1600, 1500, 2100, 1900, 2000, 1900, 2900, 2100]
-# CHOICE: all background weights equal synapse.weight_pa; PD14 does not say whether they vary
+# All background weights equal synapse.weight_pa. PD14 does not say whether they vary; they do
+# not in the authors' implementation (documentation of NEST 3.8, "PyNEST Microcircuit: Network")
 
 [spontaneous]
 duration_ms = 60000.0           # PD14, Figure 6: 60 s, on 1000 trains per population

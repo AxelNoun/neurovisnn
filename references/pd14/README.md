@@ -46,7 +46,7 @@ The scripts are written from the text of the article; nothing is copied or adapt
 
 `--scale 0.1` runs a reduced network to try the scripts. Its rates are **not comparable** with the article: the recurrent input is not restored, and they come out several times too high. No published value is printed next to them.
 
-`simulation.toml` holds the parameters, each with its source. Those marked `CHOICE` are ours: the main text of the article does not give them. In the thalamic condition one network receives 20 pulses, where the article averages 100 networks.
+`simulation.toml` holds the parameters, each with its source. Those marked `CHOICE` are ours: the article does not give them. In the thalamic condition one network receives 20 pulses, where the article averages 100 networks.
 
 ### Criterion
 
@@ -96,14 +96,44 @@ The rate of L2/3e is steady over the 60 s, and the draw of the network does not 
 | both | 0.910, 0.916 | 2.999, 2.994 |
 | article | 0.86 | 2.89 |
 
-With four decimals L2/3e is 7 to 8 % above the article, and the delay changes it by 2 % at most. What is left is about twice the standard error of the rate in the article, which rests on 1000 neurons (0.03 Hz, from the spread between our neurons); its cause is not established. These runs were decided after the result was seen: they explain it and do not replace it. The criterion is not applied to them (their CVs are not comparable with those of 60 s, since fewer neurons fire the 10 spikes required), and `connectivity.toml` keeps the values of the article. Numbers in `results/sensitivity_10s.json`, except the first one, counted on the first 10 s of the 60 s run. To repeat them:
+With four decimals L2/3e is 7 to 8 % above the article, and the delay changes it by 2 % at most. These runs were decided after the result was seen: they explain it and do not replace it. The criterion is not applied to them (their CVs are not comparable with those of 60 s, since fewer neurons fire the 10 spikes required), and `connectivity.toml` keeps the values of the article. Numbers in `results/sensitivity_10s.json`, except the first one, counted on the first 10 s of the 60 s run. To repeat them:
 
 ```bash
 python references/pd14/simulate.py spontaneous --duration-ms 10000 --seed 2 --output references/pd14/data/seeds --connectivity references/pd14/connectivity_4_decimals.toml
 python references/pd14/simulate.py spontaneous --duration-ms 10000 --seed 2 --output references/pd14/data/seeds --inhibitory-delay-ms 0.75 0.375
 ```
 
-The supplement of the article was read in its preprint, [arXiv:1106.5678](https://arxiv.org/abs/1106.5678): it gives neither the initial potential nor the spread of the background weights, which stay marked `CHOICE`.
+**With the parameters of the authors' own implementation, we find the rates of the authors' own implementation.** The documentation of NEST 3.8 (pages ["PyNEST Microcircuit: Network Parameters"](https://nest-simulator.readthedocs.io/en/v3.8/auto_examples/Potjans_2014/network_params.html) and "PyNEST Microcircuit: Network") prints its parameters and the rates of one run of it, 0.903 Hz for L2/3e. `authors_parameters.toml` holds the values that differ from ours; only values were taken, no code. Numbers in `results/authors_comparison.json`.
+
+| Four decimals and `authors_parameters.toml` | Ours, 60 s, seed 1, Hz | Authors' implementation, Hz | Article, Hz |
+|---|---|---|---|
+| L2/3e | 0.903 | 0.903 | 0.86 |
+| L2/3i | 2.965 | 2.965 | 2.89 (figure) |
+| L4e | 4.386 | 4.414 | 4.45 |
+| L4i | 5.871 | 5.876 | 5.80 (figure) |
+| L5e | 7.556 | 7.569 | 7.59 |
+| L5i | 8.635 | 8.633 | 8.61 (figure) |
+| L6e | 1.112 | 1.105 | 1.09 |
+| L6i | 7.825 | 7.829 | 7.73 (figure) |
+
+The largest difference to the authors' implementation is 0.6 % over 60 s. That L2/3e agrees to the third decimal is partly luck: seed 2, over 10 s, gives 0.881 Hz.
+
+The 5 % left between this run and the article for L2/3e are what drawing 1000 neurons can give. The rates of the article are means over 1000 neurons per population; from the spread between our neurons, their standard error is 0.027 Hz for L2/3e. The article is 1.6 standard errors below the authors' implementation for L2/3e and at most 1.3 for the other populations. This is compatible with chance; it does not prove that nothing else differs.
+
+Two choices of `simulation.toml` were checked against the same source:
+
+- **Initial potential.** The authors' setting "original" is a normal law, -58 +/- 10 mV, where ours is uniform between reset and threshold. On top of the four decimals and the delay of 0.75 ms, it gives 0.908 and 0.928 Hz for L2/3e (seeds 1 and 2, 10 s) against 0.910 and 0.916: no effect larger than the change from one seed to another.
+- **Background weights.** They are all equal in the authors' implementation, as in ours.
+
+The article and its supplement, read in the preprint [arXiv:1106.5678](https://arxiv.org/abs/1106.5678), give neither value.
+
+These runs too were decided after the result. The one of 60 s meets the three points of the criterion (`results/comparison_authors_parameters_seed1.json`), but it does not replace the main run, whose verdict stands. To repeat them:
+
+```bash
+python references/pd14/simulate.py spontaneous --output references/pd14/data/seeds --connectivity references/pd14/connectivity_4_decimals.toml --changes references/pd14/authors_parameters.toml
+python references/pd14/simulate.py spontaneous --duration-ms 10000 --seed 2 --output references/pd14/data/seeds --connectivity references/pd14/connectivity_4_decimals.toml --changes references/pd14/initial_potential.toml --inhibitory-delay-ms 0.75 0.375
+python references/pd14/compare_authors.py RUN_60_S.npz OTHER_RUN.npz --output references/pd14/results/authors_comparison.json
+```
 
 Thalamic condition, described only, in bins of 2 ms over 20 pulses: L4e rises from 4.5 to 7.0 Hz 4 to 6 ms after the onset of the pulse, then L2/3e from 1.0 to 2.7 Hz and L5e from 7.9 to 16.9 Hz between 6 and 8 ms. The rates of L4e, L2/3e and L5e then fall below their level before the pulse. L6e hardly responds (1.1 to 1.5 Hz).
 

@@ -93,6 +93,20 @@ def synapse_spec(nest, syn: dict, source: str, target: str, scale: float) -> dic
     }
 
 
+def initial_potential(nest, cell: dict):
+    if "v_init_normal_mv" in cell:
+        return nest.random.normal(*cell["v_init_normal_mv"])
+    return nest.random.uniform(*cell["v_init_mv"])
+
+
+def with_changes(config: dict, changes: dict) -> dict:
+    """``config`` with some values replaced, section by section."""
+    unknown = set(changes) - set(config)
+    if unknown:
+        raise ValueError(f"sections that simulation.toml does not have: {sorted(unknown)}")
+    return {name: {**section, **changes.get(name, {})} for name, section in config.items()}
+
+
 def simulate(
     condition: str, scale: float, seed: int, table: dict, config: dict, build_only: bool = False
 ) -> tuple:
@@ -126,7 +140,7 @@ def simulate(
                 "E_L": cell["e_l_mv"],
                 "V_reset": cell["v_reset_mv"],
                 "V_th": cell["v_threshold_mv"],
-                "V_m": nest.random.uniform(*cell["v_init_mv"]),
+                "V_m": initial_potential(nest, cell),
             },
         )
         # One generator sends a different train to each of its targets.
@@ -239,6 +253,12 @@ def main() -> int:
         help="another table of probabilities; its name is added to the one of the output",
     )
     parser.add_argument(
+        "--changes",
+        type=Path,
+        help="TOML file of values that replace those of simulation.toml; its name is added to "
+        "the one of the output",
+    )
+    parser.add_argument(
         "--inhibitory-delay-ms",
         type=float,
         nargs=2,
@@ -251,6 +271,9 @@ def main() -> int:
         parser.error("--scale must be above 0 and at most 1")
     table = tomllib.loads(args.connectivity.read_text(encoding="utf-8"))
     config = tomllib.loads((HERE / "simulation.toml").read_text(encoding="utf-8"))
+    if args.changes is not None:
+        changes = tomllib.loads(args.changes.read_text(encoding="utf-8"))
+        config = with_changes(config, changes)
     seed = config["run"]["seed"] if args.seed is None else args.seed
     if args.duration_ms is not None:
         if args.condition != "spontaneous":
@@ -274,9 +297,12 @@ def main() -> int:
 
     arrays, info = simulate(args.condition, args.scale, seed, table, config)
     info["connectivity"] = args.connectivity.name
+    info["changes"] = args.changes.name if args.changes is not None else None
     args.output.mkdir(parents=True, exist_ok=True)
     stem = args.connectivity.stem
     variant = "" if stem == "connectivity" else f"_{stem}"
+    if args.changes is not None:
+        variant += f"_{args.changes.stem}"
     if args.inhibitory_delay_ms is not None:
         variant += f"_delay{args.inhibitory_delay_ms[0]:g}"
     path = args.output / f"{args.condition}_scale{args.scale:g}_seed{seed}{variant}.npz"

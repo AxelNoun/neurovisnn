@@ -1,0 +1,9 @@
+# Changes to simulation.toml, read by simulate.py --changes. Sensitivity test only.
+#
+# Initial membrane potential of the implementation of the model by its authors: normal, the
+# same for all populations, the setting they call "original". Read in the documentation of
+# NEST 3.8, page "PyNEST Microcircuit: Network Parameters" (22 December 2026). Only the
+# values are taken; no code is copied (GPL-2.0-or-later).
+
+[neuron]
+v_init_normal_mv = [-58.0, 10.0]    # mean, standard deviation; replaces v_init_mv

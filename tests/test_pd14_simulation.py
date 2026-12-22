@@ -160,3 +160,22 @@ def test_the_four_decimal_table_rounds_to_the_table_of_the_article():
     for target, row in article["probability"].items():
         # Half of the last decimal of the article; 0.0755 is printed 0.075 there.
         assert fine["probability"][target] == pytest.approx(row, abs=0.00051)
+
+
+def test_changes_replace_values_and_refuse_an_unknown_section():
+    with_changes, config = load("simulate").with_changes, read("simulation.toml")
+    changed = with_changes(config, read("authors_parameters.toml"))
+    assert changed["synapse"]["delay_i_ms"] == 0.75
+    assert changed["synapse"]["weight_pa"] == config["synapse"]["weight_pa"]
+    assert config["synapse"]["delay_i_ms"] == 0.8  # the original is left as it was
+    with pytest.raises(ValueError, match="does not have"):
+        with_changes(config, {"synapses": {}})
+
+
+def test_standard_error_of_a_sample_without_replacement():
+    standard_error = load("compare_authors").standard_error
+    rates = np.arange(10.0)
+    # Oracle: the means of all samples of 2 neurons among 10.
+    means = [(rates[i] + rates[j]) / 2 for i in range(10) for j in range(i)]
+    assert standard_error(rates, 2) == pytest.approx(np.std(means))
+    assert standard_error(rates, 10) == 0.0

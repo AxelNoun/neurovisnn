@@ -1,0 +1,398 @@
+{
+  "runs": {
+    "spontaneous_scale1_seed1_connectivity_4_decimals_authors_parameters": {
+      "duration_ms": 60000.0,
+      "populations": {
+        "L2/3e": {
+          "rate_hz": 0.9030016599784041,
+          "relative_difference_to_authors": 1.8382928061999593e-06,
+          "article_minus_run_in_standard_errors": -1.616935745895753
+        },
+        "L2/3i": {
+          "rate_hz": 2.9654725174265795,
+          "relative_difference_to_authors": 0.00015936506798630568,
+          "article_minus_run_in_standard_errors": -1.2944115928716562
+        },
+        "L4e": {
+          "rate_hz": 4.385812609323903,
+          "relative_difference_to_authors": -0.006385906360692473,
+          "article_minus_run_in_standard_errors": 0.7145954882755293
+        },
+        "L4i": {
+          "rate_hz": 5.870715459025369,
+          "relative_difference_to_authors": -0.0008993432564041726,
+          "article_minus_run_in_standard_errors": -0.684093165291162
+        },
+        "L5e": {
+          "rate_hz": 7.556099656357388,
+          "relative_difference_to_authors": -0.001704365654989104,
+          "article_minus_run_in_standard_errors": 0.25162741868504074
+        },
+        "L5i": {
+          "rate_hz": 8.634585289514867,
+          "relative_difference_to_authors": 0.0001836313581451421,
+          "article_minus_run_in_standard_errors": -0.6781379889225161
+        },
+        "L6e": {
+          "rate_hz": 1.1121465786731504,
+          "relative_difference_to_authors": 0.006467492011900777,
+          "article_minus_run_in_standard_errors": -0.5551300229740853
+        },
+        "L6i": {
+          "rate_hz": 7.82481343283582,
+          "relative_difference_to_authors": -0.0005347512024753698,
+          "article_minus_run_in_standard_errors": -0.7831147913674515
+        }
+      }
+    },
+    "spontaneous_scale1_seed2_connectivity_4_decimals_authors_parameters": {
+      "duration_ms": 10000.0,
+      "populations": {
+        "L2/3e": {
+          "rate_hz": 0.8812648068462025,
+          "relative_difference_to_authors": -0.024069981344183367,
+          "article_minus_run_in_standard_errors": -0.7995930002809526
+        },
+        "L2/3i": {
+          "rate_hz": 2.962324305793623,
+          "relative_difference_to_authors": -0.0009024263765182727,
+          "article_minus_run_in_standard_errors": -1.2404173473706168
+        },
+        "L4e": {
+          "rate_hz": 4.38912616929044,
+          "relative_difference_to_authors": -0.005635213119519533,
+          "article_minus_run_in_standard_errors": 0.6777057662089823
+        },
+        "L4i": {
+          "rate_hz": 5.872348968789925,
+          "relative_difference_to_authors": -0.0006213463597812829,
+          "article_minus_run_in_standard_errors": -0.6994609135024358
+        },
+        "L5e": {
+          "rate_hz": 7.6706804123711345,
+          "relative_difference_to_authors": 0.013433797380252965,
+          "article_minus_run_in_standard_errors": -0.5988554015091075
+        },
+        "L5i": {
+          "rate_hz": 8.62131455399061,
+          "relative_difference_to_authors": -0.0013535788265248705,
+          "article_minus_run_in_standard_errors": -0.3518992559524712
+        },
+        "L6e": {
+          "rate_hz": 1.1262799583188607,
+          "relative_difference_to_authors": 0.019257880831548224,
+          "article_minus_run_in_standard_errors": -0.90939979453644
+        },
+        "L6i": {
+          "rate_hz": 7.834565807327001,
+          "relative_difference_to_authors": 0.0007109218708649667,
+          "article_minus_run_in_standard_errors": -0.8654006036863224
+        }
+      }
+    },
+    "spontaneous_scale1_seed1_connectivity_4_decimals_initial_potential_delay0.75": {
+      "duration_ms": 10000.0,
+      "populations": {
+        "L2/3e": {
+          "rate_hz": 0.9077068123579752,
+          "relative_difference_to_authors": 0.005212416786240626,
+          "article_minus_run_in_standard_errors": -1.793857499061464
+        },
+        "L2/3i": {
+          "rate_hz": 2.976671237572849,
+          "relative_difference_to_authors": 0.003936336449527511,
+          "article_minus_run_in_standard_errors": -1.4864782374851517
+        },
+        "L4e": {
+          "rate_hz": 4.395587497148072,
+          "relative_difference_to_authors": -0.004171387143617533,
+          "article_minus_run_in_standard_errors": 0.6057720781948985
+        },
+        "L4i": {
+          "rate_hz": 5.875707245847782,
+          "relative_difference_to_authors": -4.9822013651779073e-05,
+          "article_minus_run_in_standard_errors": -0.7310549433445992
+        },
+        "L5e": {
+          "rate_hz": 7.566907216494846,
+          "relative_difference_to_authors": -0.00027649405537777394,
+          "article_minus_run_in_standard_errors": 0.17140762833891707
+        },
+        "L5i": {
+          "rate_hz": 8.632863849765258,
+          "relative_difference_to_authors": -1.577090637572276e-05,
+          "article_minus_run_in_standard_errors": -0.6358192853532829
+        },
+        "L6e": {
+          "rate_hz": 1.101194859326155,
+          "relative_difference_to_authors": -0.003443566220674321,
+          "article_minus_run_in_standard_errors": -0.28061230615518695
+        },
+        "L6i": {
+          "rate_hz": 7.831207598371778,
+          "relative_difference_to_authors": 0.0002819770560451573,
+          "article_minus_run_in_standard_errors": -0.8370656630965261
+        }
+      }
+    },
+    "spontaneous_scale1_seed2_connectivity_4_decimals_initial_potential_delay0.75": {
+      "duration_ms": 10000.0,
+      "populations": {
+        "L2/3e": {
+          "rate_hz": 0.9283179422714305,
+          "relative_difference_to_authors": 0.028037588340454667,
+          "article_minus_run_in_standard_errors": -2.568871131956198
+        },
+        "L2/3i": {
+          "rate_hz": 2.983236201576962,
+          "relative_difference_to_authors": 0.0061504895706450124,
+          "article_minus_run_in_standard_errors": -1.5990724082304926
+        },
+        "L4e": {
+          "rate_hz": 4.375058179329226,
+          "relative_difference_to_authors": -0.008822342698408092,
+          "article_minus_run_in_standard_errors": 0.8343240996464356
+        },
+        "L4i": {
+          "rate_hz": 5.872732250410659,
+          "relative_difference_to_authors": -0.0005561180376686403,
+          "article_minus_run_in_standard_errors": -0.7030667538648604
+        },
+        "L5e": {
+          "rate_hz": 7.460144329896907,
+          "relative_difference_to_authors": -0.014381776998691143,
+          "article_minus_run_in_standard_errors": 0.9638618243558237
+        },
+        "L5i": {
+          "rate_hz": 8.637464788732395,
+          "relative_difference_to_authors": 0.0005171769642529078,
+          "article_minus_run_in_standard_errors": -0.7489256385292334
+        },
+        "L6e": {
+          "rate_hz": 1.095908301493574,
+          "relative_difference_to_authors": -0.008227781453779226,
+          "article_minus_run_in_standard_errors": -0.14809852087184505
+        },
+        "L6i": {
+          "rate_hz": 7.823168249660787,
+          "relative_difference_to_authors": -0.0007448908339778848,
+          "article_minus_run_in_standard_errors": -0.7692335325936657
+        }
+      }
+    },
+    "spontaneous_scale1_seed1_connectivity_4_decimals_delay0.75": {
+      "duration_ms": 10000.0,
+      "populations": {
+        "L2/3e": {
+          "rate_hz": 0.9099211913165403,
+          "relative_difference_to_authors": 0.0076646636949504465,
+          "article_minus_run_in_standard_errors": -1.8771219240827623
+        },
+        "L2/3i": {
+          "rate_hz": 2.9990915323962977,
+          "relative_difference_to_authors": 0.011497987317469649,
+          "article_minus_run_in_standard_errors": -1.8710034994562317
+        },
+        "L4e": {
+          "rate_hz": 4.390645676477298,
+          "relative_difference_to_authors": -0.005290965909085066,
+          "article_minus_run_in_standard_errors": 0.6607891573751659
+        },
+        "L4i": {
+          "rate_hz": 5.882460302974995,
+          "relative_difference_to_authors": 0.0010994388997609406,
+          "article_minus_run_in_standard_errors": -0.7945864163967794
+        },
+        "L5e": {
+          "rate_hz": 7.755876288659794,
+          "relative_difference_to_authors": 0.024689693309524863,
+          "article_minus_run_in_standard_errors": -1.2312271160594763
+        },
+        "L5i": {
+          "rate_hz": 8.653708920187794,
+          "relative_difference_to_authors": 0.002398809242186495,
+          "article_minus_run_in_standard_errors": -1.148260314027954
+        },
+        "L6e": {
+          "rate_hz": 1.109871483153873,
+          "relative_difference_to_authors": 0.004408582039703957,
+          "article_minus_run_in_standard_errors": -0.49810207989880173
+        },
+        "L6i": {
+          "rate_hz": 7.849287652645863,
+          "relative_difference_to_authors": 0.002591346614620349,
+          "article_minus_run_in_standard_errors": -0.9896164038476856
+        }
+      }
+    },
+    "spontaneous_scale1_seed2_connectivity_4_decimals_delay0.75": {
+      "duration_ms": 10000.0,
+      "populations": {
+        "L2/3e": {
+          "rate_hz": 0.9160905091137649,
+          "relative_difference_to_authors": 0.014496687833626565,
+          "article_minus_run_in_standard_errors": -2.109098793792748
+        },
+        "L2/3i": {
+          "rate_hz": 2.9936235858758997,
+          "relative_difference_to_authors": 0.00965382322964592,
+          "article_minus_run_in_standard_errors": -1.7772240204281113
+        },
+        "L4e": {
+          "rate_hz": 4.384768423454256,
+          "relative_difference_to_authors": -0.006622468632927925,
+          "article_minus_run_in_standard_errors": 0.7262203651167796
+        },
+        "L4i": {
+          "rate_hz": 5.878463223215915,
+          "relative_difference_to_authors": 0.00041920068344358796,
+          "article_minus_run_in_standard_errors": -0.7569826526172443
+        },
+        "L5e": {
+          "rate_hz": 7.647113402061856,
+          "relative_difference_to_authors": 0.010320174667968862,
+          "article_minus_run_in_standard_errors": -0.42392779508822503
+        },
+        "L5i": {
+          "rate_hz": 8.647042253521127,
+          "relative_difference_to_authors": 0.0016265786541327376,
+          "article_minus_run_in_standard_errors": -0.9843715165689235
+        },
+        "L6e": {
+          "rate_hz": 1.1063980548801666,
+          "relative_difference_to_authors": 0.0012652080363499962,
+          "article_minus_run_in_standard_errors": -0.41103651795179447
+        },
+        "L6i": {
+          "rate_hz": 7.840909090909091,
+          "relative_difference_to_authors": 0.0015211509655244093,
+          "article_minus_run_in_standard_errors": -0.9189221581337247
+        }
+      }
+    },
+    "spontaneous_scale1_seed1_connectivity_4_decimals": {
+      "duration_ms": 10000.0,
+      "populations": {
+        "L2/3e": {
+          "rate_hz": 0.9229608857515833,
+          "relative_difference_to_authors": 0.02210507835169806,
+          "article_minus_run_in_standard_errors": -2.367436671424326
+        },
+        "L2/3i": {
+          "rate_hz": 3.002056907781968,
+          "relative_difference_to_authors": 0.012498113923092191,
+          "article_minus_run_in_standard_errors": -1.9218619630043945
+        },
+        "L4e": {
+          "rate_hz": 4.387529089664614,
+          "relative_difference_to_authors": -0.00599703451186806,
+          "article_minus_run_in_standard_errors": 0.6954859857039802
+        },
+        "L4i": {
+          "rate_hz": 5.887333455010038,
+          "relative_difference_to_authors": 0.001928770423764048,
+          "article_minus_run_in_standard_errors": -0.840432101004698
+        },
+        "L5e": {
+          "rate_hz": 7.693278350515464,
+          "relative_difference_to_authors": 0.016419388362460596,
+          "article_minus_run_in_standard_errors": -0.7665900092407626
+        },
+        "L5i": {
+          "rate_hz": 8.658497652582161,
+          "relative_difference_to_authors": 0.0029535100871262987,
+          "article_minus_run_in_standard_errors": -1.2659832530478208
+        },
+        "L6e": {
+          "rate_hz": 1.1089058700937826,
+          "relative_difference_to_authors": 0.0035347240667715774,
+          "article_minus_run_in_standard_errors": -0.4738978536775339
+        },
+        "L6i": {
+          "rate_hz": 7.851797829036634,
+          "relative_difference_to_authors": 0.002911972031758081,
+          "article_minus_run_in_standard_errors": -1.0107960564097416
+        }
+      }
+    },
+    "spontaneous_scale1_seed2_connectivity_4_decimals": {
+      "duration_ms": 10000.0,
+      "populations": {
+        "L2/3e": {
+          "rate_hz": 0.9298119228351787,
+          "relative_difference_to_authors": 0.029692051866200053,
+          "article_minus_run_in_standard_errors": -2.625047348837385
+        },
+        "L2/3i": {
+          "rate_hz": 3.0091189578333912,
+          "relative_difference_to_authors": 0.014879918324921304,
+          "article_minus_run_in_standard_errors": -2.042981540934135
+        },
+        "L4e": {
+          "rate_hz": 4.391850330823637,
+          "relative_difference_to_authors": -0.005018049201713448,
+          "article_minus_run_in_standard_errors": 0.6473777918132142
+        },
+        "L4i": {
+          "rate_hz": 5.884504471618909,
+          "relative_difference_to_authors": 0.0014473232843614792,
+          "article_minus_run_in_standard_errors": -0.8138175649963634
+        },
+        "L5e": {
+          "rate_hz": 7.6773608247422676,
+          "relative_difference_to_authors": 0.0143163990939712,
+          "article_minus_run_in_standard_errors": -0.6484411797071451
+        },
+        "L5i": {
+          "rate_hz": 8.65868544600939,
+          "relative_difference_to_authors": 0.002975263061437472,
+          "article_minus_run_in_standard_errors": -1.2705998388916933
+        },
+        "L6e": {
+          "rate_hz": 1.103959708232025,
+          "relative_difference_to_authors": -0.0009414405140045767,
+          "article_minus_run_in_standard_errors": -0.3499164934649994
+        },
+        "L6i": {
+          "rate_hz": 7.853799185888738,
+          "relative_difference_to_authors": 0.0031676058102871885,
+          "article_minus_run_in_standard_errors": -1.0276825361551805
+        }
+      }
+    }
+  },
+  "article_against_authors": {
+    "L2/3e": {
+      "standard_error_hz": 0.02659453851988532,
+      "difference_in_standard_errors": -1.6168733278769998
+    },
+    "L2/3i": {
+      "standard_error_hz": 0.05830642883778824,
+      "difference_in_standard_errors": -1.2863075563872028
+    },
+    "L4e": {
+      "standard_error_hz": 0.0898233920158033,
+      "difference_in_standard_errors": 0.4007864676683188
+    },
+    "L4i": {
+      "standard_error_hz": 0.1062946725895447,
+      "difference_in_standard_errors": -0.7338091185547571
+    },
+    "L5e": {
+      "standard_error_hz": 0.13472436278911587,
+      "difference_in_standard_errors": 0.15587381202070497
+    },
+    "L5i": {
+      "standard_error_hz": 0.04067798879501982,
+      "difference_in_standard_errors": -0.6391663100901135
+    },
+    "L6e": {
+      "standard_error_hz": 0.03989439907159217,
+      "difference_in_standard_errors": -0.375992629268128
+    },
+    "L6i": {
+      "standard_error_hz": 0.11851829879723262,
+      "difference_in_standard_errors": -0.8184390173027396
+    }
+  }
+}
