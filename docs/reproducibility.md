@@ -19,15 +19,15 @@ Measured on 22 December 2026 with `resvg_py` 0.5.0 and `imageio-ffmpeg` 0.8.2.
 | Rendering | Environments | Result |
 |---|---|---|
 | Synthetic demo, narrative R1 (180 frames) | 8: Ubuntu x86_64 (Python 3.11, 3.13), Windows Server x86_64 (3.11, 3.13) and macOS arm64 (3.11, 3.13) in continuous integration at commit `1149264`; Windows 11 x86_64 (3.14.2); Ubuntu 24.04 under WSL2 (3.12.3). NumPy 2.4.6, 2.5.3 and 2.5.5 | 43 items the same, `frames_sha256` = `f24428c513d5efaa23fbd229920a6388a6ee73c15e6982c03a6ac01fbb345bd6` |
-| Synthetic demo, narrative R3 (180 frames) | 2: Windows 11 (3.14.2, NumPy 2.5.5); Ubuntu 24.04 under WSL2 (3.12.3, NumPy 2.5.3) | 46 items the same, `frames_sha256` = `1efe66acb0376305194a084bbe84cbeed05544d1b6d4d3b7f242cb28c59be820` |
-| Synthetic demo, narrative R4 (360 frames) | the same 2 | 47 items the same, `frames_sha256` = `0edb3ee29483cd64efa37ac40abd95a15f8188f8f8fce2d6720952f028fb5aa3` |
-| Legend (`neurovisnn doctor`) | the same 8 as the first line | raster hash `be83a62f9b5de0478a73eaae0da9c86b5cd29b85f7aab07c1621742712327b14` |
+| Synthetic demo, narrative R3 (180 frames) | 8: Windows 11 (3.14.2) and Ubuntu 24.04 under WSL2 (3.12.3), then the six environments of continuous integration at commit `eba7733` | 46 items the same, `frames_sha256` = `1efe66acb0376305194a084bbe84cbeed05544d1b6d4d3b7f242cb28c59be820` |
+| Synthetic demo, narrative R4 (360 frames) | the same 8 as R3 | 47 items the same, `frames_sha256` = `0edb3ee29483cd64efa37ac40abd95a15f8188f8f8fce2d6720952f028fb5aa3` |
+| Legend (`neurovisnn doctor`) | the 8 of the first line | raster hash `be83a62f9b5de0478a73eaae0da9c86b5cd29b85f7aab07c1621742712327b14` |
 
 An item is a file (SVG or PNG) or a leaf of `numbers.json`. The numbers of R3 include the Student and bootstrap intervals of the rates.
 
 The video of the R1 demo, on the six environments of continuous integration:
 
-- three different files, one per system; the two Python versions of a system give the same file, and so do our two machines and the continuous integration of the same system;
+- three different files, one per system, as for the R3 and R4 demos; the two Python versions of a system give the same file, and so do our two machines and the continuous integration of the same system;
 - the macOS build encodes with x264 core 164, the Linux and Windows builds with core 165 (read in the files);
 - decoded, the Linux and Windows videos hold the same pictures, bit for bit, although the files differ; the macOS video does not. Between the decoded macOS and Linux videos: PSNR 57.5 dB on average over the three planes (55.9 dB for the worst frame), SSIM 0.99984, and at most 59 levels of 255 for one luma sample.
 
