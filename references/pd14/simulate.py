@@ -255,8 +255,10 @@ def main() -> int:
     parser.add_argument(
         "--changes",
         type=Path,
-        help="TOML file of values that replace those of simulation.toml; its name is added to "
-        "the one of the output",
+        nargs="+",
+        default=[],
+        help="TOML files of values that replace those of simulation.toml, applied in order; "
+        "their names are added to the one of the output",
     )
     parser.add_argument(
         "--inhibitory-delay-ms",
@@ -271,9 +273,8 @@ def main() -> int:
         parser.error("--scale must be above 0 and at most 1")
     table = tomllib.loads(args.connectivity.read_text(encoding="utf-8"))
     config = tomllib.loads((HERE / "simulation.toml").read_text(encoding="utf-8"))
-    if args.changes is not None:
-        changes = tomllib.loads(args.changes.read_text(encoding="utf-8"))
-        config = with_changes(config, changes)
+    for path in args.changes:
+        config = with_changes(config, tomllib.loads(path.read_text(encoding="utf-8")))
     seed = config["run"]["seed"] if args.seed is None else args.seed
     if args.duration_ms is not None:
         if args.condition != "spontaneous":
@@ -297,12 +298,12 @@ def main() -> int:
 
     arrays, info = simulate(args.condition, args.scale, seed, table, config)
     info["connectivity"] = args.connectivity.name
-    info["changes"] = args.changes.name if args.changes is not None else None
+    info["changes"] = [path.name for path in args.changes]
     args.output.mkdir(parents=True, exist_ok=True)
     stem = args.connectivity.stem
     variant = "" if stem == "connectivity" else f"_{stem}"
-    if args.changes is not None:
-        variant += f"_{args.changes.stem}"
+    for path in args.changes:
+        variant += f"_{path.stem}"
     if args.inhibitory_delay_ms is not None:
         variant += f"_delay{args.inhibitory_delay_ms[0]:g}"
     path = args.output / f"{args.condition}_scale{args.scale:g}_seed{seed}{variant}.npz"

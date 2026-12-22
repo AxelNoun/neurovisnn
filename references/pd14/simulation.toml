@@ -60,7 +60,9 @@ k_ext = [1600, 1500, 2100, 1900, 2000, 1900, 2900, 2100]
 duration_ms = 60000.0           # PD14, Figure 6: 60 s, on 1000 trains per population
 
 [thalamic]
-rate_hz = 15.0                  # PD14, Table 5
+# PD14, Table 5. The first public code of the authors uses 120 and says that this rate gives the
+# results shown in the article: see thalamic_120_hz.toml and README.md.
+rate_hz = 15.0
 duration_ms = 10.0              # PD14, Figure 10
 # PD14 averages 100 instantiations of network and input. Here one network is stimulated
 # several times, so the trials share their wiring: a departure from the article.

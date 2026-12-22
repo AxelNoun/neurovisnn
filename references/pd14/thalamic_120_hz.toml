@@ -1,0 +1,10 @@
+# Changes to simulation.toml, read by simulate.py --changes.
+#
+# Table 5 of the article gives the thalamic neurons 15 spikes/s. The first public release of
+# the model by its authors (NEST 2.4.0, June 2014, examples/nest/Potjans_2014,
+# network_params.sli) uses 120, and says that this rate reproduces the results shown in the
+# paper and is not the one of the text. Only the value is taken; no code is copied
+# (GPL-2.0-or-later).
+
+[thalamic]
+rate_hz = 120.0

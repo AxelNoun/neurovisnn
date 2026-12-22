@@ -135,7 +135,31 @@ python references/pd14/simulate.py spontaneous --duration-ms 10000 --seed 2 --ou
 python references/pd14/compare_authors.py RUN_60_S.npz OTHER_RUN.npz --output references/pd14/results/authors_comparison.json
 ```
 
-Thalamic condition, described only, in bins of 2 ms over 20 pulses: L4e rises from 4.5 to 7.0 Hz 4 to 6 ms after the onset of the pulse, then L2/3e from 1.0 to 2.7 Hz and L5e from 7.9 to 16.9 Hz between 6 and 8 ms. The rates of L4e, L2/3e and L5e then fall below their level before the pulse. L6e hardly responds (1.1 to 1.5 Hz).
+Thalamic condition at 15 Hz, the rate of Table 5, described only, in bins of 2 ms over 20 pulses: L4e rises from 4.5 to 7.0 Hz 4 to 6 ms after the onset of the pulse, then L2/3e from 1.0 to 2.7 Hz and L5e from 7.9 to 16.9 Hz between 6 and 8 ms. The rates of L4e, L2/3e and L5e then fall below their level before the pulse. L6e hardly responds (1.1 to 1.5 Hz).
+
+**This response is far weaker than the one of Figure 10, and the rate of Table 5 is the likely reason.** The first public code of the authors (NEST 2.4.0, June 2014) uses 120 Hz for the thalamic neurons and says that this rate, not the one of the text, gives the results shown in the article. Two runs at 120 Hz were decided after this was seen: one with nothing else changed (`thalamic_120_hz.toml`), one with the four decimals and `authors_parameters.toml` as well. `compare_figure_10.py` reads the vector drawings of the figure and counts our spikes in the same way; numbers in `results/figure_10.json`. The rates of both runs, counted twice by `compare.py`, are in `results/comparison_thalamic_120_hz_seed1.json`.
+
+| Extra spikes per 100 neurons in the 20 ms after the onset | Figure 10B | 15 Hz | 120 Hz | 120 Hz, authors' parameters |
+|---|---|---|---|---|
+| L2/3e | 5.5 | 0.2 +/- 0.8 | 22.7 +/- 8.8 | 12.8 +/- 4.7 |
+| L4e | 5.8 | 0.7 +/- 1.7 | 5.8 +/- 1.0 | 6.1 +/- 1.2 |
+| L5e | 41.0 | 1.8 +/- 2.9 | 56.8 +/- 11.0 | 59.4 +/- 12.1 |
+| L6e | 2.1 | -0.1 +/- 0.4 | 2.7 +/- 0.7 | 2.2 +/- 0.5 |
+
+The +/- is half of the 95 % interval (Student, 20 pulses of one network): it does not cover the spread between networks, over which the article averages (100).
+
+- At 120 Hz, L4e and L6e agree with the figure. L5e is about 40 % above it.
+- **L2/3e stays too strong: about four times the figure, more than twice with the authors' parameters. We do not know why.** The intervals of the two runs overlap, so the effect of these parameters is not established. The inhibitory populations are too strong too, 1.4 to 3.3 times the figure.
+- The gain of the rate during the pulse (Figure 10F) is closer: 23.1 and 15.0 for L2/3e, 18.1 in the figure.
+- Our excitatory responses peak 0.5 to 2.5 ms before those of the figure.
+
+No parameter was tuned to come closer to the figure. `simulation.toml` keeps the 15 Hz of the article, and the section "Activity" draws the run at 15 Hz. To repeat the comparison (`pip install pypdfium2`, and the PDF of the article):
+
+```bash
+python references/pd14/simulate.py thalamic --changes references/pd14/thalamic_120_hz.toml
+python references/pd14/simulate.py thalamic --connectivity references/pd14/connectivity_4_decimals.toml --changes references/pd14/authors_parameters.toml references/pd14/thalamic_120_hz.toml
+python references/pd14/compare_figure_10.py ARTICLE.pdf THALAMIC.npz [OTHER.npz ...] --output references/pd14/results/figure_10.json
+```
 
 On a 6-core laptop with other programs running, the spontaneous run took 84 minutes and the thalamic one 30.
 

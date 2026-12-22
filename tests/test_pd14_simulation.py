@@ -179,3 +179,22 @@ def test_standard_error_of_a_sample_without_replacement():
     means = [(rates[i] + rates[j]) / 2 for i in range(10) for j in range(i)]
     assert standard_error(rates, 2) == pytest.approx(np.std(means))
     assert standard_error(rates, 10) == 0.0
+
+
+def test_the_120_hz_file_changes_the_thalamic_rate_only():
+    config = read("simulation.toml")
+    changed = load("simulate").with_changes(config, read("thalamic_120_hz.toml"))
+    assert changed["thalamic"].pop("rate_hz") == 120.0
+    assert config["thalamic"].pop("rate_hz") == 15.0
+    assert changed == config
+
+
+def test_response_is_measured_above_the_mean_before_the_pulse():
+    figure = load("compare_figure_10")
+    time = figure.bin_centres()
+    curve = np.full(time.size, 2.0)
+    curve[time == 5.25] = 9.0
+    curve[time == 6.25] = 1.0
+    curve[time == 25.25] = 50.0  # after the response: not counted
+    row = figure.describe(curve)
+    assert (row["peak_spikes"], row["peak_ms"], row["extra_spikes"]) == (7.0, 5.25, 6.0)
