@@ -80,7 +80,7 @@ All notable changes are listed here. The format follows [Keep a Changelog](https
 ### Verified
 
 - 22 December 2026: the R1 demo gives the same SVG, PNG frames and numbers in eight environments (Linux x86_64, Windows x86_64, macOS arm64; Python 3.11 to 3.14; NumPy 2.4.6, 2.5.3, 2.5.5); the R3 and R4 demos too (Windows 11, Ubuntu under WSL2, then the six environments of continuous integration). `video.mp4` differs between systems: x264 core 164 on macOS, 165 elsewhere; decoded, Linux and Windows agree bit for bit and macOS is at 57.5 dB PSNR from them.
-- 22 December 2026: narrative R2, the layouts `motif` and `anatomy` and the training video of seed 8 (R5, with probes) give the same SVG, PNG frames and numbers on Windows 11 (Python 3.14.2) and on Ubuntu 24.04 under WSL2 (Python 3.12.3). The R5 frames have the hash committed on 15 December 2026, `2ab5e1d2...`.
+- 22 December 2026: narrative R2, the layouts `motif` and `anatomy` and the training video of seed 8 (R5, with probes) give the same SVG, PNG frames and numbers on Windows 11 (Python 3.14.2), on Ubuntu 24.04 under WSL2 (Python 3.12.3) and on the three systems of continuous integration (Python 3.13). The R5 frames have the hash committed on 15 December 2026, `2ab5e1d2...`.
 - Continuous integration passes on Linux, Windows and macOS (Python 3.11 and 3.13); the legend raster hash and the hash of the demo frames are identical on the three systems.
 - The hash of the legend with the colour code is identical on the three systems (16 December 2026, Python 3.11 and 3.13).
 - Windows 11, Python 3.11 to 3.14: `scripts\bootstrap.ps1`, the tests and the demo pass; the legend raster hash of `neurovisnn doctor` is the same as on Linux.
