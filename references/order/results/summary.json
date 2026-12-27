@@ -1,0 +1,25 @@
+{
+ "n_seeds": 10,
+ "accuracy": {
+  "mean": 0.83544,
+  "sample_sd": 0.008865187846602883,
+  "lowest": 0.8175,
+  "highest": 0.8451
+ },
+ "accuracy_order_scrambled_mean": 0.5015299999999999,
+ "ceiling": 0.85,
+ "criterion": {
+  "min_mean_accuracy": 0.82,
+  "max_seed_accuracy": 0.865,
+  "scrambled_accuracy": [
+   0.48,
+   0.52
+  ]
+ },
+ "checks": {
+  "mean_accuracy_high_enough": true,
+  "no_seed_above_the_ceiling": true,
+  "chance_without_the_order": true
+ },
+ "accepted": true
+}

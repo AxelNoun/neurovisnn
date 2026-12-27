@@ -30,3 +30,46 @@ The network is accepted as a reference if, over the ten seeds:
 The verdict is published whatever it is, and the criterion is not changed afterwards.
 
 Accuracy as a function of the delay between A and B, and the share of hidden units that never spike, are described without a criterion.
+
+## Result
+
+Run on 27 December 2026 with the ten seeds. **Accepted: the three conditions hold** (`results/summary.json`).
+
+| | Result | Limit set before |
+|---|---|---|
+| Mean test accuracy | 83.5 % (standard deviation 0.9 points, 95 % Student interval of the mean 82.9 to 84.2 %) | at least 82 % |
+| Highest seed | 84.5 % | at most 86.5 % |
+| Order destroyed, mean | 50.2 % | 48 to 52 % |
+
+The network is 1.5 points under the ceiling. It finds the true order in 98.0 % of the test recordings on average (96.0 to 99.3 % depending on the seed).
+
+Described without a criterion:
+
+- **Close events are harder.** The true order is found in 94.3 % of the recordings when A and B are one or two steps apart, and in 97.9 to 99.1 % when they are further apart (means of the ten seeds).
+- **Many hidden units stay silent.** After the last epoch, 24 % of the hidden units never spike on the validation recordings (14 to 41 % depending on the seed).
+- **The network answers to the first event (seed 0).** In the 9,496 test recordings with an output spike, the first one always comes before the second of A and B. The task can be solved by noticing which of the two comes first, without comparing two memories. It is not evidence of a memory of the order.
+
+## Reproduce
+
+```bash
+pip install torch==2.15.0 --index-url https://download.pytorch.org/whl/cpu
+pip install -e ".[video]" -c constraints/tested.txt
+python references/order/train_order.py   # about ten minutes, processor
+python references/order/make_videos.py   # does not need PyTorch
+```
+
+The weights (`results/seed_<n>.npz`) are committed, so the videos can be rendered from a clone without training. Two runs on the same machine gave the same accuracies and the same weights, bit for bit; another machine was not tried.
+
+## Checks
+
+- The trained network was compared once with the same network written with snnTorch 1.0.0, on 256 recordings and two scales of weights: same output spike counts, gradients equal within 6e-7.
+- A second simulation, in NumPy, gives the same answer as PyTorch on the 10,000 test recordings of each seed.
+
+## Videos
+
+`make_videos.py` renders seed 0, chosen before any result was seen. It is also the lowest of the ten seeds.
+
+- `seed_0_training`: the training, epoch by epoch (narrative R5).
+- `seed_0_orders`: 200 recordings of each order side by side (narrative R2). The time of the still was moved after a first rendering; the reason is in the script.
+
+One abstract step is drawn as 1 ms, so the rates in hertz only mean spikes per step: 10 Hz, the threshold of the dead neuron ratio, is one spike in 100 steps.
