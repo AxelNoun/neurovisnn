@@ -12,7 +12,7 @@ from __future__ import annotations
 import itertools
 import math
 import textwrap
-from collections.abc import Collection, Sequence
+from collections.abc import Collection, Iterable, Mapping, Sequence
 from dataclasses import dataclass
 from itertools import pairwise
 
@@ -37,6 +37,8 @@ _WIDEST_VALUE = "000.0 \u00b1 000.0 Hz"  # the longest value with its interval t
 _ANNOTATION_SIZE = 22.0
 _ANNOTATION_GAP = 14.0  # between the middle of an edge and the box of its annotation
 _ANNOTATION_LEADING = 6.0  # between two lines of annotation on the same side
+_BESIDE_LINE = 18.0  # from the axis of a node to a label under it, beside a line going down
+_USUAL_PLACES = 4  # of a label: below, above, right and left of its node
 _HEADER_HEIGHT = 150.0  # title and subtitle
 _FOOTER_HEIGHT = 190.0  # epoch bar and footer
 _FOOTER_SIZE = 20.0
@@ -444,6 +446,11 @@ class _Label:
     above: bool = False
 
 
+def _points_in(box: tuple[float, float, float, float], points: Iterable[Point]) -> int:
+    """How many of the points are in the box (left, top, right, bottom)."""
+    return sum(box[0] <= px <= box[2] and box[1] <= py <= box[3] for px, py in points)
+
+
 def _place_labels(
     network: Network,
     shapes: dict[str, NodeShape],
@@ -451,6 +458,7 @@ def _place_labels(
     size: tuple[int, int],
     frames: Sequence[RegionFrame] = (),
     header: float = _HEADER_HEIGHT,
+    leaving: Mapping[str, Sequence[Point]] | None = None,
 ) -> dict[str, _Label]:
     """Put each label where it covers the fewest edges.
 
@@ -459,10 +467,23 @@ def _place_labels(
     reserved (name and value) so that a label does not move between the static
     diagram and the animated one. A label that leaves the frame of its region
     would be read as part of the next one: such a place comes last.
+
+    ``leaving`` holds, for a node in a frame, points of the lines that join it
+    to a node outside its region. Such a line may leave the node downwards,
+    through the room kept for the label, while the place above is lost (the
+    node stands high in its frame) and the two sides hold the lines of the
+    region. When one of these points is in the place under the node, two more
+    places are tried, last: under the node still, on the right or on the left
+    of its axis. They are taken only when they cover nothing: a label does not
+    leave the axis of its node for a place that is merely less crossed. There
+    the value runs away from the node instead of spreading on both sides of
+    it, so the room is counted for the widest value, interval included: in a
+    narrow panel a rate would otherwise leave its frame, or the picture.
     """
     width, height = size
     frame_of = {pid: frame for frame in frames for pid in frame.members}
     block_h = _NAME_SIZE + 10.0 + _VALUE_SIZE
+    widest = 0.62 * _VALUE_SIZE * len(_WIDEST_VALUE)
     boxes = {pid: (s.x_min, s.y_min, s.x_max, s.y_max) for pid, s in shapes.items()}
     labels: dict[str, _Label] = {}
     for pid, pop in network.populations.items():
@@ -476,12 +497,17 @@ def _place_labels(
             ("start", shape.x_max + 18.0, shape.x_max + 18.0, cy - block_h / 2),
             ("end", shape.x_min - 18.0, shape.x_min - 18.0 - block_w, cy - block_h / 2),
         ]
+        _, _, left, below = candidates[0]
+        under = (left - 10.0, below - 10.0, left + block_w + 10.0, below + block_h + 10.0)
+        if pid in frame_of and leaving and _points_in(under, leaving.get(pid, ())):
+            east, west = cx + _BESIDE_LINE, cx - _BESIDE_LINE
+            candidates += [("start", east, east, below), ("end", west, west - widest, below)]
         best: tuple[float, _Label] | None = None
         for rank, (anchor, x, left, top) in enumerate(candidates):
-            box = (left - 10.0, top - 10.0, left + block_w + 10.0, top + block_h + 10.0)
-            cost = float(
-                sum(box[0] <= px <= box[2] and box[1] <= py <= box[3] for px, py in obstacles)
-            )
+            beside = rank >= _USUAL_PLACES
+            room = widest if beside else block_w
+            box = (left - 10.0, top - 10.0, left + room + 10.0, top + block_h + 10.0)
+            cost = float(_points_in(box, obstacles))
             if box[0] < 10 or box[2] > width - 10:
                 cost += 1000.0
             frame = frame_of.get(pid)
@@ -489,7 +515,7 @@ def _place_labels(
                 cost += 1000.0
             if frame and not (
                 frame.left <= left
-                and left + block_w <= frame.left + frame.width
+                and left + room <= frame.left + frame.width
                 and frame.top <= top
                 and top + block_h <= frame.top + frame.height
             ):
@@ -497,6 +523,8 @@ def _place_labels(
             for other, (x0, y0, x1, y1) in boxes.items():
                 if other != pid and box[0] < x1 and box[2] > x0 and box[1] < y1 and box[3] > y0:
                     cost += 1000.0
+            if beside and cost > 0:
+                continue
             cost += 0.01 * rank
             if best is None or cost < best[0]:
                 best = (cost, _Label(x, top + 0.80 * _NAME_SIZE, anchor, above=rank == 1))
@@ -916,9 +944,15 @@ def _network_elements(
         end = _towards(target, src, notation.MARKER_LENGTH + 4.0)
         modulators.append((proj, start, end))
 
+    leaving: dict[str, list[Point]] = {}
+    region_of = {pid: frame.name for frame in frames for pid in frame.members}
     for proj in plain:
         pts = curves[proj.key]
-        obstacles += [_bezier(pts, k / 24) for k in range(25)]
+        samples = [_bezier(pts, k / 24) for k in range(25)]
+        obstacles += samples
+        if region_of.get(proj.source) != region_of.get(proj.target):
+            for pid in proj.key:
+                leaving.setdefault(pid, []).extend(samples)
         tip = _towards(pts[-1], positions[proj.target], notation.MARKER_LENGTH)
         obstacles.append(tip)
         if frames:
@@ -957,7 +991,7 @@ def _network_elements(
             (entry.name_at[0] + way * reach * k / 4, entry.name_at[1] - 0.36 * _ENTRY_SIZE)
             for k in range(5)
         ] * 10
-    labels = _place_labels(network, shapes, obstacles, size, frames, header)
+    labels = _place_labels(network, shapes, obstacles, size, frames, header, leaving)
     if named is not None:
         # Beside the node, past its self-loop and between its entries: under it is
         # where a third entry runs.

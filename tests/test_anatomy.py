@@ -13,7 +13,12 @@ import pytest
 from neurovisnn import demo
 from neurovisnn.core import pipeline
 from neurovisnn.core.draw import _bezier, _network_elements, diagram_svg
-from neurovisnn.core.layout import LAYOUTS, anatomy_frames, anatomy_layout
+from neurovisnn.core.layout import (
+    LAYOUTS,
+    SMALLEST_RADIUS,
+    anatomy_frames,
+    anatomy_layout,
+)
 from neurovisnn.core.model import Design, ModelError, Network, Population, Projection, Recording
 from neurovisnn.core.notation import THEME
 from neurovisnn.core.scene import Scene, SceneError
@@ -220,3 +225,17 @@ def test_a_footer_wider_than_the_picture_is_not_cut() -> None:
     assert " ".join(text for _, text in lines) == footer
     assert len(lines) == 2 and max(len(text) for _, text in lines) <= 171
     assert all(float(y) <= 1080 - 14 for y, _ in lines)
+
+
+def test_a_label_under_a_node_keeps_its_axis_when_no_line_leaves_the_region() -> None:
+    """The places beside the axis are for a line to another region, and for nothing else."""
+    net = _layers(4, devices=False)
+    places = anatomy_layout(net, 1920, 1080)
+    svg = diagram_svg(net, places, frames=anatomy_frames(net, 1920, 1080))
+    for pid, (x, y) in places.items():
+        found = re.search(
+            rf'<text x="([\d.]+)" y="([\d.]+)"[^>]*text-anchor="(\w+)"[^>]*>{pid}<', svg
+        )
+        assert found, pid
+        under = float(found[2]) > y + SMALLEST_RADIUS
+        assert not under or (found[3] == "middle" and float(found[1]) == pytest.approx(x)), pid

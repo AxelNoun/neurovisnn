@@ -76,7 +76,7 @@ Rendered by `scripts/render_check_set.py`.
 
 ![A made-up network of two layers with the layout anatomy: one frame per layer, the excitatory population on the left and the inhibitory one on the right, the input outside the frames](_generated/renders/anatomy/still.png)
 
-A made-up network of two layers, with seeded spikes whose rate steps up during a stimulus. One frame per declared region, stacked in the order of declaration: **an order, not a depth or a distance**. In this still, the edge from L1e to L2e crosses the rate written under L1e.
+A made-up network of two layers, with seeded spikes whose rate steps up during a stimulus. One frame per declared region, stacked in the order of declaration: **an order, not a depth or a distance**.
 
 <video controls preload="metadata" width="100%" src="renders/anatomy/video.mp4"></video>
 

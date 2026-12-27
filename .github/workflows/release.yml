@@ -1,0 +1,92 @@
+name: Release
+
+# Publishes the package. Two ways in, and no other:
+#   - a release published on GitHub, from the tag v<version>: to PyPI;
+#   - "Run workflow", by hand: to TestPyPI, to try the whole chain first.
+# No token is stored anywhere: PyPI trusts this workflow itself (trusted
+# publishing), in the environments "pypi" and "testpypi". The steps a person
+# must do once, and the order of a release, are in docs/gouvernance/PUBLICATION.md.
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Build and check the package
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+      - name: Install the build tools
+        run: python -m pip install build==1.6.1 twine==7.0.0
+      - name: The tag is the version (a release only)
+        # The description on PyPI links the pictures and the pages at v<version>:
+        # a release from another tag would show dead pictures, and cannot be undone.
+        if: github.event_name == 'release'
+        run: |
+          version="$(sed -n 's/^__version__ = "\(.*\)"$/\1/p' src/neurovisnn/__init__.py)"
+          echo "version in the package: $version; tag: $GITHUB_REF_NAME"
+          test -n "$version"
+          test "v$version" = "$GITHUB_REF_NAME"
+      - name: Build
+        run: python -m build
+      - name: Check the metadata and the description
+        run: twine check --strict dist/*
+      - name: The archive holds tracked files only
+        run: |
+          tar -tzf dist/*.tar.gz | sed 's#^[^/]*/##' | grep -v -x -E 'PKG-INFO|\.gitignore|pyproject\.toml' | sort > in_archive.txt
+          git ls-files src tests docs examples README.md LICENSE THIRD_PARTY.md CHANGELOG.md CITATION.cff | sort > tracked.txt
+          diff in_archive.txt tracked.txt
+      - name: Install the wheel in a clean environment and run it from elsewhere
+        run: |
+          python -m venv /tmp/clean
+          /tmp/clean/bin/pip install "$(ls dist/*.whl)[video]"
+          cd /tmp && /tmp/clean/bin/neurovisnn doctor && /tmp/clean/bin/neurovisnn demo -o /tmp/demo
+      - name: Keep the package
+        uses: actions/upload-artifact@v7
+        with:
+          name: dist
+          path: dist
+          if-no-files-found: error
+
+  testpypi:
+    name: Publish on TestPyPI
+    if: github.event_name == 'workflow_dispatch'
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: testpypi
+      url: https://test.pypi.org/project/neurovisnn/
+    permissions:
+      id-token: write
+    steps:
+      - uses: actions/download-artifact@v7
+        with:
+          name: dist
+          path: dist
+      - uses: pypa/gh-action-pypi-publish@v1.14.3
+        with:
+          repository-url: https://test.pypi.org/legacy/
+
+  pypi:
+    name: Publish on PyPI
+    if: github.event_name == 'release'
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: pypi
+      url: https://pypi.org/project/neurovisnn/
+    permissions:
+      id-token: write
+    steps:
+      - uses: actions/download-artifact@v7
+        with:
+          name: dist
+          path: dist
+      - uses: pypa/gh-action-pypi-publish@v1.14.3

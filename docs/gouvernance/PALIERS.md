@@ -62,12 +62,12 @@ Critère de sortie : une personne extérieure reproduit la vidéo à partir du d
 ## Palier 5. Publication
 
 - site de documentation, galerie (construits le 27 décembre 2026, D060, T043 : Sphinx, `docs/conf.py` ; la galerie montre les sept rendus du jeu comparé entre systèmes, `scripts/make_gallery.py` ; pas en ligne : le flux `docs.yml` ne publie sur GitHub Pages que si le dépôt est public, et il n'a encore jamais tourné sur GitHub)
-- publication sur PyPI
+- publication sur PyPI (préparée le 27 décembre 2026, D061, T044 : flux `release.yml`, description aux liens absolus, procédure dans `PUBLICATION.md` ; rien n'est publié : il manque le compte PyPI d'Axel, la facturation GitHub et l'ouverture du dépôt)
 - page interactive (faite le 22 décembre 2026, D058 : `page.html`, les images SVG de la vidéo dans un seul fichier, avec une ligne de temps ; les cinq récits)
 - énoncé de reproductibilité entre systèmes (écrit le 22 décembre 2026, `docs/reproducibility.md`, T041 : SVG, images PNG et chiffres identiques sur Linux, Windows et macOS, comparés à chaque push par `scripts/compare_renders.py` sur les cinq récits et les trois dispositions, rendus par `scripts/render_check_set.py` ; le fichier MP4 dépend du ffmpeg de chaque système et n'entre pas dans l'énoncé)
 
 ## Palier 6. Réseau de référence 3 et article
 
-- troisième réseau de référence (fait le 27 décembre 2026, D062, T046 : `references/order`, petit réseau d'Axel sur données synthétiques ; 83,5 % en moyenne sur dix graines pour un plafond de 85 %)
+- troisième réseau de référence (fait le 27 décembre 2026, D063, T046 : `references/order`, petit réseau d'Axel sur données synthétiques ; 83,5 % en moyenne sur dix graines pour un plafond de 85 %)
 - article : la méthode et les trois cas d'usage
 - en toute dernière étape, une fois le reste réglé (décision d'Axel, 22 décembre 2026) : chercher pourquoi L2/3e répond deux à quatre fois trop fort au stimulus thalamique du microcircuit (T042), en commençant par trois autres réseaux à 120 Hz avec les paramètres des auteurs, soit environ 2 h de calcul ; ne bloque aucun palier, mais ne pas écrire d'ici là que la figure 10 est reproduite
