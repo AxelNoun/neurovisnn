@@ -1,12 +1,11 @@
 [build-system]
-requires = ["hatchling>=1.27"]
+requires = ["hatchling>=1.27", "hatch-fancy-pypi-readme>=24.1"]
 build-backend = "hatchling.build"
 
 [project]
 name = "neurovisnn"
-dynamic = ["version"]
+dynamic = ["version", "readme"]
 description = "Audited circuit animations for spiking neural networks: from a network and its spikes to a video you can trust."
-readme = "README.md"
 requires-python = ">=3.11"
 license = "MIT"
 license-files = ["LICENSE", "THIRD_PARTY.md", "src/neurovisnn/fonts/LICENSE-DejaVu.txt"]
@@ -60,6 +59,30 @@ Issues = "https://github.com/AxelNoun/neurovisnn/issues"
 
 [tool.hatch.version]
 path = "src/neurovisnn/__init__.py"
+
+# The description shown on PyPI is README.md with its relative links made
+# absolute: PyPI shows the file outside the repository, where "docs/notation.md"
+# or a picture under docs/assets leads nowhere. The links point at the tag of
+# the version, v<version>, so that a page on PyPI keeps showing the pictures and
+# the pages of its own version. The order matters: pictures, then links inside
+# the README, then every other relative link.
+[tool.hatch.metadata.hooks.fancy-pypi-readme]
+content-type = "text/markdown"
+
+[[tool.hatch.metadata.hooks.fancy-pypi-readme.fragments]]
+path = "README.md"
+
+[[tool.hatch.metadata.hooks.fancy-pypi-readme.substitutions]]
+pattern = '(!\[[^\]]*\])\((?!https?://)([^)#]+)\)'
+replacement = '\1(https://raw.githubusercontent.com/AxelNoun/neurovisnn/v$HFPR_VERSION/\2)'
+
+[[tool.hatch.metadata.hooks.fancy-pypi-readme.substitutions]]
+pattern = '\]\(#([^)]+)\)'
+replacement = '](https://github.com/AxelNoun/neurovisnn/blob/v$HFPR_VERSION/README.md#\1)'
+
+[[tool.hatch.metadata.hooks.fancy-pypi-readme.substitutions]]
+pattern = '\]\((?!https?://|mailto:)([^)]+)\)'
+replacement = '](https://github.com/AxelNoun/neurovisnn/blob/v$HFPR_VERSION/\1)'
 
 [tool.hatch.build.targets.wheel]
 packages = ["src/neurovisnn"]
