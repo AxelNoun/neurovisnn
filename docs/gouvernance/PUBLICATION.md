@@ -24,7 +24,7 @@ Ces étapes demandent un mot de passe, un code reçu par courriel et un second f
    | Environnement | `pypi` | `testpypi` |
 
    Les intitulés exacts des champs sont ceux du formulaire, qui n'a pas été vu ; l'environnement y est facultatif, on le remplit. Aucun jeton n'est créé ni stocké : PyPI fait confiance au flux `.github/workflows/release.yml` de ce dépôt, dans cet environnement, et à lui seul. Un éditeur en attente ne crée pas le projet et ne réserve pas son nom : si quelqu'un d'autre enregistre `neurovisnn` avant le premier envoi, l'éditeur en attente est invalidé.
-4. Régler la facturation du compte GitHub : tant qu'elle bloque les flux, rien ne part.
+4. Faire repartir les flux GitHub, arrêtés depuis le 22 décembre 2026 : voir la page « Billing and plans » du compte. D'après la note T047, le plus probable est le quota mensuel épuisé, qui repart au cycle suivant ; un dépôt public n'y est pas soumis. Tant que les flux sont bloqués, rien ne part.
 5. Facultatif, conseillé : dans les réglages du dépôt, environnement `pypi`, exiger une approbation avant l'exécution. La publication attend alors un clic.
 
 ## Une publication, dans l'ordre
