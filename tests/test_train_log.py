@@ -222,6 +222,16 @@ def test_render_training_lists_what_is_wrong():
         assert expected in message
 
 
+@pytest.mark.parametrize("drawn", ["within_loops", "named"])
+def test_render_training_refuses_a_drawing_that_leaves_projections_out(tmp_path, drawn):
+    """R5 draws every projection (D059): the scene alone accepts 'named' with 'anatomy'."""
+    scene = Scene(narrative="R5", layout="anatomy", projections_drawn=drawn)
+    assert scene.problems() == []
+    with pytest.raises(ValueError, match="draws every projection"):
+        render_training(_network(), _log(), scene, tmp_path, population="hidden", video=False)
+    assert list(tmp_path.iterdir()) == []
+
+
 def test_render_training_video_holds_each_epoch(tmp_path):
     pytest.importorskip("resvg_py")
     pytest.importorskip("imageio_ffmpeg")
