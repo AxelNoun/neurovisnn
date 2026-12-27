@@ -65,7 +65,10 @@ path = "src/neurovisnn/__init__.py"
 packages = ["src/neurovisnn"]
 
 [tool.hatch.build.targets.sdist]
-include = ["src", "tests", "docs", "examples", "README.md", "LICENSE", "THIRD_PARTY.md", "CHANGELOG.md", "CITATION.cff"]
+# The leading slash ties each name to the root. Without it "src" also matches a
+# folder of that name anywhere below, such as a git worktree kept in the checkout,
+# and the archive then ships the code of other branches.
+include = ["/src", "/tests", "/docs", "/examples", "/README.md", "/LICENSE", "/THIRD_PARTY.md", "/CHANGELOG.md", "/CITATION.cff"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
