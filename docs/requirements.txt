@@ -1,0 +1,7 @@
+# Tools that build the documentation site, at the versions with which it was
+# built on 27 December 2026 (Windows 11, Python 3.14.2). Sphinx 9.2 needs
+# Python 3.13 or later. None of them is a dependency of the package.
+#   pip install -e ".[video,nir]" -r docs/requirements.txt
+sphinx==9.2.0
+myst-parser==5.2.1
+furo==2025.12.19
