@@ -1,0 +1,5 @@
+# Environment of references/order/train_order.py on 27 December 2026 (Windows 11,
+# Python 3.14.2, processor). The videos need Neurovisnn and its "video" extra only.
+#
+#   pip install torch==2.15.0 --index-url https://download.pytorch.org/whl/cpu
+torch==2.15.0
