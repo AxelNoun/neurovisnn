@@ -47,7 +47,7 @@ Exit criteria:
 
 ## 5. Public release
 
-- documentation site and gallery
+- documentation site and gallery: built on 27 December 2026 with Sphinx (`docs/conf.py`); the gallery shows the seven renderings compared across systems (`scripts/make_gallery.py`, [gallery.md](gallery.md)). Not online: the site is published with the repository
 - PyPI release
 - interactive page (same drawing, with a timeline): done on 22 December 2026 for the five narratives (`--page`); one HTML file that holds the SVG frames of the video
 - cross-platform reproducibility statement: written on 22 December 2026 ([reproducibility.md](reproducibility.md)); frames and numbers the same on the three systems for every narrative and every layout, compared at every push; the MP4 file is not

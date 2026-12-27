@@ -61,7 +61,7 @@ Critère de sortie : une personne extérieure reproduit la vidéo à partir du d
 
 ## Palier 5. Publication
 
-- site de documentation, galerie
+- site de documentation, galerie (construits le 27 décembre 2026, D060, T043 : Sphinx, `docs/conf.py` ; la galerie montre les sept rendus du jeu comparé entre systèmes, `scripts/make_gallery.py` ; pas en ligne : le flux `docs.yml` ne publie sur GitHub Pages que si le dépôt est public, et il n'a encore jamais tourné sur GitHub)
 - publication sur PyPI
 - page interactive (faite le 22 décembre 2026, D058 : `page.html`, les images SVG de la vidéo dans un seul fichier, avec une ligne de temps ; les cinq récits)
 - énoncé de reproductibilité entre systèmes (écrit le 22 décembre 2026, `docs/reproducibility.md`, T041 : SVG, images PNG et chiffres identiques sur Linux, Windows et macOS, comparés à chaque push par `scripts/compare_renders.py` sur les cinq récits et les trois dispositions, rendus par `scripts/render_check_set.py` ; le fichier MP4 dépend du ffmpeg de chaque système et n'entre pas dans l'énoncé)

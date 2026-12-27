@@ -22,6 +22,14 @@ pytest
 
 All three must pass. If you changed anything that is drawn, also run `python scripts/make_assets.py` and look at the pictures.
 
+If you changed the documentation, build the site and read the page you changed (Python 3.13 or later):
+
+```bash
+pip install -r docs/requirements.txt
+python scripts/make_gallery.py    # the renderings of the gallery, 7 to 25 minutes, once
+sphinx-build -W -b html docs out/site
+```
+
 ## Rules
 
 These are checked in review. Most are also checked by tests.
