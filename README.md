@@ -140,6 +140,7 @@ Two complete examples are in [`examples/`](examples): describing a network in Py
 | Documentation site and gallery | builds from this repository with Sphinx (`python scripts/make_gallery.py`, then `sphinx-build -W -b html docs out/site`): this README, the pages of `docs/` and a gallery of the seven renderings compared across systems, each with its still, its video, its interactive page and its numbers. Six of the seven show made-up data, the seventh one training run. Built on Windows 11 and on Ubuntu under WSL2, looked at in one browser (Chromium). **Not published**: the workflow puts it on GitHub Pages only once the repository is public, and it has not run on GitHub yet |
 | Reference network 1: recurrent network on Spiking Heidelberg Digits (`references/shd`, outside the package) | **ten seeds** trained (10 December 2026): mean test accuracy of the ten seeds 69.3 % (standard deviation 2.0 points, 95 % interval of the mean 67.9 to 70.7 %), against 71.4 ± 1.9 % over 10 runs in Cramer et al. (2022). The mean is inside the range fixed before training (67.6 to 75.2 %) and 2.1 points under the article; the article's mean is outside our interval, and the cause of that difference was not looked for. Exported to NIR and rendered as a first video from real data; the video shows mean firing rates, not training |
 | Reference network 2 (cortical microcircuit) | simulated at full scale with NEST 3.10.0, outside the package, spontaneous and thalamic conditions, one seed (`references/pd14`). Spontaneous rates against Table 6 of Potjans and Diesmann (2014): L4e, L5e and L6e within 4 %, **L2/3e 22 % too high, outside the 20 % tolerance set beforehand**; most of the excess comes from the three decimals of the published probabilities (7 to 8 % with four), and with the parameters of the authors' implementation the eight rates are within 0.6 % of the rates it publishes. Thalamic response against Figure 10, described only: far too weak at the 15 Hz of Table 5; at the 120 Hz of the authors' first public code, L4e and L6e agree and **L2/3e is two to four times too strong, unexplained**. `references/pd14/draw_activity.py` draws the spikes of both conditions (narratives R1 and R2); neither the spikes nor the videos are committed |
+| Reference network 3: which of two events came first (`references/order`, outside the package) | a small network of the author on **made-up data**, ten seeds: mean test accuracy 83.5 % (standard deviation 0.9 points), for a ceiling of 85 % known in advance; the criterion was committed before the training. Training (R5) and the two orders side by side (R2) rendered from committed weights |
 
 ## Where it is going
 
@@ -151,7 +152,7 @@ Two complete examples are in [`examples/`](examples): describing a network in Py
 | 3. Proposals and questions | three variants per rendering, suggestions as scene patches, questions when a choice changes the meaning |
 | 4. Second reference network | the cortical microcircuit of Potjans and Diesmann (2014), `circuit` module, `anatomy` layout |
 | 5. Public release | documentation site, PyPI, gallery |
-| 6. Third reference network and article | |
+| 6. Third reference network and article | a small network whose best possible accuracy is known (done), then the article |
 
 Details and exit criteria: [docs/roadmap.md](docs/roadmap.md).
 

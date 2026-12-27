@@ -6,6 +6,7 @@ All notable changes are listed here. The format follows [Keep a Changelog](https
 
 ### Added
 
+- Reference network 3 (`references/order`, outside the package): a small spiking network that tells which of two events came first, on made-up data whose best possible accuracy is known (85 %). Protocol and criterion committed before the training; ten seeds, mean test accuracy 83.5 %. Weights committed; two videos (R5, R2) rendered without PyTorch.
 - Documentation site, built with Sphinx from the files that GitHub shows (`docs/conf.py`, `docs/requirements.txt`): the README as the home page, the pages of `docs/`, the changelog and the contributing guide, none of them written twice. Links that leave the site (licence, examples, the French working record in `docs/gouvernance`) point at the repository. `sphinx-build -W` stops on a broken link or a missing picture.
 - Gallery (`docs/gallery.md`, `scripts/make_gallery.py`): the seven renderings that continuous integration compares across systems, each with its still, its video, its interactive page and `numbers.json`, copied as rendered into `docs/_generated/` (not committed). A test fails if a rendering is added to that set and not to the gallery. Six of the seven show made-up data and the page says so first.
 - Workflow `docs.yml`: builds the site and its gallery at every push and pull request, and publishes it on GitHub Pages from `main` only when the repository is public. It has not run on GitHub yet.

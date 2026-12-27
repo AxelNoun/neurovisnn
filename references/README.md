@@ -8,8 +8,7 @@ Data and simulation outputs are never committed (see `.gitignore`). Each subdire
 |---|---|---|---|
 | `shd/` | recurrent spiking network trained on Spiking Heidelberg Digits | `train` | trained with ten seeds (mean test accuracy 69.3 %, standard deviation 2.0 points, against 71.4 ± 1.9 % in the article; 10 December 2026), exported to NIR, two videos rendered for seed 0. See `shd/README.md` |
 | `pd14/` | cortical microcircuit of Potjans and Diesmann (2014) | `circuit` | simulated at full scale in two conditions; three of the four published rates reproduced within 20 %, not L2/3e |
-
-A third reference network is planned for milestone 6.
+| `order/` | small spiking network of the author that tells which of two events came first, on made-up data | `train` | ten seeds: mean test accuracy 83.5 % for a ceiling of 85 %, criterion set before the training met |
 
 `recordings/` is not a network: it tries the Neo and NWB adapters on three published data sets. See `recordings/README.md`.
 

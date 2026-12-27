@@ -54,7 +54,7 @@ Exit criteria:
 
 ## 6. Third reference network and article
 
-- a third reference network
+- a third reference network: done on 27 December 2026 (`references/order`), a small network of the author on made-up data whose best possible accuracy is known (mean of ten seeds 83.5 %, ceiling 85 %)
 - article describing the method and the three use cases
 - last step, once everything else is settled: find why L2/3e responds two to four times too strongly to the thalamic pulse of the cortical microcircuit (`references/pd14`), starting with other draws of the network; it blocks nothing, and until then Figure 10 is not claimed to be reproduced
 
