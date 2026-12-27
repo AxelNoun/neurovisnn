@@ -77,6 +77,8 @@ All notable changes are listed here. The format follows [Keep a Changelog](https
 
 ### Fixed
 
+- The source archive (`python -m build --sdist`) shipped every folder named `src`, `tests`, `docs` or `examples` below the root: built in a checkout that holds git worktrees, it carried the code of other branches (8.9 MB instead of 1.9 MB). The names are now tied to the root, and the archive holds the tracked files of these folders and nothing else. The wheel was not affected and is unchanged, byte for byte.
+- `docs/reproducibility.md` gave the raster hash of the legend as it was before the named entries were added to it. The page now gives both, with the environments in which each was measured.
 - A frame showed a value interpolated between two bins, each placed at its start: a response appeared up to one bin before its stimulus, and the rate written on the picture was not in `numbers.json`. A frame now shows the bin that holds its time (D053). Every video and still of narratives R1, R2 and R3 changes; `numbers.json` keeps the same rates.
 - Bar of the epochs: time that belongs to no epoch is left empty. A single epoch had the colour of the rest of the bar, so its duration could not be seen.
 - The time written above that bar is rounded down: a frame just before a stimulus could name its onset.
