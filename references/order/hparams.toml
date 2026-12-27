@@ -1,0 +1,32 @@
+# Reference network 3: which of two events came first. Every number of the protocol.
+# Written on 27 December 2026, before the first training run of this directory.
+
+[task]
+n_codes = 20            # input channels; code 0 is A, code 1 is B, the others are background
+n_steps = 32            # time steps of a recording; abstract steps, not milliseconds
+n_background = 6        # background events of a recording, besides A and B
+label_agreement = 0.85  # share of the labels that tell the true order: no rule can do better
+
+[data]
+n_train = 3200          # as in the original code (80 % of 4000)
+n_valid = 2000          # read after each epoch for the curves; selects nothing
+n_test = 10000          # read once, after the last epoch
+
+[network]
+n_hidden = 64
+beta = 0.9              # share of the membrane potential kept from one step to the next
+threshold = 1.0         # subtracted from the potential one step after a spike
+
+[training]
+epochs = 30             # the weights of the last epoch are kept
+batch_size = 128
+learning_rate = 2e-3    # Adam, other settings at their defaults
+surrogate_slope = 25.0  # fast sigmoid
+
+[seeds]
+values = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9]
+
+[criterion]
+min_mean_accuracy = 0.82            # mean of the seeds: 3 points under the ceiling
+max_seed_accuracy = 0.865           # 4 standard errors over the ceiling: above, the label leaks
+scrambled_accuracy = [0.48, 0.52]   # mean of the seeds, order of the events destroyed
