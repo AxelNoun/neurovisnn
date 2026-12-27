@@ -1,0 +1,53 @@
+name: Documentation site
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Build the site and its gallery
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          # Sphinx 9.2 (docs/requirements.txt) needs Python 3.13 or later.
+          python-version: "3.13"
+          cache: pip
+      - name: Install
+        run: python -m pip install -e ".[video,nir]" -c constraints/tested.txt -r docs/requirements.txt
+      - name: Render the gallery (the set compared across systems)
+        run: python scripts/make_gallery.py
+      - name: Build (a warning stops the build)
+        run: sphinx-build -W --keep-going -b html docs out/site
+      - name: Keep the site
+        uses: actions/upload-pages-artifact@v5
+        with:
+          path: out/site
+
+  publish:
+    name: Publish on GitHub Pages
+    # Never from a pull request, and never while the repository is private:
+    # the site goes public with the repository, not before (D024).
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main' && !github.event.repository.private
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v5
