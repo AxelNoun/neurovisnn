@@ -38,6 +38,25 @@ Any framework that exports NIR can feed Neurovisnn without a dedicated adapter: 
 | GeNN | LGPL-2.1 | simulator, out of scope | |
 | Nengo | GPL-2.0 | simulator, out of scope | |
 
+## Tools that show spiking networks
+
+Searched on 28 December 2026. Europe PMC and OpenAlex: "spiking", "spiking neural network" or "neuronal network simulation" with "visualization tool", "visualization software", "interactive visualization", "animation" or "graphical user interface", in titles and abstracts. GitHub: "spiking neural network visualization", "spiking network animation", "snn visualizer". Read: the abstracts, not the programs.
+
+| Tool | What its abstract says |
+|---|---|
+| NEST Desktop, [doi:10.1523/ENEURO.0274-21.2021](https://doi.org/10.1523/ENEURO.0274-21.2021) | graphical interface in a browser to build, run and analyse NEST simulations, for teaching |
+| VIOLA, [doi:10.3389/fninf.2018.00075](https://doi.org/10.3389/fninf.2018.00075) | interactive views of the activity of layered networks, in a browser |
+| Open Source Brain 3D explorer, [doi:10.1186/1471-2202-16-S1-P82](https://doi.org/10.1186/1471-2202-16-S1-P82) | shows, edits and simulates NeuroML models in three dimensions |
+| Nowke et al. (2015), [doi:10.3389/fninf.2015.00029](https://doi.org/10.3389/fninf.2015.00029) | how to combine visualization tools in the work of NEST users |
+| VS2N, [doi:10.1109/CBMI50038.2021.9461916](https://doi.org/10.1109/CBMI50038.2021.9461916) | interactive analysis of recorded activity over time, in a browser, for any simulator; the closest to the `train` module |
+| SNNtrainer3D, [doi:10.3390/app14135752](https://doi.org/10.3390/app14135752) | designs, trains and shows small networks in three dimensions |
+| NeuroSpike viewer, [doi:10.1109/TLA.2018.8408450](https://doi.org/10.1109/TLA.2018.8408450) | real-time display of networks emulated on dedicated hardware |
+| iRaster, [doi:10.1016/j.jneumeth.2010.09.009](https://doi.org/10.1016/j.jneumeth.2010.09.009) | interactive raster plot for many spike trains; no circuit |
+
+Found by title only, no abstract could be read: SNN3DViewer ([doi:10.1007/978-3-642-02345-3_46](https://doi.org/10.1007/978-3-642-02345-3_46)) and RAVSim ([doi:10.1007/978-3-031-08223-8_4](https://doi.org/10.1007/978-3-031-08223-8_4)).
+
+No abstract mentions a second count of what is shown, nor a mark that separates illustration from evidence. This does not show that no tool has them.
+
 ## Reference models and data
 
 | | Licence | Where it lives |

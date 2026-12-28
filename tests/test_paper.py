@@ -51,3 +51,9 @@ def test_every_reference_is_cited_and_every_citation_is_listed():
     # "Senk et al. (2022)", "(Senk et al., 2022)", "Gewaltig and Diesmann, 2007"
     cited = set(re.findall(r"(\w[\w-]*)(?: et al\.| and \w+),? \(?(\d{4})\)?", body))
     assert cited == listed
+
+
+def test_a_typed_number_must_still_be_in_its_source(monkeypatch):
+    monkeypatch.setitem(paper_build.TYPED, "83.2 ± 1.3 %", ("references/order/README.md", "83.3"))
+    with pytest.raises(SystemExit, match=r"83\.2"):
+        paper_build.build()

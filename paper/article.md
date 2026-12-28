@@ -16,7 +16,7 @@ Published descriptions of neuronal network models vary in content and in form, w
 
 A notation settles what a sign means. It does not settle whether an animated picture of activity shows what the network did. Between the spikes and the screen lie choices that are rarely reported: the bin, the scale, the slowing factor, which cells were grouped and when that was decided. Grouping cells by the effect that is then displayed is a form of circular analysis (Kriegeskorte et al., 2009), and a convincing animation can hide it.
 
-Several tools show spiking networks. NEST Desktop builds and explores NEST simulations in a graphical interface (Spreizer et al., 2021). VIOLA displays the output of simulations of layered, spatially organised networks in a browser (Senk et al., 2018). The Open Source Brain explorer shows, edits and runs models in three dimensions (Quintana et al., 2015). These are interactive tools for exploring a model. Neurovisnn has another purpose: a fixed, repeatable output, made to be put in a talk or in a paper, with the numbers it shows and a record of how it was made. This comparison rests on a targeted search, not on a systematic review.
+Several tools show spiking networks. NEST Desktop builds and explores NEST simulations in a graphical interface (Spreizer et al., 2021). VIOLA displays the output of simulations of layered, spatially organised networks in a browser (Senk et al., 2018). The Open Source Brain explorer shows, edits and runs models in three dimensions (Quintana et al., 2015). Nowke et al. (2015) study how to bring such views into the daily work of modellers. For trained networks, VS2N shows the recorded activity over time in a browser, whatever the simulator (Elbez et al., 2021), and SNNtrainer3D designs, trains and shows small networks in three dimensions (Jurj et al., 2024). These are interactive tools for exploring a model. Neurovisnn has another purpose: a fixed, repeatable output, made to be put in a talk or in a paper, with the numbers it shows and a record of how it was made. This comparison rests on searches of Europe PMC, OpenAlex and GitHub made on 28 December 2026 and listed in `docs/prior-art.md`, and on the abstracts of the tools. It is not a systematic review.
 
 Our contribution is a rendering chain in which the checks are part of the program rather than left to the care of its user, and an account of what this chain did, and failed to do, on three networks.
 
@@ -56,7 +56,7 @@ Five narratives order the frames: one recording over time (R1), two conditions s
 
 ### 2.7 Repeatable output
 
-Frames follow a virtual clock. Text uses a font shipped with the package, coordinates are rounded to two decimals, and frames are rasterised without a browser. For each of the five narratives and two of the three layouts, the vector files, the frames and the numbers were the same on Linux, Windows and macOS, in five to eight environments depending on the rendering. The current version of the third layout was compared on Linux and Windows only. The encoded video differs between systems, because each has its own build of the encoder; the frames, not the video, are what a citation should identify. This is an observation on the environments tried, not a proof.
+Frames follow a virtual clock. Text uses a font shipped with the package, coordinates are rounded to two decimals, and frames are rasterised without a browser. For each of the five narratives and two of the three layouts, the vector files, the frames and the numbers were the same on Linux, Windows and macOS, in 5 to 8 environments depending on the rendering. The current version of the third layout was compared on Linux and Windows only. The encoded video differs between systems, because each has its own build of the encoder; the frames, not the video, are what a citation should identify. This is an observation on the environments tried, not a proof.
 
 ## 3. Three use cases
 
@@ -97,7 +97,7 @@ We then looked for the cause; these runs were decided after the result and are e
 
 ### 3.3 Did it learn what we think? A task with a known ceiling
 
-**Network and criterion.** A network trained on real data does not tell how far it is from the best possible result. We therefore built a task whose ceiling is known. A recording has 32 time steps and 20 channels, with one event A, one event B and six background events. The label says whether A came before B, and is wrong in 15 % of the recordings at random. A rule that reads the order perfectly is right in 85 % of them on average, and counting events gives 50 %. The network has 64 hidden and 2 output leaky integrate-and-fire neurons and no recurrence.
+**Network and criterion.** A network trained on real data does not tell how far it is from the best possible result. We therefore built a task whose ceiling is known. A recording has 32 time steps and 20 channels, with one event A, one event B and 6 background events. The label says whether A came before B, and is wrong in 15 % of the recordings at random. A rule that reads the order perfectly is right in 85 % of them on average, and counting events gives 50 %. The network has 64 hidden and 2 output leaky integrate-and-fire neurons and no recurrence.
 
 Three conditions were committed to the repository before the first training run: a mean accuracy of at least 82 % over ten seeds; no seed above 86.5 %, since a higher value would mean that the label leaks into the input; and a mean between 48 and 52 % when the order of the events is destroyed. The author knew the result of an earlier feasibility test on the same task (83.2 ± 1.3 % over three seeds) when writing them, so they are not blind.
 
@@ -148,11 +148,14 @@ TODO by the author: funding, competing interests, acknowledgements, and the stat
 ## References
 
 - Cramer B, Stradmann Y, Schemmel J, Zenke F (2022). The Heidelberg spiking data sets for the systematic evaluation of spiking neural networks. *IEEE Transactions on Neural Networks and Learning Systems* 33(7): 2744-2757. doi:10.1109/TNNLS.2020.3044364
+- Elbez H, Benhaoua MK, Devienne P, Boulet P (2021). VS2N: interactive dynamic visualization and analysis tool for spiking neural networks. *2021 International Conference on Content-Based Multimedia Indexing (CBMI)*: 1-6. doi:10.1109/CBMI50038.2021.9461916
 - Garcia S, Guarino D, Jaillet F, et al. (2014). Neo: an object model for handling electrophysiology data in multiple formats. *Frontiers in Neuroinformatics* 8: 10. doi:10.3389/fninf.2014.00010
 - Gewaltig M-O, Diesmann M (2007). NEST (NEural Simulation Tool). *Scholarpedia* 2(4): 1430. doi:10.4249/scholarpedia.1430
+- Jurj SL, Nouri SB, Strutwolf J (2024). SNNtrainer3D: training spiking neural networks using a user-friendly application with 3D architecture visualization capabilities. *Applied Sciences* 14(13): 5752. doi:10.3390/app14135752
 - Kriegeskorte N, Simmons WK, Bellgowan PSF, Baker CI (2009). Circular analysis in systems neuroscience: the dangers of double dipping. *Nature Neuroscience* 12(5): 535-540. doi:10.1038/nn.2303
 - Neftci EO, Mostafa H, Zenke F (2019). Surrogate gradient learning in spiking neural networks: bringing the power of gradient-based optimization to spiking neural networks. *IEEE Signal Processing Magazine* 36(6): 51-63. doi:10.1109/MSP.2019.2931595
 - Nordlie E, Gewaltig M-O, Plesser HE (2009). Towards reproducible descriptions of neuronal network models. *PLoS Computational Biology* 5(8): e1000456. doi:10.1371/journal.pcbi.1000456
+- Nowke C, Zielasko D, Weyers B, Peyser A, Hentschel B, Kuhlen TW (2015). Integrating visualizations into modeling NEST simulations. *Frontiers in Neuroinformatics* 9: 29. doi:10.3389/fninf.2015.00029
 - Pedersen JE, Abreu S, Jobst M, et al. (2024). Neuromorphic intermediate representation: a unified instruction set for interoperable brain-inspired computing. *Nature Communications* 15: 8122. doi:10.1038/s41467-024-52259-9
 - Potjans TC, Diesmann M (2014). The cell-type specific cortical microcircuit: relating structure and activity in a full-scale spiking network model. *Cerebral Cortex* 24(3): 785-806. doi:10.1093/cercor/bhs358
 - Quintana A, Cantarelli M, Marin B, Silver RA, Gleeson P (2015). Visualizing, editing and simulating neuronal models with the Open Source Brain 3D explorer. *BMC Neuroscience* 16(S1): P82. doi:10.1186/1471-2202-16-S1-P82

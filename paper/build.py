@@ -3,9 +3,9 @@
 Consumes: ``paper/article.src.md`` (the text, with names between double braces) and
 the committed result files under ``references/``.
 Produces: ``paper/article.md``. Do not edit that file by hand.
-Working hypothesis: a result typed by hand ends up differing from its file, so the
-results of the use cases are never typed. Settings and values taken from other
-articles are typed in the text.
+Working hypothesis: a number typed by hand ends up differing from its source, so the
+results and the settings of the use cases are never typed. What no file holds in a
+readable form is typed, and listed in ``TYPED`` with the document that says it.
 
 Standard library only. Run from anywhere:
 
@@ -30,12 +30,31 @@ SOURCE = HERE / "article.src.md"
 TARGET = HERE / "article.md"
 
 POPULATIONS = ("L2/3e", "L2/3i", "L4e", "L4i", "L5e", "L5i", "L6e", "L6i")
+#: Typed in the text: the words of the article, then where the same fact is written.
+TYPED = {
+    "83.2 ± 1.3 %": ("references/order/README.md", "83.2 ± 1.3 %"),
+    "about 0.3 billion synapses": ("references/pd14/README.md", "about 0.3 billion synapses"),
+    "averages 100 networks": ("references/pd14/README.md", "averages 100 networks"),
+}
+
 #: 97.5 % quantile of Student's t with 9 degrees of freedom (ten seeds).
 T_975_DF9 = 2.2621571627982364
 
 
 def _load(path: str) -> dict:
     return json.loads((REFERENCES / path).read_text(encoding="utf-8"))
+
+
+def _settings(path: str) -> dict:
+    return tomllib.loads((REFERENCES / path).read_text(encoding="utf-8"))
+
+
+def _find(path: str, pattern: str) -> str:
+    """The first group of ``pattern`` in a file of the repository."""
+    found = re.search(pattern, (HERE.parent / path).read_text(encoding="utf-8"))
+    if found is None:
+        raise SystemExit(f"{path} no longer says: {pattern}")
+    return found.group(1)
 
 
 def _percent(value: float, digits: int = 1) -> str:
@@ -61,6 +80,19 @@ def _shd() -> dict[str, str]:
         "res_diff_low": f"{100 * change['student_95']['low']:+.1f}",
         "res_diff_high": f"{100 * change['student_95']['high']:+.1f}",
     }
+    settings = _settings("shd/hparams.toml")["network"]
+    reference, criterion = summary["reference"], summary["criterion_D027"]
+    out |= {
+        "shd_inputs": str(settings["n_inputs"]),
+        "shd_hidden": str(settings["n_hidden"]),
+        "shd_classes": str(settings["n_classes"]),
+        "shd_chance": _percent(1 / settings["n_classes"], 0),
+        "shd_pub": _percent(reference["mean"]),
+        "shd_pub_sd": _percent(reference["sd"]),
+        "shd_pub_n": str(reference["n_experiments"]),
+        "shd_crit_low": _percent(criterion["low"]),
+        "shd_crit_high": _percent(criterion["high"]),
+    }
     names = {"intact": "intact", "cut": "recurrence cut", "resc": "cut, stronger input"}
     for short, name in names.items():
         out[f"res_{short}"] = _percent(conditions[name]["accuracy"]["mean"])
@@ -69,23 +101,30 @@ def _shd() -> dict[str, str]:
 
 
 def _synaptic_input() -> dict[str, str]:
-    runs = _load("synaptic_input/results.json").values()
+    runs = list(_load("synaptic_input/results.json").values())
     by_size = {
         sum(run["sizes"].values()): [
             p["rms_over_mean"] for p in run["random"]["projections"].values()
         ]
         for run in runs
     }
+    small, large = min(by_size), max(by_size)
+    limit = float(runs[0]["random"]["criterion"].split("<")[1])
     return {
-        "syn_small_low": _percent(min(by_size[50]), 0),
-        "syn_small_high": _percent(max(by_size[50]), 0),
-        "syn_large_low": _percent(min(by_size[2000])),
-        "syn_large_high": _percent(max(by_size[2000])),
+        "syn_small": str(small),
+        "syn_large": str(large),
+        "syn_limit": _percent(limit, 0),
+        "syn_small_low": _percent(min(by_size[small]), 0),
+        "syn_small_high": _percent(max(by_size[small]), 0),
+        "syn_large_low": _percent(min(by_size[large])),
+        "syn_large_high": _percent(max(by_size[large])),
     }
 
 
 def _microcircuit() -> dict[str, str]:
-    main = _load("pd14/results/comparison_seed1.json")["spontaneous_scale1_seed1"]["populations"]
+    comparison = _load("pd14/results/comparison_seed1.json")
+    run_info = comparison["spontaneous_scale1_seed1"]
+    main = run_info["populations"]
     authors = _load("pd14/results/authors_comparison.json")["runs"][
         "spontaneous_scale1_seed1_connectivity_4_decimals_authors_parameters"
     ]["populations"]
@@ -124,6 +163,16 @@ def _microcircuit() -> dict[str, str]:
             )
             for seed in (1, 2)
         },
+        "pd14_n": f"{sum(run_info['sizes'].values()):,}",
+        "pd14_nest": run_info["versions"]["nest"],
+        "pd14_s": f"{run_info['duration_ms'] / 1000:.0f}",
+        "pd14_others": str(
+            math.ceil(100 * max(abs(main[p]["relative_difference"]) for p in ("L4e", "L5e", "L6e")))
+        ),
+        "pd14_th": f"{figure['thalamic_scale1_seed1']['thalamic_rate_hz']:.0f}",
+        "pd14_th120": f"{figure['thalamic_scale1_seed1_thalamic_120_hz']['thalamic_rate_hz']:.0f}",
+        "pd14_pulses": str(comparison["thalamic_scale1_seed1"]["n_pulses"]),
+        "pd14_shown": _find("references/pd14/draw_activity.py", r"SHOWN_ABOVE = ([\d.]+)"),
         "pd14_nproj": str(_count_projections()),
         "fig_l4e": f"{published['L4e'][extra]:.1f}",
         "fig_l23e": f"{published['L2/3e'][extra]:.1f}",
@@ -153,12 +202,19 @@ def _order() -> dict[str, str]:
     summary = _load("order/results/summary.json")
     seeds = [_load(f"order/results/seed_{n}.json") for n in range(summary["n_seeds"])]
     accuracy, criterion = summary["accuracy"], summary["criterion"]
+    settings = _settings("order/hparams.toml")
+    task = settings["task"]
     half = T_975_DF9 * accuracy["sample_sd"] / math.sqrt(summary["n_seeds"])
     close = [seed["test"]["by_delay"][0] for seed in seeds]
     if len(seeds) != 10 or any(row["steps"] != [1, 2] for row in close):
         raise SystemExit("the result files of references/order are not those this script expects")
     return {
         "ord_n": str(summary["n_seeds"]),
+        "ord_steps": str(task["n_steps"]),
+        "ord_codes": str(task["n_codes"]),
+        "ord_bg": str(task["n_background"]),
+        "ord_wrong": _percent(1 - task["label_agreement"], 0),
+        "ord_hidden": str(settings["network"]["n_hidden"]),
         "ord_ceiling": _percent(summary["ceiling"], 0),
         "ord_min": _percent(criterion["min_mean_accuracy"], 0),
         "ord_max": _percent(criterion["max_seed_accuracy"]),
@@ -173,16 +229,10 @@ def _order() -> dict[str, str]:
         "ord_found": _percent(statistics.mean(s["test"]["order_found"] for s in seeds)),
         "ord_close": _percent(statistics.mean(row["order_found"] for row in close)),
         # Counted once with the NumPy simulation; written in references/order/README.md.
-        "ord_first": _from_readme(r"In the ([\d,]+) test recordings with an output spike"),
+        "ord_first": _find(
+            "references/order/README.md", r"In the ([\d,]+) test recordings with an output spike"
+        ),
     }
-
-
-def _from_readme(pattern: str) -> str:
-    text = (REFERENCES / "order" / "README.md").read_text(encoding="utf-8")
-    found = re.search(pattern, text)
-    if found is None:
-        raise SystemExit(f"references/order/README.md no longer says: {pattern}")
-    return found.group(1)
 
 
 def _recordings() -> dict[str, str]:
@@ -196,13 +246,38 @@ def _recordings() -> dict[str, str]:
     }
 
 
+def _package() -> dict[str, str]:
+    """The tolerance of the audit, and the environments in which frames were compared."""
+    page = (HERE.parent / "docs" / "reproducibility.md").read_text(encoding="utf-8")
+    # Rows of the table whose second column starts with a count: "| 8: Ubuntu ...". The layout
+    # `anatomy` and the legend are left out: the text speaks of the narratives and two layouts.
+    rows = re.findall(r"^\| (Synthetic demo.*?) \| (\d+): ", page, re.MULTILINE)
+    counts = [int(n) for _, n in rows]
+    if len(counts) < 3:
+        raise SystemExit("docs/reproducibility.md: the table of environments has changed")
+    exponent = _find("src/neurovisnn/core/audit.py", r"tolerance_hz: float = 1e-(\d+)")
+    return {
+        "audit_tolerance": f"$10^{{-{exponent}}}$",
+        "env_low": str(min(counts)),
+        "env_high": str(max(counts)),
+    }
+
+
+def check_typed(source: str) -> None:
+    for words, (path, same) in TYPED.items():
+        if words not in source or same not in (HERE.parent / path).read_text(encoding="utf-8"):
+            raise SystemExit(f"typed number '{words}' and {path} no longer agree")
+
+
 def build() -> str:
     """The article, every name replaced; an unknown or unused name is an error."""
-    numbers = {**_shd(), **_synaptic_input(), **_microcircuit(), **_order(), **_recordings()}
+    parts = (_shd, _synaptic_input, _microcircuit, _order, _recordings, _package)
+    numbers = {name: value for part in parts for name, value in part().items()}
     source = SOURCE.read_text(encoding="utf-8")
     used = set(re.findall(r"\{\{(\w+)\}\}", source))
     if used != set(numbers):
         raise SystemExit(f"names without a match: {sorted(used ^ set(numbers))}")
+    check_typed(source)
     header = "<!-- Written by paper/build.py from paper/article.src.md. Do not edit. -->\n\n"
     return header + re.sub(r"\{\{(\w+)\}\}", lambda m: numbers[m.group(1)], source)
 
