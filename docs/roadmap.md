@@ -56,7 +56,7 @@ Exit criteria:
 
 - a third reference network: done on 27 December 2026 (`references/order`), a small network of the author on made-up data whose best possible accuracy is known (mean of ten seeds 83.5 %, ceiling 85 %)
 - article describing the method and the three use cases: first draft on 28 December 2026 (`paper/`), neither reviewed nor submitted
-- last step, once everything else is settled: find why L2/3e responds two to four times too strongly to the thalamic pulse of the cortical microcircuit (`references/pd14`), starting with other draws of the network; it blocks nothing, and until then Figure 10 is not claimed to be reproduced
+- last step, once everything else is settled: find why L2/3e responds two to four times too strongly to the thalamic pulse of the cortical microcircuit (`references/pd14`), starting with other draws of the network. Three other networks, 28 December 2026: the excess stays (16.1 extra spikes per 100 neurons, 95 % interval 14.2 to 17.9, against 5.5), so the draw does not explain it and the cause is still unknown; it blocks nothing, and until then Figure 10 is not claimed to be reproduced
 
 ## Later
 

@@ -186,6 +186,7 @@ The +/- is half of the 95 % interval (Student, 20 pulses of one network): it doe
 
 - At 120 Hz, L4e and L6e agree with the figure. L5e is about 40 % above it.
 - **L2/3e stays too strong: about four times the figure, more than twice with the authors' parameters. We do not know why.** The intervals of the two runs overlap, so the effect of these parameters is not established. The inhibitory populations are too strong too, 1.4 to 3.3 times the figure.
+- **The draw of the network does not explain it.** Three other networks (seeds 2, 3 and 4, authors' parameters, 120 Hz) give 16.7, 15.3 and 16.2 for L2/3e: mean 16.1, 95 % Student interval between networks 14.2 to 17.9 (n = 3), about three times the 5.5 of the figure. The rule was written before these runs: seed 1 raised the question, so it is left out of the answer. Described only: L5e 67.5 [64.0, 71.1] is above the figure too, L4e 5.1 [4.7, 5.4] slightly below, L6e 1.9 [1.4, 2.4] agrees. Numbers in `results/figure_10_networks.json` and `results/thalamic_networks.json`. The cause remains unknown.
 - The gain of the rate during the pulse (Figure 10F) is closer: 23.1 and 15.0 for L2/3e, 18.1 in the figure.
 - Our excitatory responses peak 0.5 to 2.5 ms before those of the figure.
 
@@ -195,6 +196,9 @@ No parameter was tuned to come closer to the figure. `simulation.toml` keeps the
 python references/pd14/simulate.py thalamic --changes references/pd14/thalamic_120_hz.toml
 python references/pd14/simulate.py thalamic --connectivity references/pd14/connectivity_4_decimals.toml --changes references/pd14/authors_parameters.toml references/pd14/thalamic_120_hz.toml
 python references/pd14/compare_figure_10.py ARTICLE.pdf THALAMIC.npz [OTHER.npz ...] --output references/pd14/results/figure_10.json
+# The three other networks: the second line above with --seed 2, 3 and 4, then the four runs together
+python references/pd14/compare_figure_10.py ARTICLE.pdf SEED_1.npz SEED_2.npz SEED_3.npz SEED_4.npz --output references/pd14/results/figure_10_networks.json
+python references/pd14/thalamic_networks.py references/pd14/results/figure_10_networks.json --output references/pd14/results/thalamic_networks.json
 ```
 
 On a 6-core laptop with other programs running, the spontaneous run took 84 minutes and the thalamic one 30.

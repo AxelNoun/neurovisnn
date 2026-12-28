@@ -135,6 +135,8 @@ def _microcircuit() -> dict[str, str]:
         "thalamic_scale1_seed1_connectivity_4_decimals_authors_parameters_thalamic_120_hz"
     ]["populations"]
     published = figure["Figure 10"]["populations"]
+    networks = _load("pd14/results/thalamic_networks.json")["populations"]
+    new = networks["L2/3e"]["new_networks"]
     rows = []
     for name in POPULATIONS:
         run = main[name]
@@ -176,6 +178,12 @@ def _microcircuit() -> dict[str, str]:
         "pd14_nproj": str(_count_projections()),
         "fig_l4e": f"{published['L4e'][extra]:.1f}",
         "fig_l23e": f"{published['L2/3e'][extra]:.1f}",
+        "fig_l5e": f"{published['L5e'][extra]:.1f}",
+        "net_n": str(new["n"]),
+        "net_l23e": f"{new['mean']:.1f}",
+        "net_l23e_low": f"{new['low']:.1f}",
+        "net_l23e_high": f"{new['high']:.1f}",
+        "net_l5e": f"{networks['L5e']['new_networks']['mean']:.1f}",
         "th_l4e": f"{pulse['L4e'][extra]:.1f}",
         "th_l23e": f"{pulse['L2/3e'][extra]:.1f}",
         "th_l23e_hw": f"{pulse['L2/3e'][half]:.1f}",

@@ -200,6 +200,49 @@ def test_response_is_measured_above_the_mean_before_the_pulse():
     assert (row["peak_spikes"], row["peak_ms"], row["extra_spikes"]) == (7.0, 5.25, 6.0)
 
 
+def _figure_10_report(by_seed: dict[int, float], figure: float) -> dict:
+    networks = load("thalamic_networks")
+
+    def populations(value):
+        return {"populations": {name: {networks.MEASURE: value} for name in networks.DESCRIBED}}
+
+    variant = "connectivity_4_decimals_authors_parameters_thalamic_120_hz"
+    runs = {f"thalamic_scale1_seed{s}_{variant}": populations(v) for s, v in by_seed.items()}
+    return {"Figure 10": populations(figure), **runs}
+
+
+@pytest.mark.parametrize(
+    ("new", "words"),
+    [((12, 13, 14), "above"), ((2, 6, 12), "not excluded"), ((1, 1.1, 1.2), "below")],
+)
+def test_the_network_that_raised_the_question_does_not_answer_it(new, words):
+    networks = load("thalamic_networks")
+    answers = {
+        networks.summarise(_figure_10_report({1: first, 2: new[0], 3: new[1], 4: new[2]}, 5.0))[
+            "verdict_L2/3e"
+        ]
+        for first in (0.0, 99.0)
+    }
+    assert len(answers) == 1
+    assert words in answers.pop()
+
+
+def test_a_missing_network_is_refused():
+    with pytest.raises(SystemExit, match="expected 1 to 4"):
+        load("thalamic_networks").summarise(_figure_10_report({1: 9.0, 2: 9.0, 3: 9.0}, 5.0))
+
+
+def test_the_committed_summary_follows_from_the_committed_figures():
+    results = REFERENCE / "results"
+    report = json.loads((results / "figure_10_networks.json").read_text(encoding="utf-8"))
+    summary = json.loads((results / "thalamic_networks.json").read_text(encoding="utf-8"))
+    again = json.loads(json.dumps(load("thalamic_networks").summarise(report)))
+    assert again["verdict_L2/3e"] == summary["verdict_L2/3e"]
+    for name, row in summary["populations"].items():
+        for group in ("new_networks", "all_networks"):
+            assert again["populations"][name][group] == pytest.approx(row[group])
+
+
 def _write_realization(folder: Path, published_l23e: list[float]) -> None:
     """A realization in the format of the INM-6 reference data: two neurons per population."""
     folder.mkdir(parents=True)
