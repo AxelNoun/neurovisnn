@@ -1,0 +1,162 @@
+<!-- Written by paper/build.py from paper/article.src.md. Do not edit. -->
+
+# Neurovisnn: audited circuit animations for spiking neural networks
+
+**Draft 1. Not submitted, not reviewed.** Text marked TODO needs the author.
+
+Axel Coiffard-Donaty (TODO: affiliation, ORCID, correspondence)
+
+## Abstract
+
+Pictures of spiking neural networks are often either schematics drawn by hand, which no data back, or raster plots, which show data without the circuit. Neurovisnn is an open-source Python package that takes a network and its spikes and produces a diagram, an animation and a file of the numbers behind them. It follows three rules. Networks are drawn in one published notation (Senk et al., 2022). Every firing rate on screen is recomputed from the spikes by a second code path, and nothing is rendered when the two disagree. Each output says whether it is an illustration or evidence, and a picture whose cells were grouped by looking at the activity it shows cannot be marked as evidence. We describe the method and apply it to three networks that we trained or simulated against criteria written beforehand: a recurrent network trained on spoken digits, a full-scale model of a cortical microcircuit, and a small network whose best possible accuracy is known. The first and the third meet their criterion. The second does not: one population out of four fires 22 % above the published rate, and we trace most of that excess to rounded connection probabilities. The software checks that a picture agrees with its data. It does not check that the data are right, nor that a reader understands the picture better; we did not measure the latter.
+
+## 1. Introduction
+
+Published descriptions of neuronal network models vary in content and in form, which makes them hard to compare and to reproduce (Nordlie et al., 2009). Diagrams share the problem. Senk et al. (2022) surveyed how connectivity is described and proposed a graphical notation in which the shape of a node, its frame, the line of an edge and its tip each carry one meaning.
+
+A notation settles what a sign means. It does not settle whether an animated picture of activity shows what the network did. Between the spikes and the screen lie choices that are rarely reported: the bin, the scale, the slowing factor, which cells were grouped and when that was decided. Grouping cells by the effect that is then displayed is a form of circular analysis (Kriegeskorte et al., 2009), and a convincing animation can hide it.
+
+Several tools show spiking networks. NEST Desktop builds and explores NEST simulations in a graphical interface (Spreizer et al., 2021). VIOLA displays the output of simulations of layered, spatially organised networks in a browser (Senk et al., 2018). The Open Source Brain explorer shows, edits and runs models in three dimensions (Quintana et al., 2015). These are interactive tools for exploring a model. Neurovisnn has another purpose: a fixed, repeatable output, made to be put in a talk or in a paper, with the numbers it shows and a record of how it was made. This comparison rests on a targeted search, not on a systematic review.
+
+Our contribution is a rendering chain in which the checks are part of the program rather than left to the care of its user, and an account of what this chain did, and failed to do, on three networks.
+
+## 2. Method
+
+### 2.1 Inputs
+
+A rendering starts from three objects: a network (populations and projections), a recording (for each population, an array of zeros and ones over trials, time steps and units) and a design (the epochs of a trial and the condition of each trial). Validation returns all the problems of a file at once. Networks can be read from the Neuromorphic Intermediate Representation (Pedersen et al., 2024). Recordings can be read from Neo objects (Garcia et al., 2014) and from Neurodata Without Borders files (Rübel et al., 2022). A scene file in TOML holds every choice of a rendering, so that it can be repeated without interaction.
+
+### 2.2 Notation
+
+Shapes, frames, lines and tips are those of Fig 8 of Senk et al. (2022): a triangle for an excitatory population, a circle for an inhibitory one, a dashed line for a probabilistic rule (Figure 1). The legend is drawn by the functions that draw the diagrams, so the two cannot drift apart. Two elements of the source are missing: edges with a tip at both ends, and the typographic marks of its annotations (overline, strike-out).
+
+Activity is added without giving an existing sign a second meaning. The fill level of a node is its firing rate. Beads that travel along an edge show the drive of the projection. Dashes never move, because a dashed line already means a probabilistic rule. Three more elements, always in colour, are defined in the legend: a projection that scales another one, a frame for a region, and a named entry, a short line that carries the name of its source in place of a line across the picture.
+
+### 2.3 Quantities
+
+The rate of a population is the number of its spikes in a bin, divided by the number of trials, the number of units and the duration of the bin. A frame shows the rate of the bin that holds its time, never a value between two bins.
+
+The drive of a projection is the mean synaptic input of one target cell, computed from the spikes of the source population for exponential synapses of declared time constant and delay. We compared it with the currents that NEST (Gewaltig and Diesmann, 2007) records itself. When all the source cells have the same outgoing synapses, the two agree to rounding error. With random connections the computation is an approximation, since it gives each source cell the mean output: the root mean square difference is 9 to 20 % of the mean current in a network of 50 neurons, where our criterion was 10 %, and 0.4 to 1.0 % with 2000 neurons. When a network declares no synapse, the beads show a proxy (rate times size times weight) that is not a current, and the picture says so.
+
+Three indicators describe training: the share of units that spike less than a threshold, the share of silent units at each time step, and the slope of the gradient over time. Every quantity carries a unit, a reference and a flag that may be set only when a test checks it on a case whose answer is known without running the function.
+
+### 2.4 Audit
+
+Before anything is drawn, the rates are counted again from the spikes with plain loops that share no code with the vectorised function that produced them, and the synaptic inputs are recomputed by a direct sum over the spikes. If a value differs by more than a small tolerance ($10^{-9}$ Hz for rates), the program lists the disagreements and writes no picture.
+
+The audit has a limited reach. It detects an error of computation between the recording and the screen. It cannot detect an error that is already in the recording, nor a mistake in a definition that both paths share.
+
+### 2.5 Illustration or evidence
+
+Each output is marked as an illustration or as evidence. A grouping found in the activity, such as clusters, can never support evidence. A grouping that depends on activity can do so only if it was fixed independently of the result shown. The user declares when a choice was made; the program enforces what follows from the declaration and cannot verify the declaration itself.
+
+### 2.6 Narratives
+
+Five narratives order the frames: one recording over time (R1), two conditions side by side (R2), a reference, a perturbation and a rescue (R3), one route of the network at a time (R4), and a training run epoch by epoch (R5). Conditions share one clock and one scale. In R2 and R3 each rate is given with the 95 % Student interval of its mean over trials. These intervals are computed bin by bin, without correction for the number of bins. They describe a spread and test no difference.
+
+### 2.7 Repeatable output
+
+Frames follow a virtual clock. Text uses a font shipped with the package, coordinates are rounded to two decimals, and frames are rasterised without a browser. For each of the five narratives and two of the three layouts, the vector files, the frames and the numbers were the same on Linux, Windows and macOS, in five to eight environments depending on the rendering. The current version of the third layout was compared on Linux and Windows only. The encoded video differs between systems, because each has its own build of the encoder; the frames, not the video, are what a citation should identify. This is an observation on the environments tried, not a proof.
+
+## 3. Three use cases
+
+The three networks are kept outside the package, with their scripts and results. For each one a criterion was written before the runs that it judges, and the verdict is reported whatever it is.
+
+### 3.1 Is the network training properly? Spoken digits
+
+**Network and criterion.** We trained the recurrent baseline of Cramer et al. (2022) on the Spiking Heidelberg Digits: 700 input channels, 128 recurrent leaky integrate-and-fire neurons and 20 readout units, with a surrogate gradient (Neftci et al., 2019). The source reports a test accuracy of 71.4 ± 1.9 % over 10 experiments. We required the mean of ten seeds to be within two of these standard deviations (67.6 to 75.2 %). This threshold was fixed before any training; the way of summarising the seeds was written down when four of the ten were known, and did not change the threshold.
+
+**Result.** The mean is 69.3 % (standard deviation 2.0 points, 95 % Student interval of the mean 67.9 to 70.7 %, n = 10). The criterion is met. The mean is nevertheless 2.1 points below the published one, which lies outside our interval, and we did not look for the cause. The article leaves several settings open that we had to choose.
+
+**What is shown.** Figure 2 follows one training run epoch by epoch. Figure 3 shows a trained network, then the same network with its recurrent weights set to zero, then with its input strengthened until the mean hidden rate comes back. Over the ten networks, cutting the recurrence lowers the mean accuracy from 69.3 to 9.4 %. Restoring the mean rate (36.2 Hz intact, 13.5 Hz cut, 35.9 Hz restored) leaves it at 9.4 %, where chance is 5 %. Within a network, the stronger input changes the accuracy of the cut network by +0.0 points on average (95 % Student interval -0.7 to +0.8, n = 10). The mean rate that a picture shows most readily is therefore not what these networks lost. They were trained with their recurrence and the readout was not retrained, so this does not say that a network without recurrence could not learn the task.
+
+### 3.2 How does the network compute? A cortical microcircuit
+
+**Network and criterion.** We simulated the model of Potjans and Diesmann (2014) at full scale, 77,169 neurons and about 0.3 billion synapses, with NEST 3.10.0, from the text of the article. The criterion had three points: the rate of each excitatory population within 20 % of the published one, inhibitory rates above excitatory ones in each layer with L5e the most active excitatory population, and a mean coefficient of variation of the interspike intervals above 0.8.
+
+**Result.** The criterion is not met (Table 1). The last two points hold, and three of the four rates are within 4 %, but L2/3e fires 22 % above the published rate.
+
+Table 1. Spontaneous rates over 60 s, one network. The article prints the excitatory rates; the inhibitory ones, marked "figure", were read in its Figure 6B after the simulation and are not part of the criterion. The last column uses the connection probabilities with four decimals and the parameters of the authors' implementation.
+
+| Population | Published, Hz | Simulated, Hz | Difference, % | With the authors' parameters, Hz |
+|---|---|---|---|---|
+| L2/3e | 0.86 | 1.05 | +22.3 | 0.90 |
+| L2/3i | 2.89 (figure) | 3.15 | +8.9 | 2.97 |
+| L4e | 4.45 | 4.47 | +0.5 | 4.39 |
+| L4i | 5.80 (figure) | 5.95 | +2.6 | 5.87 |
+| L5e | 7.59 | 7.87 | +3.6 | 7.56 |
+| L5i | 8.61 (figure) | 8.79 | +2.1 | 8.63 |
+| L6e | 1.09 | 1.09 | -0.3 | 1.11 |
+| L6i | 7.73 (figure) | 7.88 | +1.9 | 7.82 |
+
+We then looked for the cause; these runs were decided after the result and are exploratory. The article prints connection probabilities with three decimals. With four decimals, L2/3e fires at 0.92 and 0.93 Hz (two seeds, 10 s each), against 1.05 Hz over 60 s with three. With the parameters of the authors' implementation as well, all eight rates are within 0.7 % of the rates printed in the documentation of that implementation. Rounding a published table to three decimals was thus enough to move one population outside a 20 % tolerance.
+
+**What is not reproduced.** The response to a thalamic pulse remains unexplained. At the 15 Hz given in the article it is far weaker than in its Figure 10. At 120 Hz, the rate used by the first public code of the authors, L4e gives 5.8 extra spikes per 100 neurons in the 20 ms after the onset, against 5.8 read in the figure, while L2/3e gives 22.7 ± 8.8 against 5.5. With the authors' parameters L2/3e gives 12.8 ± 4.7. The ± is the half width of the 95 % Student interval over 20 pulses given to one network, whereas the article averages 100 networks. We do not claim to reproduce that figure.
+
+**What is shown.** Figure 4 draws one frame per cortical layer. The 59 projections drawn together are unreadable. The picture therefore draws those inside a layer as lines, those of the thalamus and those between layers above a probability of 0.04 as named entries, and writes in the footer how many are left out.
+
+### 3.3 Did it learn what we think? A task with a known ceiling
+
+**Network and criterion.** A network trained on real data does not tell how far it is from the best possible result. We therefore built a task whose ceiling is known. A recording has 32 time steps and 20 channels, with one event A, one event B and six background events. The label says whether A came before B, and is wrong in 15 % of the recordings at random. A rule that reads the order perfectly is right in 85 % of them on average, and counting events gives 50 %. The network has 64 hidden and 2 output leaky integrate-and-fire neurons and no recurrence.
+
+Three conditions were committed to the repository before the first training run: a mean accuracy of at least 82 % over ten seeds; no seed above 86.5 %, since a higher value would mean that the label leaks into the input; and a mean between 48 and 52 % when the order of the events is destroyed. The author knew the result of an earlier feasibility test on the same task (83.2 ± 1.3 % over three seeds) when writing them, so they are not blind.
+
+**Result.** The three conditions hold. The mean is 83.5 % (standard deviation 0.9 points, 95 % Student interval of the mean 82.9 to 84.2 %, n = 10), the highest seed reaches 84.5 %, and the mean falls to 50.2 % without the order. The true order is found in 98.0 % of the test recordings, and in 94.3 % of those where the two events are one or two steps apart.
+
+**What is shown.** Figure 5 puts the two orders side by side for seed 0, chosen before the results; it is also the lowest of the ten. The picture led to a correction of our own reading. A first still, taken after both events, showed almost no difference between the orders. Looking for the reason, we found that in this network the first output spike always comes before the second event, in the 9,496 test recordings that have one. The network can solve the task by noticing which event comes first, and its accuracy is no evidence that it keeps a memory of the order. The still was then moved to an earlier time, a choice made after seeing the result; the picture is marked as an illustration.
+
+### 3.4 Reading recordings made by others
+
+To test the readers on files that we did not make, five public data sets were read twice, once by the package and once by a reading that does not use it. In the three of them kept in `references/recordings` (53 sessions for the largest), no cell of the arrays differed, over 749 million cells. The two others gave the same result. This checks that spikes land in the right trial, time step and unit. It says nothing about the biology.
+
+## 4. Discussion
+
+The checks proved useful in ways that differ from their purpose. The audit passed on every rendering reported here, so it brought no discovery; it only allows us to say that the rates on screen are those of the spikes. What taught us something was the practice around it: a criterion fixed beforehand turned a rate 22 % too high into a failure to be explained, and a picture that showed almost nothing made us correct what we believed a network had learned.
+
+**Limits.**
+
+- We ran no study with readers. That the notation or the animation helps understanding is a hypothesis.
+- The author of the software chose the three use cases. They show that the chain works on networks of different kinds, not that it suits any network.
+- Large recurrent networks stay unreadable when all their projections are drawn. Leaving some out is a choice of the author of the picture; the program states it and does not judge it.
+- The routes of narrative R4 are chosen by the author. Nothing measures that the activity follows them.
+- The microcircuit was simulated with one network per main condition. Intervals over pulses do not cover the spread between networks.
+- The third network uses made-up data and abstract time. Its first output spike was examined for one seed only.
+- Training was repeated on one machine only.
+- One person wrote the software and chose the criteria. No one outside the project has yet reproduced the results.
+
+**Outlook.** The question that a rendering answers is a plug-in, so that others can be added without changing the core. Hardware cost and the comparison of one network across platforms are planned and not written.
+
+## 5. Availability
+
+- Software: Neurovisnn, version TODO, MIT licence, Python 3.11 or later, Linux, Windows and macOS. TODO: public repository and archived DOI. **At the date of this draft the repository is private.**
+- Networks: `references/shd`, `references/pd14` and `references/order` hold scripts, settings and results.
+- Data: Spiking Heidelberg Digits, CC BY 4.0, from its authors. TODO: deposit of the simulated microcircuit spikes.
+- The results quoted in section 3 are inserted in this text from the result files by `python paper/build.py`.
+
+## Declarations
+
+TODO by the author: funding, competing interests, acknowledgements, and the statements that the journal requires.
+
+## Figures
+
+1. Legend of the notation (`neurovisnn legend`).
+2. Training of the first network, seed 0, narrative R5 (`references/shd/make_training_video.py`).
+3. Recurrence cut, then mean rate restored, seed 0, narrative R3 (`references/shd/make_rescue_video.py`).
+4. Cortical microcircuit during a thalamic pulse at 15 Hz, the rate given in the article, narrative R1 (`references/pd14/draw_activity.py`).
+5. The two orders side by side, seed 0, narrative R2 (`references/order/make_videos.py`).
+
+## References
+
+- Cramer B, Stradmann Y, Schemmel J, Zenke F (2022). The Heidelberg spiking data sets for the systematic evaluation of spiking neural networks. *IEEE Transactions on Neural Networks and Learning Systems* 33(7): 2744-2757. doi:10.1109/TNNLS.2020.3044364
+- Garcia S, Guarino D, Jaillet F, et al. (2014). Neo: an object model for handling electrophysiology data in multiple formats. *Frontiers in Neuroinformatics* 8: 10. doi:10.3389/fninf.2014.00010
+- Gewaltig M-O, Diesmann M (2007). NEST (NEural Simulation Tool). *Scholarpedia* 2(4): 1430. doi:10.4249/scholarpedia.1430
+- Kriegeskorte N, Simmons WK, Bellgowan PSF, Baker CI (2009). Circular analysis in systems neuroscience: the dangers of double dipping. *Nature Neuroscience* 12(5): 535-540. doi:10.1038/nn.2303
+- Neftci EO, Mostafa H, Zenke F (2019). Surrogate gradient learning in spiking neural networks: bringing the power of gradient-based optimization to spiking neural networks. *IEEE Signal Processing Magazine* 36(6): 51-63. doi:10.1109/MSP.2019.2931595
+- Nordlie E, Gewaltig M-O, Plesser HE (2009). Towards reproducible descriptions of neuronal network models. *PLoS Computational Biology* 5(8): e1000456. doi:10.1371/journal.pcbi.1000456
+- Pedersen JE, Abreu S, Jobst M, et al. (2024). Neuromorphic intermediate representation: a unified instruction set for interoperable brain-inspired computing. *Nature Communications* 15: 8122. doi:10.1038/s41467-024-52259-9
+- Potjans TC, Diesmann M (2014). The cell-type specific cortical microcircuit: relating structure and activity in a full-scale spiking network model. *Cerebral Cortex* 24(3): 785-806. doi:10.1093/cercor/bhs358
+- Quintana A, Cantarelli M, Marin B, Silver RA, Gleeson P (2015). Visualizing, editing and simulating neuronal models with the Open Source Brain 3D explorer. *BMC Neuroscience* 16(S1): P82. doi:10.1186/1471-2202-16-S1-P82
+- Rübel O, Tritt A, Ly R, et al. (2022). The Neurodata Without Borders ecosystem for neurophysiological data science. *eLife* 11: e78362. doi:10.7554/eLife.78362
+- Senk J, Carde C, Hagen E, Kuhlen TW, Diesmann M, Weyers B (2018). VIOLA: a multi-purpose and web-based visualization tool for neuronal-network simulation output. *Frontiers in Neuroinformatics* 12: 75. doi:10.3389/fninf.2018.00075
+- Senk J, Kriener B, Djurfeldt M, et al. (2022). Connectivity concepts in neuronal network modeling. *PLoS Computational Biology* 18(9): e1010086. doi:10.1371/journal.pcbi.1010086
+- Spreizer S, Senk J, Rotter S, Diesmann M, Weyers B (2021). NEST Desktop, an educational application for neuroscience. *eNeuro* 8(6): ENEURO.0274-21.2021. doi:10.1523/ENEURO.0274-21.2021
