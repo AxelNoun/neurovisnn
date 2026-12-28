@@ -178,7 +178,7 @@ See [CONTRIBUTING.md](CONTRIBUTING.md). The short version: `ruff check .`, `pyte
 
 ## Citing
 
-There is no article yet. Until there is one, cite the repository ([CITATION.cff](CITATION.cff)), and cite Senk et al. (2022) for the notation.
+There is no published article yet (a first draft is in [paper/](paper/article.md)). Until there is one, cite the repository ([CITATION.cff](CITATION.cff)), and cite Senk et al. (2022) for the notation.
 
 ## Licence
 

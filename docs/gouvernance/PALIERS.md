@@ -69,5 +69,5 @@ Critère de sortie : une personne extérieure reproduit la vidéo à partir du d
 ## Palier 6. Réseau de référence 3 et article
 
 - troisième réseau de référence (fait le 27 décembre 2026, D063, T046 : `references/order`, petit réseau d'Axel sur données synthétiques ; 83,5 % en moyenne sur dix graines pour un plafond de 85 %)
-- article : la méthode et les trois cas d'usage
+- article : la méthode et les trois cas d'usage (premier jet le 28 décembre 2026, D064 : `paper/article.md`, écrit par `paper/build.py` ; ni relu par Axel, ni soumis)
 - en toute dernière étape, une fois le reste réglé (décision d'Axel, 22 décembre 2026) : chercher pourquoi L2/3e répond deux à quatre fois trop fort au stimulus thalamique du microcircuit (T042), en commençant par trois autres réseaux à 120 Hz avec les paramètres des auteurs, soit environ 2 h de calcul ; ne bloque aucun palier, mais ne pas écrire d'ici là que la figure 10 est reproduite
