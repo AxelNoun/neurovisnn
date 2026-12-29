@@ -137,6 +137,9 @@ def _microcircuit() -> dict[str, str]:
     published = figure["Figure 10"]["populations"]
     networks = _load("pd14/results/thalamic_networks.json")["populations"]
     new = networks["L2/3e"]["new_networks"]
+    inm6 = _load("pd14/results/inm6_thalamic.json")
+    inm6_l23e, inm6_l5e = (inm6["populations"][name] for name in ("L2/3e", "L5e"))
+    gap = inm6_l23e["authors_minus_ours"]
     rows = []
     for name in POPULATIONS:
         run = main[name]
@@ -184,6 +187,16 @@ def _microcircuit() -> dict[str, str]:
         "net_l23e_low": f"{new['low']:.1f}",
         "net_l23e_high": f"{new['high']:.1f}",
         "net_l5e": f"{networks['L5e']['new_networks']['mean']:.1f}",
+        "inm_n": str(len(inm6["seeds"])),
+        "inm_l23e": f"{inm6_l23e['authors']['mean']:.1f}",
+        "inm_l23e_low": f"{inm6_l23e['authors']['low']:.1f}",
+        "inm_l23e_high": f"{inm6_l23e['authors']['high']:.1f}",
+        "inm_diff": f"{gap['difference']:.1f}",
+        "inm_diff_low": f"{gap['low']:.1f}",
+        "inm_diff_high": f"{gap['high']:.1f}",
+        "inm_l5e": f"{inm6_l5e['authors']['mean']:.1f}",
+        "inm_l5e_low": f"{inm6_l5e['authors']['low']:.1f}",
+        "inm_l5e_high": f"{inm6_l5e['authors']['high']:.1f}",
         "th_l4e": f"{pulse['L4e'][extra]:.1f}",
         "th_l23e": f"{pulse['L2/3e'][extra]:.1f}",
         "th_l23e_hw": f"{pulse['L2/3e'][half]:.1f}",

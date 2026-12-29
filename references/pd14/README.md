@@ -186,7 +186,8 @@ The +/- is half of the 95 % interval (Student, 20 pulses of one network): it doe
 
 - At 120 Hz, L4e and L6e agree with the figure. L5e is about 40 % above it.
 - **L2/3e stays too strong: about four times the figure, more than twice with the authors' parameters. We do not know why.** The intervals of the two runs overlap, so the effect of these parameters is not established. The inhibitory populations are too strong too, 1.4 to 3.3 times the figure.
-- **The draw of the network does not explain it.** Three other networks (seeds 2, 3 and 4, authors' parameters, 120 Hz) give 16.7, 15.3 and 16.2 for L2/3e: mean 16.1, 95 % Student interval between networks 14.2 to 17.9 (n = 3), about three times the 5.5 of the figure. The rule was written before these runs: seed 1 raised the question, so it is left out of the answer. Described only: L5e 67.5 [64.0, 71.1] is above the figure too, L4e 5.1 [4.7, 5.4] slightly below, L6e 1.9 [1.4, 2.4] agrees. Numbers in `results/figure_10_networks.json` and `results/thalamic_networks.json`. The cause remains unknown.
+- **The draw of the network does not explain it.** Three other networks (seeds 2, 3 and 4, authors' parameters, 120 Hz) give 16.7, 15.3 and 16.2 for L2/3e: mean 16.1, 95 % Student interval between networks 14.2 to 17.9 (n = 3), about three times the 5.5 of the figure. The rule was written before these runs: seed 1 raised the question, so it is left out of the answer. Described only: L5e 67.5 [64.0, 71.1] is above the figure too, L4e 5.1 [4.7, 5.4] slightly below, L6e 1.9 [1.4, 2.4] agrees. Numbers in `results/figure_10_networks.json` and `results/thalamic_networks.json`.
+- **Our script is not the origin of the excess.** The authors' current public implementation (commit `b0e24c99`), with the same parameters, the same pulses and the same version of NEST, gives 17.7, 15.2 and 11.6 for L2/3e (seeds 2, 3 and 4): mean 14.8, 95 % Student interval between networks 7.3 to 22.4 (n = 3), above the 5.5 of the figure. The rule was written before these runs. The same seed does not give the same network in the two scripts. Their implementation minus ours: -1.2 [-9.0, 6.5] (Welch), so no difference is shown, but a large one is not excluded. Described only: L5e 58.4 [40.4, 76.4] includes the 41.0 of the figure, so its excess is not confirmed by their implementation; L4e 5.5 [4.7, 6.3] and L6e 2.0 [1.4, 2.7] agree. Both sets of spikes are counted by `compare_figure_10.py`. The code that drew the figure is older and was not run. The cause remains unknown. Numbers in `results/figure_10_inm6.json` and `results/inm6_thalamic.json`.
 - The gain of the rate during the pulse (Figure 10F) is closer: 23.1 and 15.0 for L2/3e, 18.1 in the figure.
 - Our excitatory responses peak 0.5 to 2.5 ms before those of the figure.
 
@@ -199,6 +200,10 @@ python references/pd14/compare_figure_10.py ARTICLE.pdf THALAMIC.npz [OTHER.npz 
 # The three other networks: the second line above with --seed 2, 3 and 4, then the four runs together
 python references/pd14/compare_figure_10.py ARTICLE.pdf SEED_1.npz SEED_2.npz SEED_3.npz SEED_4.npz --output references/pd14/results/figure_10_networks.json
 python references/pd14/thalamic_networks.py references/pd14/results/figure_10_networks.json --output references/pd14/results/thalamic_networks.json
+# The authors' implementation, in its own environment, with --seed 2, 3 and 4; then the three runs together
+python references/pd14/inm6_thalamic.py --seed 2
+python references/pd14/compare_figure_10.py ARTICLE.pdf references/pd14/data/inm6_thalamic_120_hz_seed2.npz references/pd14/data/inm6_thalamic_120_hz_seed3.npz references/pd14/data/inm6_thalamic_120_hz_seed4.npz --output references/pd14/results/figure_10_inm6.json
+python references/pd14/inm6_thalamic_compare.py references/pd14/results/figure_10_networks.json references/pd14/results/figure_10_inm6.json --output references/pd14/results/inm6_thalamic.json
 ```
 
 On a 6-core laptop with other programs running, the spontaneous run took 84 minutes and the thalamic one 30.

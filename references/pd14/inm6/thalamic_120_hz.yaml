@@ -1,0 +1,15 @@
+# Runs of the authors' current implementation (github.com/INM-6/microcircuit-PD14-model, commit
+# b0e24c99 of 21 December 2026) with NEST 3.10.0, read by inm6_thalamic.py, which sets the seed,
+# the folder and the times of the pulses. Only the values below differ from its defaults; with
+# them its parameters are those of simulate.py with connectivity_4_decimals.toml,
+# authors_parameters.toml and thalamic_120_hz.toml.
+N_scaling: 1.0
+K_scaling: 1.0
+t_presim: 1000.0
+local_num_threads: 6
+V0_type: original
+CC_type: poisson
+thalamic_input: true
+th_rate: 120.0
+th_duration: 10.0
+rec_dev: []
