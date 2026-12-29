@@ -1,0 +1,5 @@
+# Changes to simulation.toml, read by simulate.py --changes. Sensitivity test only (D067):
+# half of the 120 Hz of the authors' first public code. No source gives this value.
+
+[thalamic]
+rate_hz = 60.0

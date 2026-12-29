@@ -140,6 +140,10 @@ def _microcircuit() -> dict[str, str]:
     inm6 = _load("pd14/results/inm6_thalamic.json")
     inm6_l23e, inm6_l5e = (inm6["populations"][name] for name in ("L2/3e", "L5e"))
     gap = inm6_l23e["authors_minus_ours"]
+    cause = _load("pd14/results/thalamic_cause.json")["runs"][
+        "thalamic_scale1_seed1_connectivity_4_decimals_authors_parameters_thalamic_120_hz"
+        "_l4e_to_l23e_not_doubled"
+    ]
     rows = []
     for name in POPULATIONS:
         run = main[name]
@@ -187,6 +191,7 @@ def _microcircuit() -> dict[str, str]:
         "net_l23e_low": f"{new['low']:.1f}",
         "net_l23e_high": f"{new['high']:.1f}",
         "net_l5e": f"{networks['L5e']['new_networks']['mean']:.1f}",
+        "cause_l23e": f"{cause['extra_per_100_neurons']['L2/3e']:.1f}",
         "inm_n": str(len(inm6["seeds"])),
         "inm_l23e": f"{inm6_l23e['authors']['mean']:.1f}",
         "inm_l23e_low": f"{inm6_l23e['authors']['low']:.1f}",

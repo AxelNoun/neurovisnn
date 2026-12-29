@@ -1,0 +1,7 @@
+# Changes to simulation.toml, read by simulate.py --changes, after authors_parameters.toml.
+# A hypothesis on the network behind Figure 10, not a value given for it (D067): the article
+# says that the weight from L4e to L2/3e is doubled and does not say so for each figure.
+
+[synapse]
+l4e_to_l23e_factor = 1.0
+l4e_to_l23e_weight_sd_pa = 8.8
