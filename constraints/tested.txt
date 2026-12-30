@@ -4,7 +4,7 @@
 #   pip install -e ".[dev,video,nir]" -c constraints/tested.txt
 numpy==2.5.3 ; python_version >= "3.12"
 numpy==2.4.6 ; python_version < "3.12"
-resvg_py==0.5.0
+resvg_py==0.6.0
 imageio-ffmpeg==0.8.2
 nir==1.0.8
 h5py==3.16.0
