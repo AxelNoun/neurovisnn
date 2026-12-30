@@ -180,6 +180,10 @@ See [CONTRIBUTING.md](CONTRIBUTING.md). The short version: `ruff check .`, `pyte
 
 There is no published article yet (a first draft is in [paper/](paper/article.md)). Until there is one, cite the repository ([CITATION.cff](CITATION.cff)), and cite Senk et al. (2022) for the notation.
 
+## Use of AI
+
+Written with the support of Claude (Anthropic).
+
 ## Licence
 
 MIT, see [LICENSE](LICENSE). The package ships the DejaVu Sans fonts under their own licence; third-party notices are in [THIRD_PARTY.md](THIRD_PARTY.md).

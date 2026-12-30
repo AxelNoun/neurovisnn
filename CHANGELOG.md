@@ -6,6 +6,7 @@ All notable changes are listed here. The format follows [Keep a Changelog](https
 
 ### Added
 
+- The README states how the project was written.
 - First draft of the article (`paper/`): `paper/build.py` writes `paper/article.md` from the text and the committed result files, and a test fails when the two disagree. Not reviewed, not submitted.
 - Release workflow `release.yml`: a release published on GitHub from the tag `v<version>` goes to PyPI, a run by hand goes to TestPyPI. No token is stored (trusted publishing). Before anything is sent, the workflow checks that the tag is the version, runs `twine check --strict`, compares the source archive with the tracked files, and installs the wheel in a clean environment to run `neurovisnn doctor` and the demo. It has not run yet, and nothing is published.
 - The description shown on PyPI is the README with its relative links and pictures made absolute, at the tag of the version (`hatch-fancy-pypi-readme`, a build requirement only). A test fails if a relative link of the README would reach PyPI as it is.
