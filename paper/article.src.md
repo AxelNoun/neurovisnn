@@ -1,6 +1,6 @@
 # Neurovisnn: audited circuit animations for spiking neural networks
 
-**Draft 1. Not submitted, not reviewed.** Text marked TODO needs the author.
+**Draft 2. Not submitted, not reviewed.** Text marked TODO needs the author.
 
 Axel Coiffard-Donaty (TODO: affiliation, ORCID, correspondence)
 
@@ -34,13 +34,13 @@ Activity is added without giving an existing sign a second meaning. The fill lev
 
 The rate of a population is the number of its spikes in a bin, divided by the number of trials, the number of units and the duration of the bin. A frame shows the rate of the bin that holds its time, never a value between two bins.
 
-The drive of a projection is the mean synaptic input of one target cell, computed from the spikes of the source population for exponential synapses of declared time constant and delay. We compared it with the currents that NEST (Gewaltig and Diesmann, 2007) records itself. When all the source cells have the same outgoing synapses, the two agree to rounding error. With random connections the computation is an approximation, since it gives each source cell the mean output: the root mean square difference is {{syn_small_low}} to {{syn_small_high}} % of the mean current in a network of {{syn_small}} neurons, where our criterion was {{syn_limit}} %, and {{syn_large_low}} to {{syn_large_high}} % with {{syn_large}} neurons. When a network declares no synapse, the beads show a proxy (rate times size times weight) that is not a current, and the picture says so.
+The drive of a projection is the mean synaptic input of one target cell, computed from the spikes of the source population for exponential synapses of declared time constant and delay. We compared it with the currents that NEST (Gewaltig and Diesmann, 2007) records itself. When all the source cells have the same outgoing synapses, the two agree to rounding error. With random connections the computation is an approximation, since it gives each source cell the mean output. In a network of {{syn_small}} neurons the root mean square difference is {{syn_small_low}} to {{syn_small_high}} % of the mean current: our criterion, {{syn_limit}} %, is missed by {{syn_failed}} projections out of {{syn_total}}. Larger networks, tried after this result, bring it to {{syn_large_low}} to {{syn_large_high}} % with {{syn_large}} neurons. When a network declares no synapse, the beads show a proxy (rate times size times weight) that is not a current, and the picture says so.
 
 Three indicators describe training: the share of units that spike less than a threshold, the share of silent units at each time step, and the slope of the gradient over time. Every quantity carries a unit, a reference and a flag that may be set only when a test checks it on a case whose answer is known without running the function.
 
 ### 2.4 Audit
 
-Before anything is drawn, the rates are counted again from the spikes with plain loops that share no code with the vectorised function that produced them, and the synaptic inputs are recomputed by a direct sum over the spikes. If a value differs by more than a small tolerance ({{audit_tolerance}} Hz for rates), the program lists the disagreements and writes no picture.
+Before anything is drawn, the rates are counted again from the spikes with plain loops that share no code with the vectorised function that produced them, and the synaptic inputs are recomputed by a direct sum over the spikes. If a value differs by more than a small tolerance ({{audit_tolerance}} Hz for rates), the program lists the disagreements and writes no picture. The tests of the package alter the rates on purpose and check that both things happen.
 
 The audit has a limited reach. It detects an error of computation between the recording and the screen. It cannot detect an error that is already in the recording, nor a mistake in a definition that both paths share.
 
@@ -54,7 +54,7 @@ Five narratives order the frames: one recording over time (R1), two conditions s
 
 ### 2.7 Repeatable output
 
-Frames follow a virtual clock. Text uses a font shipped with the package, coordinates are rounded to two decimals, and frames are rasterised without a browser. For each of the five narratives and two of the three layouts, the vector files, the frames and the numbers were the same on Linux, Windows and macOS, in {{env_low}} to {{env_high}} environments depending on the rendering. The current version of the third layout was compared on Linux and Windows only. The encoded video differs between systems, because each has its own build of the encoder; the frames, not the video, are what a citation should identify. This is an observation on the environments tried, not a proof.
+Frames follow a virtual clock. Text uses a font shipped with the package, coordinates are rounded to two decimals, and frames are rasterised without a browser. For each of the five narratives and each of the three layouts, the vector files, the frames and the numbers were the same on Linux, Windows and macOS, in {{env_low}} to {{env_high}} environments depending on the rendering. The encoded video differs between systems, because each has its own build of the encoder; the frames, not the video, are what a citation should identify. This is an observation on the environments tried, not a proof.
 
 ## 3. Three use cases
 
@@ -80,9 +80,11 @@ Table 1. Spontaneous rates over {{pd14_s}} s, one network. The article prints th
 |---|---|---|---|---|
 {{pd14_table}}
 
-We then looked for the cause; these runs were decided after the result and are exploratory. The article prints connection probabilities with three decimals. With four decimals, L2/3e fires at {{pd14_4dec_1}} and {{pd14_4dec_2}} Hz (two seeds, 10 s each), against {{pd14_l23e}} Hz over 60 s with three. With the parameters of the authors' implementation as well, all eight rates are within {{pd14_auth_max}} % of the rates printed in the documentation of that implementation. Rounding a published table to three decimals was thus enough to move one population outside a 20 % tolerance.
+We then looked for the cause; these runs were decided after the result and are exploratory. The article prints connection probabilities with three decimals. The same table is printed with four by Lindqvist and Podobas (2024). In runs of 10 s, L2/3e fires at {{pd14_3dec_2}} and {{pd14_3dec_3}} Hz with three decimals (seeds 2 and 3) and at {{pd14_4dec_1}} and {{pd14_4dec_2}} Hz with four (seeds 1 and 2). With the parameters of the authors' implementation as well, all eight rates are within {{pd14_auth_max}} % of the rates printed in the documentation of that implementation. Rounding a published table to three decimals was thus enough to move one population outside a 20 % tolerance.
 
-**What is not reproduced.** The response to a thalamic pulse remains unexplained. At the {{pd14_th}} Hz given in the article it is far weaker than in its Figure 10. At {{pd14_th120}} Hz, the rate used by the first public code of the authors, L4e gives {{th_l4e}} extra spikes per 100 neurons in the 20 ms after the onset, against {{fig_l4e}} read in the figure, while L2/3e gives {{th_l23e}} ± {{th_l23e_hw}} against {{fig_l23e}}. With the authors' parameters L2/3e gives {{tha_l23e}} ± {{tha_l23e_hw}}. The ± is the half width of the 95 % Student interval over {{pd14_pulses}} pulses given to one network, whereas the article averages 100 networks. The draw of the network does not explain the excess: three other networks with the authors' parameters give a mean of {{net_l23e}} (95 % Student interval between networks {{net_l23e_low}} to {{net_l23e_high}}, n = {{net_n}}), with a comparison fixed before these runs. Our script is not its origin either: the current public implementation of the authors, given the same pulses with the same version of NEST, gives {{inm_l23e}} ({{inm_l23e_low}} to {{inm_l23e_high}}, n = {{inm_n}}), again above the figure and again by a rule fixed before the runs. The difference between the two implementations, {{inm_diff}} ({{inm_diff_low}} to {{inm_diff_high}}, Welch), is too imprecise to show that they are equivalent. L5e exceeds the figure with our script ({{net_l5e}} against {{fig_l5e}}); with that of the authors its interval includes the figure ({{inm_l5e}}, {{inm_l5e_low}} to {{inm_l5e_high}}). The code that drew the figure is older and was not run. The article doubles the weight from L4e to L2/3e; without the doubling, in one network, L2/3e no longer responds ({{cause_l23e}}), so this does not explain the excess either. We do not know the cause, and we do not claim to reproduce that figure.
+The agreement with the documented rates depends on the background input. Ten reference realizations published with the current implementation of the authors (Tetzlaff et al., 2026) give other rates: L4e fires at {{ref_l4e}} Hz there, against {{ref_l4e_ours}} Hz in our run with their parameters, and L4e, L4i, L5i and L6i differ by {{ref_sd_low}} to {{ref_sd_high}} standard deviations between networks. These realizations replace the Poisson background of the article by a constant current. With Poisson trains, one run of the same implementation gives {{ref_l4e_poisson}} Hz for L4e.
+
+**What is not reproduced.** The response to a thalamic pulse remains unexplained. At the {{pd14_th}} Hz given in the article it is far weaker than in its Figure 10. We then tried {{pd14_th120}} Hz, the rate used by the first public code of the authors. L4e gives {{th_l4e}} extra spikes per 100 neurons in the 20 ms after the onset, against {{fig_l4e}} read in the figure, while L2/3e gives {{th_l23e}} ± {{th_l23e_hw}} against {{fig_l23e}}. With the authors' parameters L2/3e gives {{tha_l23e}} ± {{tha_l23e_hw}}. The ± is the half width of the 95 % Student interval over {{pd14_pulses}} pulses given to one network, whereas the article averages 100 networks. The draw of the network does not explain the excess: three other networks with the authors' parameters give a mean of {{net_l23e}} (95 % Student interval between networks {{net_l23e_low}} to {{net_l23e_high}}, n = {{net_n}}), with a comparison fixed before these runs. Our script is not its origin either: the current public implementation of the authors, given the same pulses with the same version of NEST, gives {{inm_l23e}} ({{inm_l23e_low}} to {{inm_l23e_high}}, n = {{inm_n}}), again above the figure and again by a rule fixed before the runs. The difference between the two implementations, {{inm_diff}} ({{inm_diff_low}} to {{inm_diff_high}}, Welch), is too imprecise to show that they are equivalent. L5e exceeds the figure with our script ({{net_l5e}} against {{fig_l5e}}); with that of the authors its interval includes the figure ({{inm_l5e}}, {{inm_l5e_low}} to {{inm_l5e_high}}). The code that drew the figure is older and was not run. The article doubles the weight from L4e to L2/3e; without the doubling, in one network, L2/3e is silent before the pulse and does not respond to it ({{cause_l23e}}), so this does not explain the excess either. We do not know the cause, and we do not claim to reproduce that figure.
 
 **What is shown.** Figure 4 draws one frame per cortical layer. The {{pd14_nproj}} projections drawn together are unreadable. The picture therefore draws those inside a layer as lines, those of the thalamus and those between layers above a probability of {{pd14_shown}} as named entries, and writes in the footer how many are left out.
 
@@ -94,11 +96,11 @@ Three conditions were committed to the repository before the first training run:
 
 **Result.** The three conditions hold. The mean is {{ord_mean}} % (standard deviation {{ord_sd}} points, 95 % Student interval of the mean {{ord_low}} to {{ord_high}} %, n = {{ord_n}}), the highest seed reaches {{ord_highest}} %, and the mean falls to {{ord_scr}} % without the order. The true order is found in {{ord_found}} % of the test recordings, and in {{ord_close}} % of those where the two events are one or two steps apart.
 
-**What is shown.** Figure 5 puts the two orders side by side for seed 0, chosen before the results; it is also the lowest of the ten. The picture led to a correction of our own reading. A first still, taken after both events, showed almost no difference between the orders. Looking for the reason, we found that in this network the first output spike always comes before the second event, in the {{ord_first}} test recordings that have one. The network can solve the task by noticing which event comes first, and its accuracy is no evidence that it keeps a memory of the order. The still was then moved to an earlier time, a choice made after seeing the result; the picture is marked as an illustration.
+**What is shown.** Figure 5 puts the two orders side by side for seed 0, chosen before the results; it is also the lowest of the ten. The picture led to a correction of our own reading. A first still, taken after both events, showed almost no difference between the orders. Looking for the reason, we found that in this network the first output spike always comes before the second event, in the {{ord_first}} test recordings that have one. The same count on the ten networks, exploratory like the first, finds {{ord_late}} exceptions in {{ord_first_all}} recordings. These networks can solve the task by noticing which event comes first, and their accuracy is no evidence that they keep a memory of the order. The still was then moved to an earlier time, a choice made after seeing the result; the picture is marked as an illustration.
 
 ### 3.4 Reading recordings made by others
 
-To test the readers on files that we did not make, five public data sets were read twice, once by the package and once by a reading that does not use it. In the three of them kept in `references/recordings` ({{rec_sessions}} sessions for the largest), no cell of the arrays differed, over {{rec_cells}} million cells. The two others gave the same result. This checks that spikes land in the right trial, time step and unit. It says nothing about the biology.
+To test the readers on files that we did not make, five public data sets were read twice, once by the package and once by a reading that does not use it. Three are in `references/recordings`: macaque motor cortex during reaching (Churchland and Kaufman, 2022) and during grasping (Brochier et al., 2018), and mouse motor cortex (Economo and Svoboda, 2022; {{rec_sessions}} sessions). No cell of the arrays differed, over {{rec_cells}} million cells. The two others, in `references/published`, gave the same result: units of the human medial temporal lobe (Zheng et al., 2022), and two neurons of macaque motor cortex distributed with the Elephant library, whose documentation attributes them to Riehle et al. (1997). This checks that spikes land in the right trial, time step and unit. It says nothing about the biology.
 
 ## 4. Discussion
 
@@ -111,7 +113,7 @@ The checks proved useful in ways that differ from their purpose. The audit passe
 - Large recurrent networks stay unreadable when all their projections are drawn. Leaving some out is a choice of the author of the picture; the program states it and does not judge it.
 - The routes of narrative R4 are chosen by the author. Nothing measures that the activity follows them.
 - The microcircuit was simulated with one network per main condition. Intervals over pulses do not cover the spread between networks.
-- The third network uses made-up data and abstract time. Its first output spike was examined for one seed only.
+- The third network uses made-up data and abstract time. The count of its first output spikes was decided after a picture had been seen.
 - Training was repeated on one machine only.
 - One person wrote the software and chose the criteria. No one outside the project has yet reproduced the results.
 
@@ -119,9 +121,9 @@ The checks proved useful in ways that differ from their purpose. The audit passe
 
 ## 5. Availability
 
-- Software: Neurovisnn, version TODO, MIT licence, Python 3.11 or later, Linux, Windows and macOS. TODO: public repository and archived DOI. **At the date of this draft the repository is private.**
+- Software: Neurovisnn, version TODO, MIT licence, Python 3.11 or later, Linux, Windows and macOS. Source: <https://github.com/AxelNoun/neurovisnn>. TODO: archived DOI of the version.
 - Networks: `references/shd`, `references/pd14` and `references/order` hold scripts, settings and results.
-- Data: Spiking Heidelberg Digits, CC BY 4.0, from its authors. TODO: deposit of the simulated microcircuit spikes.
+- Data: Spiking Heidelberg Digits, CC BY 4.0, from its authors. The recordings of section 3.4 are public; their addresses and licences are in `references/recordings` and `references/published`. TODO: deposit of the simulated microcircuit spikes.
 - The results quoted in section 3 are inserted in this text from the result files by `python paper/build.py`.
 
 ## Declarations
@@ -138,19 +140,26 @@ TODO by the author: funding, competing interests, acknowledgements, and the stat
 
 ## References
 
+- Brochier T, Zehl L, Hao Y, et al. (2018). Massively parallel recordings in macaque motor cortex during an instructed delayed reach-to-grasp task. *Scientific Data* 5: 180055. doi:10.1038/sdata.2018.55
+- Churchland M, Kaufman M (2022). MC_Maze_Small: macaque primary motor and dorsal premotor cortex spiking activity during delayed reaching. DANDI Archive, version 0.220113.0408. doi:10.48324/dandi.000140/0.220113.0408
 - Cramer B, Stradmann Y, Schemmel J, Zenke F (2022). The Heidelberg spiking data sets for the systematic evaluation of spiking neural networks. *IEEE Transactions on Neural Networks and Learning Systems* 33(7): 2744-2757. doi:10.1109/TNNLS.2020.3044364
+- Economo MN, Svoboda K (2022). Mouse anterior lateral motor cortex (ALM) in delay response task. DANDI Archive, version 0.220126.1855. doi:10.48324/dandi.000006/0.220126.1855
 - Elbez H, Benhaoua MK, Devienne P, Boulet P (2021). VS2N: interactive dynamic visualization and analysis tool for spiking neural networks. *2021 International Conference on Content-Based Multimedia Indexing (CBMI)*: 1-6. doi:10.1109/CBMI50038.2021.9461916
 - Garcia S, Guarino D, Jaillet F, et al. (2014). Neo: an object model for handling electrophysiology data in multiple formats. *Frontiers in Neuroinformatics* 8: 10. doi:10.3389/fninf.2014.00010
 - Gewaltig M-O, Diesmann M (2007). NEST (NEural Simulation Tool). *Scholarpedia* 2(4): 1430. doi:10.4249/scholarpedia.1430
 - Jurj SL, Nouri SB, Strutwolf J (2024). SNNtrainer3D: training spiking neural networks using a user-friendly application with 3D architecture visualization capabilities. *Applied Sciences* 14(13): 5752. doi:10.3390/app14135752
 - Kriegeskorte N, Simmons WK, Bellgowan PSF, Baker CI (2009). Circular analysis in systems neuroscience: the dangers of double dipping. *Nature Neuroscience* 12(5): 535-540. doi:10.1038/nn.2303
+- Lindqvist BA, Podobas A (2024). Fast algorithms for spiking neural network simulation with FPGAs. Preprint, arXiv:2405.02019
 - Neftci EO, Mostafa H, Zenke F (2019). Surrogate gradient learning in spiking neural networks: bringing the power of gradient-based optimization to spiking neural networks. *IEEE Signal Processing Magazine* 36(6): 51-63. doi:10.1109/MSP.2019.2931595
 - Nordlie E, Gewaltig M-O, Plesser HE (2009). Towards reproducible descriptions of neuronal network models. *PLoS Computational Biology* 5(8): e1000456. doi:10.1371/journal.pcbi.1000456
 - Nowke C, Zielasko D, Weyers B, Peyser A, Hentschel B, Kuhlen TW (2015). Integrating visualizations into modeling NEST simulations. *Frontiers in Neuroinformatics* 9: 29. doi:10.3389/fninf.2015.00029
 - Pedersen JE, Abreu S, Jobst M, et al. (2024). Neuromorphic intermediate representation: a unified instruction set for interoperable brain-inspired computing. *Nature Communications* 15: 8122. doi:10.1038/s41467-024-52259-9
 - Potjans TC, Diesmann M (2014). The cell-type specific cortical microcircuit: relating structure and activity in a full-scale spiking network model. *Cerebral Cortex* 24(3): 785-806. doi:10.1093/cercor/bhs358
 - Quintana A, Cantarelli M, Marin B, Silver RA, Gleeson P (2015). Visualizing, editing and simulating neuronal models with the Open Source Brain 3D explorer. *BMC Neuroscience* 16(S1): P82. doi:10.1186/1471-2202-16-S1-P82
+- Riehle A, Grün S, Diesmann M, Aertsen A (1997). Spike synchronization and rate modulation differentially involved in motor cortical function. *Science* 278(5345): 1950-1953. doi:10.1126/science.278.5345.1950
 - Rübel O, Tritt A, Ly R, et al. (2022). The Neurodata Without Borders ecosystem for neurophysiological data science. *eLife* 11: e78362. doi:10.7554/eLife.78362
 - Senk J, Carde C, Hagen E, Kuhlen TW, Diesmann M, Weyers B (2018). VIOLA: a multi-purpose and web-based visualization tool for neuronal-network simulation output. *Frontiers in Neuroinformatics* 12: 75. doi:10.3389/fninf.2018.00075
 - Senk J, Kriener B, Djurfeldt M, et al. (2022). Connectivity concepts in neuronal network modeling. *PLoS Computational Biology* 18(9): e1010086. doi:10.1371/journal.pcbi.1010086
 - Spreizer S, Senk J, Rotter S, Diesmann M, Weyers B (2021). NEST Desktop, an educational application for neuroscience. *eNeuro* 8(6): ENEURO.0274-21.2021. doi:10.1523/ENEURO.0274-21.2021
+- Tetzlaff T, Graber S, Mitchell J, et al. (2026). microcircuit-PD14-model reference data. Zenodo. doi:10.5281/zenodo.18957278
+- Zheng J, Schjetnan AGP, Yebra M, et al. (2022). Neurons detect cognitive boundaries to structure episodic memories in humans. *Nature Neuroscience* 25(3): 358-368. doi:10.1038/s41593-022-01020-w

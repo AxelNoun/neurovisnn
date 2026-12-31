@@ -109,11 +109,16 @@ def _synaptic_input() -> dict[str, str]:
         for run in runs
     }
     small, large = min(by_size), max(by_size)
+    met = [p["criterion_met"] for p in runs[0]["random"]["projections"].values()]
+    if sum(runs[0]["sizes"].values()) != small:
+        raise SystemExit("synaptic_input/results.json: the first run is no longer the smallest")
     limit = float(runs[0]["random"]["criterion"].split("<")[1])
     return {
         "syn_small": str(small),
         "syn_large": str(large),
         "syn_limit": _percent(limit, 0),
+        "syn_failed": str(met.count(False)),
+        "syn_total": str(len(met)),
         "syn_small_low": _percent(min(by_size[small]), 0),
         "syn_small_high": _percent(max(by_size[small]), 0),
         "syn_large_low": _percent(min(by_size[large])),
@@ -144,6 +149,11 @@ def _microcircuit() -> dict[str, str]:
         "thalamic_scale1_seed1_connectivity_4_decimals_authors_parameters_thalamic_120_hz"
         "_l4e_to_l23e_not_doubled"
     ]
+    three = _load("pd14/results/other_seeds_10s.json")
+    reference = _load("pd14/results/inm6_reference_comparison.json")["populations"]
+    # The four populations that the text names.
+    gaps = [abs(reference[p]["ours_minus_mean_in_sd"]) for p in ("L4e", "L4i", "L5i", "L6i")]
+    poisson = _load("pd14/results/inm6_runs.json")["poisson_optimized"]["rates_hz"]
     rows = []
     for name in POPULATIONS:
         run = main[name]
@@ -158,7 +168,17 @@ def _microcircuit() -> dict[str, str]:
     extra = "extra_per_100_neurons"
     half = "extra_per_100_neurons_half_width_95"
     return {
-        "pd14_l23e": f"{main['L2/3e']['rate_hz']:.2f}",
+        **{
+            f"pd14_3dec_{seed}": format(
+                three[f"spontaneous_scale1_seed{seed}"]["populations"]["L2/3e"]["rate_hz"], ".2f"
+            )
+            for seed in (2, 3)
+        },
+        "ref_l4e": f"{reference['L4e']['realizations_mean_hz']:.2f}",
+        "ref_l4e_ours": f"{authors['L4e']['rate_hz']:.2f}",
+        "ref_l4e_poisson": f"{poisson['L4e']:.2f}",
+        "ref_sd_low": f"{min(gaps):.0f}",
+        "ref_sd_high": f"{max(gaps):.0f}",
         "pd14_l23e_diff": _percent(main["L2/3e"]["relative_difference"], 0),
         "pd14_table": "\n".join(rows),
         # The text says "within": rounded up, never down.
@@ -230,6 +250,11 @@ def _order() -> dict[str, str]:
     accuracy, criterion = summary["accuracy"], summary["criterion"]
     settings = _settings("order/hparams.toml")
     task = settings["task"]
+    first = _load("order/results/first_spikes.json")
+    every = first["all_seeds"]
+    early = "first_output_spike_before_the_second_event"
+    if first["seeds"]["0"][early] != first["seeds"]["0"]["with_an_output_spike"]:
+        raise SystemExit("seed 0 has an exception: 'always' in section 3.3 is no longer true")
     half = T_975_DF9 * accuracy["sample_sd"] / math.sqrt(summary["n_seeds"])
     close = [seed["test"]["by_delay"][0] for seed in seeds]
     if len(seeds) != 10 or any(row["steps"] != [1, 2] for row in close):
@@ -254,10 +279,9 @@ def _order() -> dict[str, str]:
         "ord_scr": _percent(summary["accuracy_order_scrambled_mean"]),
         "ord_found": _percent(statistics.mean(s["test"]["order_found"] for s in seeds)),
         "ord_close": _percent(statistics.mean(row["order_found"] for row in close)),
-        # Counted once with the NumPy simulation; written in references/order/README.md.
-        "ord_first": _find(
-            "references/order/README.md", r"In the ([\d,]+) test recordings with an output spike"
-        ),
+        "ord_first": f"{first['seeds']['0']['with_an_output_spike']:,}",
+        "ord_first_all": f"{every['with_an_output_spike']:,}",
+        "ord_late": str(every["with_an_output_spike"] - every[early]),
     }
 
 
@@ -275,11 +299,13 @@ def _recordings() -> dict[str, str]:
 def _package() -> dict[str, str]:
     """The tolerance of the audit, and the environments in which frames were compared."""
     page = (HERE.parent / "docs" / "reproducibility.md").read_text(encoding="utf-8")
-    # Rows of the table whose second column starts with a count: "| 8: Ubuntu ...". The layout
-    # `anatomy` and the legend are left out: the text speaks of the narratives and two layouts.
-    rows = re.findall(r"^\| (Synthetic demo.*?) \| (\d+): ", page, re.MULTILINE)
+    # Rows of the table whose second column starts with a count: "| 8: Ubuntu ...", or "| the
+    # same 5 as R2". The legend is left out: the text speaks of the narratives and the layouts.
+    rows = re.findall(
+        r"^\| ((?:Synthetic|Made-up|Training).*?) \| (?:the same )?(\d+)[: ]", page, re.MULTILINE
+    )
     counts = [int(n) for _, n in rows]
-    if len(counts) < 3:
+    if len(counts) != 7:  # five narratives and two more layouts
         raise SystemExit("docs/reproducibility.md: the table of environments has changed")
     exponent = _find("src/neurovisnn/core/audit.py", r"tolerance_hz: float = 1e-(\d+)")
     return {

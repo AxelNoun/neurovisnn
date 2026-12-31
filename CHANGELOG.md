@@ -6,6 +6,9 @@ All notable changes are listed here. The format follows [Keep a Changelog](https
 
 ### Added
 
+- Second draft of the article, after a check of its numbers and references against their sources: the two series of runs that show the effect of rounded connection probabilities now last the same time, the reference data published by the authors of the microcircuit are reported, the public recordings are cited, and the criterion missed by the synaptic input of a small random network is stated. Not reviewed by anyone else, not submitted.
+- `references/order/first_spikes.py` counts, for the ten seeds, the recordings answered before the second event: all but 2 of 97,729.
+- The `anatomy` layout and the current legend are now compared on macOS too (`docs/reproducibility.md`).
 - The README states how the project was written.
 - First draft of the article (`paper/`): `paper/build.py` writes `paper/article.md` from the text and the committed result files, and a test fails when the two disagree. Not reviewed, not submitted.
 - Release workflow `release.yml`: a release published on GitHub from the tag `v<version>` goes to PyPI, a run by hand goes to TestPyPI. No token is stored (trusted publishing). Before anything is sent, the workflow checks that the tag is the version, runs `twine check --strict`, compares the source archive with the tracked files, and installs the wheel in a clean environment to run `neurovisnn doctor` and the demo. It has not run yet, and nothing is published.
