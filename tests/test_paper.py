@@ -48,10 +48,10 @@ def test_every_reference_is_cited_and_every_citation_is_listed():
     body, references = paper_build.build().split("## References")
     listed = {
         (name, year)
-        for name, year in re.findall(r"^- (\w[\w-]*) .*?\((\d{4})\)", references, re.MULTILINE)
+        for name, year in re.findall(r"^- (\w[\w-]*), .*?\((\d{4})\)", references, re.MULTILINE)
     }
-    # "Senk et al. (2022)", "(Senk et al., 2022)", "Gewaltig and Diesmann, 2007"
-    cited = set(re.findall(r"(\w[\w-]*)(?: et al\.| and \w+),? \(?(\d{4})\)?", body))
+    # "Senk et al. (2022)", "(Senk et al., 2022)", "(Gewaltig & Diesmann, 2007)"
+    cited = set(re.findall(r"(\w[\w-]*)(?: et al\.| (?:and|&) \w+),? \(?(\d{4})\)?", body))
     assert cited == listed
 
 

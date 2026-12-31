@@ -40,7 +40,7 @@ Any framework that exports NIR can feed Neurovisnn without a dedicated adapter: 
 
 ## Tools that show spiking networks
 
-Searched on 28 December 2026. Europe PMC and OpenAlex: "spiking", "spiking neural network" or "neuronal network simulation" with "visualization tool", "visualization software", "interactive visualization", "animation" or "graphical user interface", in titles and abstracts. GitHub: "spiking neural network visualization", "spiking network animation", "snn visualizer". Read: the abstracts, not the programs.
+Searched on 28 December 2026. Europe PMC and OpenAlex: "spiking", "spiking neural network" or "neuronal network simulation" with "visualization tool", "visualization software", "interactive visualization", "animation" or "graphical user interface", in titles and abstracts. GitHub: "spiking neural network visualization", "spiking network animation", "snn visualizer". Read then: the abstracts, not the programs.
 
 | Tool | What its abstract says |
 |---|---|
@@ -56,6 +56,10 @@ Searched on 28 December 2026. Europe PMC and OpenAlex: "spiking", "spiking neura
 Found by title only, no abstract could be read: SNN3DViewer ([doi:10.1007/978-3-642-02345-3_46](https://doi.org/10.1007/978-3-642-02345-3_46)) and RAVSim ([doi:10.1007/978-3-031-08223-8_4](https://doi.org/10.1007/978-3-031-08223-8_4)).
 
 No abstract mentions a second count of what is shown, nor a mark that separates illustration from evidence. This does not show that no tool has them.
+
+On 31 December 2026 the source code of four of them was searched, without running it: NEST Desktop 4.3.0 (`353f9ef`), VIOLA (`17ea7ca`, 2018), VS2N (`603416f`, January 2024, CeCILL-B) and SNNtrainer3D (`8423879`), and also Viziphant 0.5.0b1 (`7abbc2b`). The words searched were those of a video, an image export, an audit, a second count, a provenance record and a mark of evidence. No audit, second count or mark of evidence was found; NEST Desktop exports its plots as images and its events as JSON or CSV, and Viziphant writes one animation. Section 3.5 of the article compares them. [Alpaca](https://doi.org/10.1523/ENEURO.0476-23.2024) records the provenance of any analysis script in a standard format, in more detail than Neurovisnn; only its abstract was read.
+
+`references/comparison` counts the rates of Figure 4 of the article again with Elephant 1.2.1: the eight cortical populations agree to the sixth decimal.
 
 ## Reference models and data
 

@@ -4,11 +4,13 @@
 
 **Draft 2. Not submitted, not reviewed.** Text marked TODO needs the author.
 
-Axel Coiffard-Donaty (TODO: affiliation, ORCID, correspondence)
+Axel Coiffard-Donaty, independent researcher, France (TODO: city). ORCID: [0009-0006-4453-0582](https://orcid.org/0009-0006-4453-0582)
 
 ## Abstract
 
 Pictures of spiking neural networks are often either schematics drawn by hand, which no data back, or raster plots, which show data without the circuit. Neurovisnn is an open-source Python package that takes a network and its spikes and produces a diagram, an animation and a file of the numbers behind them. It follows three rules. Networks are drawn in one published notation (Senk et al., 2022). Every firing rate on screen is recomputed from the spikes by a second code path, and nothing is rendered when the two disagree. Each output says whether it is an illustration or evidence, and a picture whose cells were grouped by looking at the activity it shows cannot be marked as evidence. We describe the method and apply it to three networks that we trained or simulated against criteria written beforehand: a recurrent network trained on spoken digits, a full-scale model of a cortical microcircuit, and a small network whose best possible accuracy is known. The first and the third meet their criterion. The second does not: one population out of four fires 22 % above the published rate, and we trace most of that excess to rounded connection probabilities. The software checks that a picture agrees with its data. It does not check that the data are right, nor that a reader understands the picture better; we did not measure the latter.
+
+**Keywords:** spiking neural networks; visualization; reproducibility; graphical notation; cortical microcircuit; open-source software
 
 ## 1. Introduction
 
@@ -16,7 +18,7 @@ Published descriptions of neuronal network models vary in content and in form, w
 
 A notation settles what a sign means. It does not settle whether an animated picture of activity shows what the network did. Between the spikes and the screen lie choices that are rarely reported: the bin, the scale, the slowing factor, which cells were grouped and when that was decided. Grouping cells by the effect that is then displayed is a form of circular analysis (Kriegeskorte et al., 2009), and a convincing animation can hide it.
 
-Several tools show spiking networks. NEST Desktop builds and explores NEST simulations in a graphical interface (Spreizer et al., 2021). VIOLA displays the output of simulations of layered, spatially organised networks in a browser (Senk et al., 2018). The Open Source Brain explorer shows, edits and runs models in three dimensions (Quintana et al., 2015). Nowke et al. (2015) study how to bring such views into the daily work of modellers. For trained networks, VS2N shows the recorded activity over time in a browser, whatever the simulator (Elbez et al., 2021), and SNNtrainer3D designs, trains and shows small networks in three dimensions (Jurj et al., 2024). These are interactive tools for exploring a model. Neurovisnn has another purpose: a fixed, repeatable output, made to be put in a talk or in a paper, with the numbers it shows and a record of how it was made. This comparison rests on searches of Europe PMC, OpenAlex and GitHub made on 28 December 2026 and listed in `docs/prior-art.md`, and on the abstracts of the tools. It is not a systematic review.
+Several tools show spiking networks. NEST Desktop builds and explores NEST simulations in a graphical interface (Spreizer et al., 2021). VIOLA displays the output of simulations of layered, spatially organised networks in a browser (Senk et al., 2018). The Open Source Brain explorer shows, edits and runs models in three dimensions (Quintana et al., 2015). Nowke et al. (2015) study how to bring such views into the daily work of modellers. For trained networks, VS2N shows the recorded activity over time in a browser, whatever the simulator (Elbez et al., 2021), and SNNtrainer3D designs, trains and shows small networks in three dimensions (Jurj et al., 2024). These are interactive tools for exploring a model. Neurovisnn has another purpose: a fixed, repeatable output, made to be put in a talk or in a paper, with the numbers it shows and a record of how it was made. Section 3.5 compares what these tools write and check. The list comes from searches of Europe PMC, OpenAlex and GitHub made on 28 December 2026 (`docs/prior-art.md`); it is not a systematic review.
 
 Our contribution is a rendering chain in which the checks are part of the program rather than left to the care of its user, and an account of what this chain did, and failed to do, on three networks.
 
@@ -36,7 +38,7 @@ Activity is added without giving an existing sign a second meaning. The fill lev
 
 The rate of a population is the number of its spikes in a bin, divided by the number of trials, the number of units and the duration of the bin. A frame shows the rate of the bin that holds its time, never a value between two bins.
 
-The drive of a projection is the mean synaptic input of one target cell, computed from the spikes of the source population for exponential synapses of declared time constant and delay. We compared it with the currents that NEST (Gewaltig and Diesmann, 2007) records itself. When all the source cells have the same outgoing synapses, the two agree to rounding error. With random connections the computation is an approximation, since it gives each source cell the mean output. In a network of 50 neurons the root mean square difference is 9 to 20 % of the mean current: our criterion, 10 %, is missed by 3 projections out of 4. Larger networks, tried after this result, bring it to 0.4 to 1.0 % with 2000 neurons. When a network declares no synapse, the beads show a proxy (rate times size times weight) that is not a current, and the picture says so.
+The drive of a projection is the mean synaptic input of one target cell, computed from the spikes of the source population for exponential synapses of declared time constant and delay. We compared it with the currents that NEST (Gewaltig & Diesmann, 2007) records itself. When all the source cells have the same outgoing synapses, the two agree to rounding error. With random connections the computation is an approximation, since it gives each source cell the mean output. In a network of 50 neurons the root mean square difference is 9 to 20 % of the mean current: our criterion, 10 %, is missed by 3 projections out of 4. Larger networks, tried after this result, bring it to 0.4 to 1.0 % with 2000 neurons. When a network declares no synapse, the beads show a proxy (rate times size times weight) that is not a current, and the picture says so.
 
 Three indicators describe training: the share of units that spike less than a threshold, the share of silent units at each time step, and the slope of the gradient over time. Every quantity carries a unit, a reference and a flag that may be set only when a test checks it on a case whose answer is known without running the function.
 
@@ -57,6 +59,14 @@ Five narratives order the frames: one recording over time (R1), two conditions s
 ### 2.7 Repeatable output
 
 Frames follow a virtual clock. Text uses a font shipped with the package, coordinates are rounded to two decimals, and frames are rasterised without a browser. For each of the five narratives and each of the three layouts, the vector files, the frames and the numbers were the same on Linux, Windows and macOS, in 5 to 8 environments depending on the rendering. The encoded video differs between systems, because each has its own build of the encoder; the frames, not the video, are what a citation should identify. This is an observation on the environments tried, not a proof.
+
+### 2.8 Installation and use
+
+From a clone, `python -m pip install -e ".[video]"` installs the package with the video encoder. `neurovisnn doctor` checks the installation and `neurovisnn demo` renders a small synthetic network. The other extras add the readers of the file formats.
+
+### 2.9 Use of an AI assistant
+
+Claude (Anthropic; models Claude Fable 5.2, Claude Opus 5.5 and Claude Opus 5.6) was used through Claude Code in December 2026 to write code, tests and documentation, to run and analyse the simulations and the trainings, to check the references against their records, and to draft this text. The figures are drawn by the package from data; no image comes from a generative model. The author read and corrected what the assistant produced, and is accountable for the whole content.
 
 ## 3. Three use cases
 
@@ -109,7 +119,27 @@ Three conditions were committed to the repository before the first training run:
 
 ### 3.4 Reading recordings made by others
 
-To test the readers on files that we did not make, five public data sets were read twice, once by the package and once by a reading that does not use it. Three are in `references/recordings`: macaque motor cortex during reaching (Churchland and Kaufman, 2022) and during grasping (Brochier et al., 2018), and mouse motor cortex (Economo and Svoboda, 2022; 53 sessions). No cell of the arrays differed, over 749 million cells. The two others, in `references/published`, gave the same result: units of the human medial temporal lobe (Zheng et al., 2022), and two neurons of macaque motor cortex distributed with the Elephant library, whose documentation attributes them to Riehle et al. (1997). This checks that spikes land in the right trial, time step and unit. It says nothing about the biology.
+To test the readers on files that we did not make, five public data sets were read twice, once by the package and once by a reading that does not use it. Three are in `references/recordings`: macaque motor cortex during reaching (Churchland & Kaufman, 2022) and during grasping (Brochier et al., 2018), and mouse motor cortex (Economo & Svoboda, 2022; 53 sessions). No cell of the arrays differed, over 749 million cells. The two others, in `references/published`, gave the same result: units of the human medial temporal lobe (Zheng et al., 2022), and two neurons of macaque motor cortex distributed with the Elephant library, whose documentation attributes them to Riehle et al. (1997). This checks that spikes land in the right trial, time step and unit. It says nothing about the biology.
+
+### 3.5 Comparison with existing tools
+
+**The same rates as an established library.** The rates of Figure 4 were computed again with Elephant 1.2.1 (Denker et al., 2026), from the same spike file read without our package. In the eight cortical populations, every one of the 320 bins agrees with the numbers file to its sixth decimal. In the thalamus, Elephant counts 22 spikes more: they share a 1 ms step with another spike of the same unit, the renderer merges the two, and it says so in a warning. This is a check of the rates only, on one file.
+
+**What the tools write.** Table 2 was filled from the source code of each tool, read on 31 December 2026; the programs were not run. "None found" means that a search of the code found nothing, not that the function cannot exist. SNNtrainer3D and the Open Source Brain explorer are left out: according to their abstracts, they edit and run a model and do not aim at recorded activity.
+
+Table 2. Neurovisnn and four interactive or scripted tools.
+
+| | Input | Circuit drawn | File written | Second count of what is shown |
+|---|---|---|---|---|
+| Neurovisnn | recorded or simulated spikes (NIR, Neo, NWB, arrays) | populations and projections | SVG, PNG, MP4, HTML page, numbers file | yes, before drawing |
+| NEST Desktop 4.3.0 | simulations that it runs (NEST, Norse or PyNN) | nodes and connections, edited by hand | PNG, SVG, JPEG or WebP of a plot; events in JSON or CSV | none found |
+| VIOLA (2018) | spike files with positions, or binned activity | layers, without projections | none found | none found |
+| VS2N (January 2024) | activity stored by a simulator in a database | neurons in a plane, coloured by their spikes | none found besides the image export of its plotting library | none found |
+| Viziphant 0.5.0b1 | Neo objects and results of Elephant | no | figures, and one animation of trajectories (GIF or MOV) | none found |
+
+The interactive tools do what Neurovisnn does not: they let a person build a network, change it and look around in the activity. For exploring a model they are the better choice. Neurovisnn fits a narrower need, a fixed picture or video of a circuit whose numbers can be checked. Alpaca (Köhler et al., 2024) also records how a result was made, in more detail and in a standard format, for any analysis script; it does not draw circuits and could be combined with ours. We did not measure whether readers understand one kind of picture better than another.
+
+**Cost.** On a laptop, making the still and the numbers file of Figure 4 took 316 s, of which 312 s went to reading the two spike files and cutting them around the pulses. The rest took 4.0 s, with 1.4 s for the audit. This is one run, with other programs open. The check costs little here; the reading of a large NWB file is slow and could be improved.
 
 ## 4. Discussion
 
@@ -124,20 +154,24 @@ The checks proved useful in ways that differ from their purpose. The audit passe
 - The microcircuit was simulated with one network per main condition. Intervals over pulses do not cover the spread between networks.
 - The third network uses made-up data and abstract time. The count of its first output spikes was decided after a picture had been seen.
 - Training was repeated on one machine only.
-- One person wrote the software and chose the criteria. No one outside the project has yet reproduced the results.
+- One person, working with an AI assistant (section 2.9), wrote the software and chose the criteria. No one outside the project has yet reproduced the results.
 
 **Outlook.** The question that a rendering answers is a plug-in, so that others can be added without changing the core. Hardware cost and the comparison of one network across platforms are planned and not written.
 
-## 5. Availability
+## 5. Information Sharing Statement
 
 - Software: Neurovisnn, version TODO, MIT licence, Python 3.11 or later, Linux, Windows and macOS. Source: <https://github.com/AxelNoun/neurovisnn>. TODO: archived DOI of the version.
 - Networks: `references/shd`, `references/pd14` and `references/order` hold scripts, settings and results.
-- Data: Spiking Heidelberg Digits, CC BY 4.0, from its authors. The recordings of section 3.4 are public; their addresses and licences are in `references/recordings` and `references/published`. TODO: deposit of the simulated microcircuit spikes.
+- Data: Spiking Heidelberg Digits, CC BY 4.0, from its authors. The recordings of section 3.4 are public; their addresses and licences are in `references/recordings` and `references/published`. The simulated spikes from which Figures 3 and 4 are drawn are deposited on Zenodo under CC BY 4.0 (doi:10.5281/zenodo.25827397).
 - The results quoted in section 3 are inserted in this text from the result files by `python paper/build.py`.
 
-## Declarations
+## Statements and Declarations
 
-TODO by the author: funding, competing interests, acknowledgements, and the statements that the journal requires.
+- **Funding.** The author received no funding for this work.
+- **Competing interests.** The author declares no competing interests.
+- **Ethics approval.** Not applicable: the study uses simulations and recordings that others had already published.
+- **Data and code availability.** See section 5.
+- **Author contributions.** Axel Coiffard-Donaty is the only author.
 
 ## Figures
 
@@ -165,26 +199,28 @@ Figure 1 is the legend that the package draws, Figures 2 to 5 are stills of its 
 
 ## References
 
-- Brochier T, Zehl L, Hao Y, et al. (2018). Massively parallel recordings in macaque motor cortex during an instructed delayed reach-to-grasp task. *Scientific Data* 5: 180055. doi:10.1038/sdata.2018.55
-- Churchland M, Kaufman M (2022). MC_Maze_Small: macaque primary motor and dorsal premotor cortex spiking activity during delayed reaching. DANDI Archive, version 0.220113.0408. doi:10.48324/dandi.000140/0.220113.0408
-- Cramer B, Stradmann Y, Schemmel J, Zenke F (2022). The Heidelberg spiking data sets for the systematic evaluation of spiking neural networks. *IEEE Transactions on Neural Networks and Learning Systems* 33(7): 2744-2757. doi:10.1109/TNNLS.2020.3044364
-- Economo MN, Svoboda K (2022). Mouse anterior lateral motor cortex (ALM) in delay response task. DANDI Archive, version 0.220126.1855. doi:10.48324/dandi.000006/0.220126.1855
-- Elbez H, Benhaoua MK, Devienne P, Boulet P (2021). VS2N: interactive dynamic visualization and analysis tool for spiking neural networks. *2021 International Conference on Content-Based Multimedia Indexing (CBMI)*: 1-6. doi:10.1109/CBMI50038.2021.9461916
-- Garcia S, Guarino D, Jaillet F, et al. (2014). Neo: an object model for handling electrophysiology data in multiple formats. *Frontiers in Neuroinformatics* 8: 10. doi:10.3389/fninf.2014.00010
-- Gewaltig M-O, Diesmann M (2007). NEST (NEural Simulation Tool). *Scholarpedia* 2(4): 1430. doi:10.4249/scholarpedia.1430
-- Jurj SL, Nouri SB, Strutwolf J (2024). SNNtrainer3D: training spiking neural networks using a user-friendly application with 3D architecture visualization capabilities. *Applied Sciences* 14(13): 5752. doi:10.3390/app14135752
-- Kriegeskorte N, Simmons WK, Bellgowan PSF, Baker CI (2009). Circular analysis in systems neuroscience: the dangers of double dipping. *Nature Neuroscience* 12(5): 535-540. doi:10.1038/nn.2303
-- Lindqvist BA, Podobas A (2024). Fast algorithms for spiking neural network simulation with FPGAs. Preprint, arXiv:2405.02019
-- Neftci EO, Mostafa H, Zenke F (2019). Surrogate gradient learning in spiking neural networks: bringing the power of gradient-based optimization to spiking neural networks. *IEEE Signal Processing Magazine* 36(6): 51-63. doi:10.1109/MSP.2019.2931595
-- Nordlie E, Gewaltig M-O, Plesser HE (2009). Towards reproducible descriptions of neuronal network models. *PLoS Computational Biology* 5(8): e1000456. doi:10.1371/journal.pcbi.1000456
-- Nowke C, Zielasko D, Weyers B, Peyser A, Hentschel B, Kuhlen TW (2015). Integrating visualizations into modeling NEST simulations. *Frontiers in Neuroinformatics* 9: 29. doi:10.3389/fninf.2015.00029
-- Pedersen JE, Abreu S, Jobst M, et al. (2024). Neuromorphic intermediate representation: a unified instruction set for interoperable brain-inspired computing. *Nature Communications* 15: 8122. doi:10.1038/s41467-024-52259-9
-- Potjans TC, Diesmann M (2014). The cell-type specific cortical microcircuit: relating structure and activity in a full-scale spiking network model. *Cerebral Cortex* 24(3): 785-806. doi:10.1093/cercor/bhs358
-- Quintana A, Cantarelli M, Marin B, Silver RA, Gleeson P (2015). Visualizing, editing and simulating neuronal models with the Open Source Brain 3D explorer. *BMC Neuroscience* 16(S1): P82. doi:10.1186/1471-2202-16-S1-P82
-- Riehle A, Grün S, Diesmann M, Aertsen A (1997). Spike synchronization and rate modulation differentially involved in motor cortical function. *Science* 278(5345): 1950-1953. doi:10.1126/science.278.5345.1950
-- Rübel O, Tritt A, Ly R, et al. (2022). The Neurodata Without Borders ecosystem for neurophysiological data science. *eLife* 11: e78362. doi:10.7554/eLife.78362
-- Senk J, Carde C, Hagen E, Kuhlen TW, Diesmann M, Weyers B (2018). VIOLA: a multi-purpose and web-based visualization tool for neuronal-network simulation output. *Frontiers in Neuroinformatics* 12: 75. doi:10.3389/fninf.2018.00075
-- Senk J, Kriener B, Djurfeldt M, et al. (2022). Connectivity concepts in neuronal network modeling. *PLoS Computational Biology* 18(9): e1010086. doi:10.1371/journal.pcbi.1010086
-- Spreizer S, Senk J, Rotter S, Diesmann M, Weyers B (2021). NEST Desktop, an educational application for neuroscience. *eNeuro* 8(6): ENEURO.0274-21.2021. doi:10.1523/ENEURO.0274-21.2021
-- Tetzlaff T, Graber S, Mitchell J, et al. (2026). microcircuit-PD14-model reference data. Zenodo. doi:10.5281/zenodo.18957278
-- Zheng J, Schjetnan AGP, Yebra M, et al. (2022). Neurons detect cognitive boundaries to structure episodic memories in humans. *Nature Neuroscience* 25(3): 358-368. doi:10.1038/s41593-022-01020-w
+- Brochier, T., Zehl, L., Hao, Y., Duret, M., Sprenger, J., Denker, M., Grün, S., & Riehle, A. (2018). Massively parallel recordings in macaque motor cortex during an instructed delayed reach-to-grasp task. *Scientific Data*, *5*, 180055. https://doi.org/10.1038/sdata.2018.55
+- Churchland, M., & Kaufman, M. (2022). MC_Maze_Small: macaque primary motor and dorsal premotor cortex spiking activity during delayed reaching. DANDI Archive, version 0.220113.0408. https://doi.org/10.48324/dandi.000140/0.220113.0408
+- Cramer, B., Stradmann, Y., Schemmel, J., & Zenke, F. (2022). The Heidelberg spiking data sets for the systematic evaluation of spiking neural networks. *IEEE Transactions on Neural Networks and Learning Systems*, *33*(7), 2744–2757. https://doi.org/10.1109/TNNLS.2020.3044364
+- Denker, M., Kern, M., Köhler, C., & Jos, H. A. (2026). Elephant (version 1.2.1). Zenodo. https://doi.org/10.5281/zenodo.1186602
+- Economo, M. N., & Svoboda, K. (2022). Mouse anterior lateral motor cortex (ALM) in delay response task. DANDI Archive, version 0.220126.1855. https://doi.org/10.48324/dandi.000006/0.220126.1855
+- Elbez, H., Benhaoua, M. K., Devienne, P., & Boulet, P. (2021). VS2N: interactive dynamic visualization and analysis tool for spiking neural networks. *2021 International Conference on Content-Based Multimedia Indexing (CBMI)*, 1–6. https://doi.org/10.1109/CBMI50038.2021.9461916
+- Garcia, S., Guarino, D., Jaillet, F., Jennings, T., Pröpper, R., Rautenberg, P. L., Rodgers, C. C., Sobolev, A., Wachtler, T., Yger, P., & Davison, A. P. (2014). Neo: an object model for handling electrophysiology data in multiple formats. *Frontiers in Neuroinformatics*, *8*, 10. https://doi.org/10.3389/fninf.2014.00010
+- Gewaltig, M.-O., & Diesmann, M. (2007). NEST (NEural Simulation Tool). *Scholarpedia*, *2*(4), 1430. https://doi.org/10.4249/scholarpedia.1430
+- Jurj, S. L., Nouri, S. B., & Strutwolf, J. (2024). SNNtrainer3D: training spiking neural networks using a user-friendly application with 3D architecture visualization capabilities. *Applied Sciences*, *14*(13), 5752. https://doi.org/10.3390/app14135752
+- Köhler, C. A., Ulianych, D., Grün, S., Decker, S., & Denker, M. (2024). Facilitating the sharing of electrophysiology data analysis results through in-depth provenance capture. *eNeuro*, *11*(6), ENEURO.0476-23.2024. https://doi.org/10.1523/ENEURO.0476-23.2024
+- Kriegeskorte, N., Simmons, W. K., Bellgowan, P. S. F., & Baker, C. I. (2009). Circular analysis in systems neuroscience: the dangers of double dipping. *Nature Neuroscience*, *12*(5), 535–540. https://doi.org/10.1038/nn.2303
+- Lindqvist, B. A., & Podobas, A. (2024). Fast algorithms for spiking neural network simulation with FPGAs. arXiv. https://doi.org/10.48550/arXiv.2405.02019
+- Neftci, E. O., Mostafa, H., & Zenke, F. (2019). Surrogate gradient learning in spiking neural networks: bringing the power of gradient-based optimization to spiking neural networks. *IEEE Signal Processing Magazine*, *36*(6), 51–63. https://doi.org/10.1109/MSP.2019.2931595
+- Nordlie, E., Gewaltig, M.-O., & Plesser, H. E. (2009). Towards reproducible descriptions of neuronal network models. *PLoS Computational Biology*, *5*(8), e1000456. https://doi.org/10.1371/journal.pcbi.1000456
+- Nowke, C., Zielasko, D., Weyers, B., Peyser, A., Hentschel, B., & Kuhlen, T. W. (2015). Integrating visualizations into modeling NEST simulations. *Frontiers in Neuroinformatics*, *9*, 29. https://doi.org/10.3389/fninf.2015.00029
+- Pedersen, J. E., Abreu, S., Jobst, M., Lenz, G., Fra, V., Bauer, F. C., Muir, D. R., Zhou, P., Vogginger, B., Heckel, K., Urgese, G., Shankar, S., Stewart, T. C., Sheik, S., & Eshraghian, J. K. (2024). Neuromorphic intermediate representation: a unified instruction set for interoperable brain-inspired computing. *Nature Communications*, *15*, 8122. https://doi.org/10.1038/s41467-024-52259-9
+- Potjans, T. C., & Diesmann, M. (2014). The cell-type specific cortical microcircuit: relating structure and activity in a full-scale spiking network model. *Cerebral Cortex*, *24*(3), 785–806. https://doi.org/10.1093/cercor/bhs358
+- Quintana, A., Cantarelli, M., Marin, B., Silver, R. A., & Gleeson, P. (2015). Visualizing, editing and simulating neuronal models with the Open Source Brain 3D explorer. *BMC Neuroscience*, *16*(S1), P82. https://doi.org/10.1186/1471-2202-16-S1-P82
+- Riehle, A., Grün, S., Diesmann, M., & Aertsen, A. (1997). Spike synchronization and rate modulation differentially involved in motor cortical function. *Science*, *278*(5345), 1950–1953. https://doi.org/10.1126/science.278.5345.1950
+- Rübel, O., Tritt, A., Ly, R., Dichter, B. K., Ghosh, S., Niu, L., Baker, P., Soltesz, I., Ng, L., Svoboda, K., Frank, L., & Bouchard, K. E. (2022). The Neurodata Without Borders ecosystem for neurophysiological data science. *eLife*, *11*, e78362. https://doi.org/10.7554/eLife.78362
+- Senk, J., Carde, C., Hagen, E., Kuhlen, T. W., Diesmann, M., & Weyers, B. (2018). VIOLA: a multi-purpose and web-based visualization tool for neuronal-network simulation output. *Frontiers in Neuroinformatics*, *12*, 75. https://doi.org/10.3389/fninf.2018.00075
+- Senk, J., Kriener, B., Djurfeldt, M., Voges, N., Jiang, H.-J., Schüttler, L., Gramelsberger, G., Diesmann, M., Plesser, H. E., & van Albada, S. J. (2022). Connectivity concepts in neuronal network modeling. *PLoS Computational Biology*, *18*(9), e1010086. https://doi.org/10.1371/journal.pcbi.1010086
+- Spreizer, S., Senk, J., Rotter, S., Diesmann, M., & Weyers, B. (2021). NEST Desktop, an educational application for neuroscience. *eNeuro*, *8*(6), ENEURO.0274-21.2021. https://doi.org/10.1523/ENEURO.0274-21.2021
+- Tetzlaff, T., Graber, S., Mitchell, J., Peraza Coppola, G., Senk, J., & Terhorst, D. (2026). microcircuit-PD14-model reference data. Zenodo. https://doi.org/10.5281/zenodo.18957278
+- Zheng, J., Schjetnan, A. G. P., Yebra, M., Gomes, B. A., Mosher, C. P., Kalia, S. K., Valiante, T. A., Mamelak, A. N., Kreiman, G., & Rutishauser, U. (2022). Neurons detect cognitive boundaries to structure episodic memories in humans. *Nature Neuroscience*, *25*(3), 358–368. https://doi.org/10.1038/s41593-022-01020-w

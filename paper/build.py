@@ -303,6 +303,31 @@ def _recordings() -> dict[str, str]:
     }
 
 
+def _comparison() -> dict[str, str]:
+    elephant, cost = (
+        _load("comparison/results/elephant.json"),
+        _load("comparison/results/cost.json"),
+    )
+    populations = dict(elephant["populations"])
+    thalamus = populations.pop("Th")
+    if not elephant["agree"] or any(
+        row["spikes_missing_from_the_picture"] for row in populations.values()
+    ):
+        raise SystemExit("Elephant disagrees: section 3.5 is no longer true")
+    reading = cost["seconds"]["reading the two files"]
+    audit = sum(value for label, value in cost["seconds"].items() if label.startswith("audit"))
+    return {
+        "ele_version": elephant["versions"]["elephant"],
+        "ele_populations": {8: "eight"}[len(populations)],
+        "ele_bins": str(sum(row["bins"] for row in populations.values())),
+        "ele_lost": str(thalamus["spikes_missing_from_the_picture"]),
+        "cost_total": f"{cost['total_seconds']:.0f}",
+        "cost_reading": f"{reading:.0f}",
+        "cost_rest": f"{cost['total_seconds'] - reading:.1f}",
+        "cost_audit": f"{audit:.1f}",
+    }
+
+
 def _package() -> dict[str, str]:
     """The tolerance of the audit, and the environments in which frames were compared."""
     page = (HERE.parent / "docs" / "reproducibility.md").read_text(encoding="utf-8")
@@ -330,7 +355,7 @@ def check_typed(source: str) -> None:
 
 def build() -> str:
     """The article, every name replaced; an unknown or unused name is an error."""
-    parts = (_shd, _synaptic_input, _microcircuit, _order, _recordings, _package)
+    parts = (_shd, _synaptic_input, _microcircuit, _order, _recordings, _comparison, _package)
     numbers = {name: value for part in parts for name, value in part().items()}
     source = SOURCE.read_text(encoding="utf-8")
     used = set(re.findall(r"\{\{(\w+)\}\}", source))
