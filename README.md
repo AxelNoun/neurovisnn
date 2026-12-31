@@ -22,7 +22,7 @@ It is organised around questions, each answered by a module:
 
 | Module | Question | State |
 |---|---|---|
-| `train` | Is the network training properly? | experimental: the three indicators are ported from [neurovis3d](https://github.com/AxelNoun/neurovis3d) and tested; a training run is rendered epoch by epoch with the dead neuron ratio, the two other indicators are not drawn yet |
+| `train` | Is the network training properly? | experimental: the three indicators are ported from neurovis3d and tested; a training run is rendered epoch by epoch with the dead neuron ratio, the two other indicators are not drawn yet |
 | `circuit` | How does the network compute, and what does each condition change? | experimental: firing rates validated, drive is a synaptic input when the synapses are declared, else a first-order proxy |
 
 Modules are plug-ins. A new question is a new package, not a change to the core ([how to write one](docs/modules.md)).
