@@ -1,0 +1,59 @@
+{
+ "seeds": {
+  "0": {
+   "recordings": 10000,
+   "with_an_output_spike": 9496,
+   "first_output_spike_before_the_second_event": 9496
+  },
+  "1": {
+   "recordings": 10000,
+   "with_an_output_spike": 9738,
+   "first_output_spike_before_the_second_event": 9738
+  },
+  "2": {
+   "recordings": 10000,
+   "with_an_output_spike": 9874,
+   "first_output_spike_before_the_second_event": 9874
+  },
+  "3": {
+   "recordings": 10000,
+   "with_an_output_spike": 9932,
+   "first_output_spike_before_the_second_event": 9931
+  },
+  "4": {
+   "recordings": 10000,
+   "with_an_output_spike": 9796,
+   "first_output_spike_before_the_second_event": 9796
+  },
+  "5": {
+   "recordings": 10000,
+   "with_an_output_spike": 9833,
+   "first_output_spike_before_the_second_event": 9833
+  },
+  "6": {
+   "recordings": 10000,
+   "with_an_output_spike": 9753,
+   "first_output_spike_before_the_second_event": 9753
+  },
+  "7": {
+   "recordings": 10000,
+   "with_an_output_spike": 9819,
+   "first_output_spike_before_the_second_event": 9818
+  },
+  "8": {
+   "recordings": 10000,
+   "with_an_output_spike": 9705,
+   "first_output_spike_before_the_second_event": 9705
+  },
+  "9": {
+   "recordings": 10000,
+   "with_an_output_spike": 9783,
+   "first_output_spike_before_the_second_event": 9783
+  }
+ },
+ "all_seeds": {
+  "recordings": 100000,
+  "with_an_output_spike": 97729,
+  "first_output_spike_before_the_second_event": 97727
+ }
+}

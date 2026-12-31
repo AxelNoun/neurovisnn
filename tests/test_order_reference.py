@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import importlib
+import json
 import sys
 from pathlib import Path
 
@@ -123,3 +124,12 @@ def test_an_answer_is_early_when_it_comes_before_the_second_event() -> None:
         "with_an_output_spike": 2,
         "first_output_spike_before_the_second_event": 1,
     }
+
+
+def test_the_first_spikes_of_a_seed_are_those_of_the_committed_file() -> None:
+    first_spikes = importlib.import_module("first_spikes")
+    written = json.loads(first_spikes.TARGET.read_text(encoding="utf-8"))
+    # Seed 3 is one of the two with an exception.
+    assert first_spikes.count(3, HP) == written["seeds"]["3"]
+    for name, total in written["all_seeds"].items():
+        assert total == sum(row[name] for row in written["seeds"].values())

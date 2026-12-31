@@ -47,7 +47,7 @@ Described without a criterion:
 
 - **Close events are harder.** The true order is found in 94.3 % of the recordings when A and B are one or two steps apart, and in 97.9 to 99.1 % when they are further apart (means of the ten seeds).
 - **Many hidden units stay silent.** After the last epoch, 24 % of the hidden units never spike on the validation recordings (14 to 41 % depending on the seed).
-- **The network answers to the first event (seed 0).** In the 9,496 test recordings with an output spike, the first one always comes before the second of A and B. The task can be solved by noticing which of the two comes first, without comparing two memories. It is not evidence of a memory of the order.
+- **The network answers to the first event (seed 0).** In the 9,496 test recordings with an output spike, the first one always comes before the second of A and B. The task can be solved by noticing which of the two comes first, without comparing two memories. It is not evidence of a memory of the order. The same count on the ten seeds (`first_spikes.py`, `results/first_spikes.json`, 31 December 2026) finds 2 exceptions in 97,729 recordings, one in seed 3 and one in seed 7. Exploratory: decided after the video of seed 0 had been seen.
 
 ## Reproduce
 
@@ -56,6 +56,7 @@ pip install torch==2.15.0 --index-url https://download.pytorch.org/whl/cpu
 pip install -e ".[video]" -c constraints/tested.txt
 python references/order/train_order.py   # about ten minutes, processor
 python references/order/make_videos.py   # does not need PyTorch
+python references/order/first_spikes.py  # does not need PyTorch either
 ```
 
 The weights (`results/seed_<n>.npz`) are committed, so the videos can be rendered from a clone without training. Two runs on the same machine gave the same accuracies and the same weights, bit for bit; another machine was not tried.
