@@ -14,7 +14,7 @@ Point 1 is an observation on the environments listed below, repeated by continuo
 
 ## What was measured
 
-Measured on 22 December 2026 with `resvg_py` 0.5.0 and `imageio-ffmpeg` 0.8.2.
+Measured on 22 December 2026, and later where the table says so, with `resvg_py` 0.5.0 and `imageio-ffmpeg` 0.8.2.
 
 | Rendering | Environments | Result |
 |---|---|---|
@@ -23,10 +23,10 @@ Measured on 22 December 2026 with `resvg_py` 0.5.0 and `imageio-ffmpeg` 0.8.2.
 | Synthetic demo, narrative R4 (360 frames) | the same 8 as R3 | 47 items the same, `frames_sha256` = `0edb3ee29483cd64efa37ac40abd95a15f8188f8f8fce2d6720952f028fb5aa3` |
 | Synthetic demo, narrative R2 (180 frames) | 5: Windows 11 (3.14.2) and Ubuntu 24.04 under WSL2 (3.12.3), then Ubuntu, Windows Server and macOS arm64 (3.13) in continuous integration at commit `beaa20b` | 46 items the same, `frames_sha256` = `10485f47eefc1baadeb1453c7a8ca1142b3ef1b4ebf5250fb5e3ed979b058ff8` |
 | Synthetic demo, layout `motif` (180 frames) | the same 5 as R2 | 43 items the same, `frames_sha256` = `320e34ea42d49955331367e5e76dd35d3689f1effa5eb3f253a448c462a7a4de` |
-| Made-up network of two layers, layout `anatomy` (90 frames) | 2, on 27 December 2026: Windows 11 (3.14.2) and Ubuntu 24.04 under WSL2 (3.12.3). The picture changed that day (the label of L1e moved off the line that leaves it); the earlier one, `frames_sha256` = `5fe30000a3834e8d5fa784dd188acf33ebb94c705e6c24029295bbd102426be0`, was the same on the 5 of R2 | 55 items the same, `frames_sha256` = `5a680ffff058d7b34deae7a9c929c39f9f1fb81d5b94678686a4ed69cc3821e1` |
+| Made-up network of two layers, layout `anatomy` (90 frames) | 5: Windows 11 (3.14.2) and Ubuntu 24.04 under WSL2 (3.12.3) on 27 December 2026, then Ubuntu, Windows Server and macOS arm64 (3.13) in continuous integration at commit `38be263`, on 30 December 2026. The picture changed on 27 December (the label of L1e moved off the line that leaves it); the earlier one, `frames_sha256` = `5fe30000a3834e8d5fa784dd188acf33ebb94c705e6c24029295bbd102426be0`, was the same on the 5 of R2 | 55 items the same, `frames_sha256` = `5a680ffff058d7b34deae7a9c929c39f9f1fb81d5b94678686a4ed69cc3821e1` |
 | Training run of seed 8 of the first reference network, narrative R5 with its probes (600 frames) | the same 5 as R2 | 57 items the same, `frames_sha256` = `2ab5e1d2c802c3e1b13e0029699b8051a579dead4d27afa18a946df05d3fc45e`, the hash committed with the run on 15 December 2026 (`references/shd/video/seed_8_probes_training/numbers.json`) |
 | Legend (`neurovisnn doctor`), as it was on the morning of 22 December 2026 | the 8 of the first line | raster hash `be83a62f9b5de0478a73eaae0da9c86b5cd29b85f7aab07c1621742712327b14` |
-| Legend (`neurovisnn doctor`), since the named entries were added to it that evening (commit `d209080`) | 2, on 27 December 2026: Windows 11 x86_64 (Python 3.14.2) and Ubuntu 24.04 under WSL2 (3.13.14), NumPy 2.5.5, from the built wheel installed in an empty environment | raster hash `30f438e0b83e448c9355e0432431b418551522c7230de8c7e4dcc446e2c96b1f`. **Not measured on macOS**, nor in continuous integration, which has not run since |
+| Legend (`neurovisnn doctor`), since the named entries were added to it that evening (commit `d209080`) | 8: Windows 11 x86_64 (Python 3.14.2) and Ubuntu 24.04 under WSL2 (3.13.14), NumPy 2.5.5, from the built wheel installed in an empty environment, on 27 December 2026; then the six environments of continuous integration at commit `38be263`, on 30 December 2026 | raster hash `30f438e0b83e448c9355e0432431b418551522c7230de8c7e4dcc446e2c96b1f` |
 
 An item is a file (SVG or PNG) or a leaf of `numbers.json`. The numbers of R3 include the Student and bootstrap intervals of the rates.
 
