@@ -14,6 +14,8 @@ Data and simulation outputs are never committed (see `.gitignore`). Each subdire
 
 `published/` is not a network either: two more published recordings, whose layout differs from those of `recordings/`. See `published/README.md`.
 
+`comparison/` is not a network either: it counts the rates of Figure 4 of the article again with Elephant, and times that rendering. See `comparison/README.md`.
+
 `synaptic_input/` is not a reference network either: it compares the synaptic input that Neurovisnn recomputes with the currents recorded by NEST. Its small file of synthetic currents (130 kB) is committed, because a test reads it.
 
 ## Rule

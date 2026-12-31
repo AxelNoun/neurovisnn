@@ -1,0 +1,6 @@
+# Versions used on 31 December 2026 (Python 3.14, Windows), for compare_elephant.py only.
+elephant==1.2.1
+neo==0.14.6
+h5py==3.16.0
+numpy==2.6.0
+quantities==0.17.0

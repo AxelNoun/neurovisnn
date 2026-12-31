@@ -1,0 +1,59 @@
+{
+  "rule": "every bin of the eight cortical populations within tolerance_hz",
+  "tolerance_hz": 6e-07,
+  "versions": {
+    "elephant": "1.2.1",
+    "neo": "0.14.6",
+    "numpy": "2.6.0"
+  },
+  "n_trials": 20,
+  "bin_ms": 2.0,
+  "populations": {
+    "L2/3e": {
+      "bins": 40,
+      "largest_difference_hz": 4.817966443582122e-07,
+      "spikes_missing_from_the_picture": 0
+    },
+    "L2/3i": {
+      "bins": 40,
+      "largest_difference_hz": 4.970860474351468e-07,
+      "spikes_missing_from_the_picture": 0
+    },
+    "L4e": {
+      "bins": 40,
+      "largest_difference_hz": 4.925849870218713e-07,
+      "spikes_missing_from_the_picture": 0
+    },
+    "L4i": {
+      "bins": 40,
+      "largest_difference_hz": 4.920605949365608e-07,
+      "spikes_missing_from_the_picture": 0
+    },
+    "L5e": {
+      "bins": 40,
+      "largest_difference_hz": 4.7422680360398317e-07,
+      "spikes_missing_from_the_picture": 0
+    },
+    "L5i": {
+      "bins": 40,
+      "largest_difference_hz": 4.929577457346568e-07,
+      "spikes_missing_from_the_picture": 0
+    },
+    "L6e": {
+      "bins": 40,
+      "largest_difference_hz": 4.831538729099805e-07,
+      "spikes_missing_from_the_picture": 0
+    },
+    "L6i": {
+      "bins": 40,
+      "largest_difference_hz": 4.993215743098744e-07,
+      "spikes_missing_from_the_picture": 0
+    },
+    "Th": {
+      "bins": 40,
+      "largest_difference_hz": 0.22172994900221887,
+      "spikes_missing_from_the_picture": 22
+    }
+  },
+  "agree": true
+}
