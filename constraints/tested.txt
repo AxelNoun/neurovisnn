@@ -9,7 +9,7 @@ imageio-ffmpeg==0.8.2
 nir==1.0.8
 h5py==3.16.0
 pytest==9.2.0
-ruff==0.17.6
+ruff==0.17.8
 build==1.6.1
 hatchling==1.33.0
 hatch-fancy-pypi-readme==25.1.0
