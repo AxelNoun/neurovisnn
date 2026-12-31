@@ -47,7 +47,7 @@ Exit criteria:
 
 ## 5. Public release
 
-- documentation site and gallery: built on 27 December 2026 with Sphinx (`docs/conf.py`); the gallery shows the seven renderings compared across systems (`scripts/make_gallery.py`, [gallery.md](gallery.md)). Not online: the site is published with the repository
+- documentation site and gallery: built on 27 December 2026 with Sphinx (`docs/conf.py`); the gallery shows the seven renderings compared across systems (`scripts/make_gallery.py`, [gallery.md](gallery.md)). Online since the repository is public: <https://axelnoun.github.io/neurovisnn/>
 - PyPI release: prepared on 27 December 2026 (workflow `release.yml`; the description for PyPI is the README with absolute links); not published, it follows the opening of the repository
 - interactive page (same drawing, with a timeline): done on 22 December 2026 for the five narratives (`--page`); one HTML file that holds the SVG frames of the video
 - cross-platform reproducibility statement: written on 22 December 2026 ([reproducibility.md](reproducibility.md)); frames and numbers the same on the three systems for every narrative and every layout, compared at every push; the MP4 file is not
@@ -55,7 +55,7 @@ Exit criteria:
 ## 6. Third reference network and article
 
 - a third reference network: done on 27 December 2026 (`references/order`), a small network of the author on made-up data whose best possible accuracy is known (mean of ten seeds 83.5 %, ceiling 85 %)
-- article describing the method and the three use cases: first draft on 28 December 2026, second on 31 December 2026 (`paper/`), neither reviewed nor submitted
+- article describing the method and the three use cases: first draft on 28 December 2026, second on 31 December 2026 (`paper/`), neither reviewed nor submitted. The simulated spikes behind its Figures 3 and 4 are public (doi:10.5281/zenodo.25827397)
 - last step, once everything else is settled: find why L2/3e responds two to four times too strongly to the thalamic pulse of the cortical microcircuit (`references/pd14`), starting with other draws of the network. Three other networks, 28 December 2026: the excess stays (16.1 extra spikes per 100 neurons, 95 % interval 14.2 to 17.9, against 5.5), so the draw does not explain it. The authors' current public implementation, 29 December 2026: above the figure too (14.8, 7.3 to 22.4), so our script is not the origin. Without the doubled weight from L4e to L2/3e, same day: L2/3e is silent and does not respond, so this hypothesis is discarded; the excess appears between L4e, which follows the figure, and L2/3e. The smaller spread of this weight in the authors' first public code, same day, three networks: still above the figure (14.0, 8.0 to 20.0), discarded too. The cause is still unknown, and the older code that drew the figure was not run; it blocks nothing, and until then Figure 10 is not claimed to be reproduced
 
 ## Later

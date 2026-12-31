@@ -6,6 +6,8 @@ All notable changes are listed here. The format follows [Keep a Changelog](https
 
 ### Added
 
+- `references/comparison`: the rates of the still of the cortical microcircuit counted again with Elephant (the eight cortical populations agree to the sixth decimal), and the time of that rendering. The article compares the package with four existing tools, from their source code.
+- The simulated spikes behind Figures 3 and 4 of the article are public: doi:10.5281/zenodo.25827397.
 - Second draft of the article, after a check of its numbers and references against their sources: the two series of runs that show the effect of rounded connection probabilities now last the same time, the reference data published by the authors of the microcircuit are reported, the public recordings are cited, and the criterion missed by the synaptic input of a small random network is stated. Not reviewed by anyone else, not submitted.
 - The article shows its five figures (`paper/figures/`), stills of the package gathered by `paper/make_figures.py`, with full captions.
 - `references/order/first_spikes.py` counts, for the ten seeds, the recordings answered before the second event: all but 2 of 97,729.

@@ -236,4 +236,4 @@ Draws the simulated spikes with the `anatomy` layout, in `figures/activity/` (no
 ## To do (milestone 4)
 
 - The connection probabilities as annotations of the edges, and the synaptic weights: the description of the network holds neither.
-- Deposit the simulated spikes on Zenodo, under CC BY 4.0, when this repository is public, and cite the DOI here (D056).
+- Deposit of the simulated spikes: done on 31 December 2026, under CC BY 4.0, [doi:10.5281/zenodo.25827397](https://doi.org/10.5281/zenodo.25827397) (D056). It holds the two full-scale NWB files of seed 1, from which `draw_activity.py` draws Figure 4 of the article again, and the files of Figure 3.
