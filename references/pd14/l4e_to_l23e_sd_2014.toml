@@ -1,0 +1,6 @@
+# Changes to simulation.toml, read by simulate.py --changes, after authors_parameters.toml.
+# The doubled weight with the standard deviation of the authors' first public code
+# (NEST 2.4.0, 2014): 175.6 +/- 8.8 pA instead of 175.6 +/- 17.6 pA (D068).
+
+[synapse]
+l4e_to_l23e_weight_sd_pa = 8.8

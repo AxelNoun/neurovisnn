@@ -149,6 +149,10 @@ def _microcircuit() -> dict[str, str]:
         "thalamic_scale1_seed1_connectivity_4_decimals_authors_parameters_thalamic_120_hz"
         "_l4e_to_l23e_not_doubled"
     ]
+    spread = _load("pd14/results/thalamic_sd_2014.json")
+    sd14 = spread["populations"]["L2/3e"]
+    if any(row["sd_2014"] >= row["reference"] for row in spread["gaps"]):
+        raise SystemExit("the gap no longer decreases in each network: change section 3.2")
     three = _load("pd14/results/other_seeds_10s.json")
     reference = _load("pd14/results/inm6_reference_comparison.json")["populations"]
     # The four populations that the text names.
@@ -212,6 +216,9 @@ def _microcircuit() -> dict[str, str]:
         "net_l23e_high": f"{new['high']:.1f}",
         "net_l5e": f"{networks['L5e']['new_networks']['mean']:.1f}",
         "cause_l23e": f"{cause['extra_per_100_neurons']['L2/3e']:.1f}",
+        "sd14_l23e": f"{sd14['mean']:.1f}",
+        "sd14_l23e_low": f"{sd14['low']:.1f}",
+        "sd14_l23e_high": f"{sd14['high']:.1f}",
         "inm_n": str(len(inm6["seeds"])),
         "inm_l23e": f"{inm6_l23e['authors']['mean']:.1f}",
         "inm_l23e_low": f"{inm6_l23e['authors']['low']:.1f}",

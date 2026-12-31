@@ -1,0 +1,310 @@
+{
+  "Figure 10": {
+    "thalamic_rate_hz": null,
+    "populations": {
+      "L2/3e": {
+        "peak_spikes": 7.80065444264477,
+        "peak_ms": 8.25,
+        "extra_spikes": 27.333538473901683,
+        "extra_per_100_neurons": 5.466707694780336,
+        "gain": 18.10322557512979,
+        "correlation_with_figure": 1.0,
+        "activated_percent_panel_e": 5.2207230639039075
+      },
+      "L2/3i": {
+        "peak_spikes": 3.917241020758638,
+        "peak_ms": 8.25,
+        "extra_spikes": 18.315898446620537,
+        "extra_per_100_neurons": 12.989998898312436,
+        "gain": null,
+        "correlation_with_figure": 0.9999999999999999,
+        "activated_percent_panel_e": null
+      },
+      "L4e": {
+        "peak_spikes": 8.92331501617798,
+        "peak_ms": 5.75,
+        "extra_spikes": 30.681271758507563,
+        "extra_per_100_neurons": 5.799862336201808,
+        "gain": 2.806224978923358,
+        "correlation_with_figure": 0.9999999999999998,
+        "activated_percent_panel_e": 5.449985451653957
+      },
+      "L4i": {
+        "peak_spikes": 2.3020039107449293,
+        "peak_ms": 8.25,
+        "extra_spikes": 11.05968179914828,
+        "extra_per_100_neurons": 8.378546817536575,
+        "gain": null,
+        "correlation_with_figure": 1.0,
+        "activated_percent_panel_e": null
+      },
+      "L5e": {
+        "peak_spikes": 8.664983452337623,
+        "peak_ms": 7.75,
+        "extra_spikes": 47.92346581147768,
+        "extra_per_100_neurons": 40.960227189297164,
+        "gain": 6.861164814111474,
+        "correlation_with_figure": 1.0,
+        "activated_percent_panel_e": 39.959433436319344
+      },
+      "L5i": {
+        "peak_spikes": 0.5107051646273817,
+        "peak_ms": 10.25,
+        "extra_spikes": 3.675259568543794,
+        "extra_per_100_neurons": 14.701038274175176,
+        "gain": null,
+        "correlation_with_figure": 1.0,
+        "activated_percent_panel_e": null
+      },
+      "L6e": {
+        "peak_spikes": 1.6691755482073916,
+        "peak_ms": 7.25,
+        "extra_spikes": 7.415869611343538,
+        "extra_per_100_neurons": 2.1371382165255155,
+        "gain": 3.401469352165721,
+        "correlation_with_figure": 0.9999999999999999,
+        "activated_percent_panel_e": 1.9673806091647918
+      },
+      "L6i": {
+        "peak_spikes": 1.1057860671667754,
+        "peak_ms": 9.25,
+        "extra_spikes": 4.553686636143794,
+        "extra_per_100_neurons": 6.413643149498302,
+        "gain": null,
+        "correlation_with_figure": 0.9999999999999998,
+        "activated_percent_panel_e": null
+      }
+    }
+  },
+  "thalamic_scale1_seed2_connectivity_4_decimals_authors_parameters_thalamic_120_hz_l4e_to_l23e_sd_2014": {
+    "thalamic_rate_hz": 120.0,
+    "populations": {
+      "L2/3e": {
+        "peak_spikes": 21.982651815500653,
+        "peak_ms": 6.75,
+        "extra_spikes": 83.85932891746846,
+        "extra_per_100_neurons": 16.77186578349369,
+        "extra_per_100_neurons_half_width_95": 5.05172632412181,
+        "gain": 20.872402569408518,
+        "correlation_with_figure": 0.5989466953258881
+      },
+      "L2/3i": {
+        "peak_spikes": 9.024428993829277,
+        "peak_ms": 8.25,
+        "extra_spikes": 47.53614158381899,
+        "extra_per_100_neurons": 33.713575591360986,
+        "extra_per_100_neurons_half_width_95": 11.893754124689634,
+        "gain": 13.12771653090009,
+        "correlation_with_figure": 0.7651432424343095
+      },
+      "L4e": {
+        "peak_spikes": 8.274224418206709,
+        "peak_ms": 4.75,
+        "extra_spikes": 26.941826374629237,
+        "extra_per_100_neurons": 5.092972849646358,
+        "extra_per_100_neurons_half_width_95": 1.1730570932669868,
+        "gain": 2.837298816919489,
+        "correlation_with_figure": 0.8138046264755858
+      },
+      "L4i": {
+        "peak_spikes": 5.511870323051652,
+        "peak_ms": 7.25,
+        "extra_spikes": 28.792936667275054,
+        "extra_per_100_neurons": 21.812830808541708,
+        "extra_per_100_neurons_half_width_95": 5.540538437676782,
+        "gain": 5.362911374694918,
+        "correlation_with_figure": 0.8786715959085266
+      },
+      "L5e": {
+        "peak_spikes": 11.08936855670103,
+        "peak_ms": 7.75,
+        "extra_spikes": 77.62769072164949,
+        "extra_per_100_neurons": 66.34845360824742,
+        "extra_per_100_neurons_half_width_95": 14.101293362088104,
+        "gain": 10.069432324962612,
+        "correlation_with_figure": 0.9054531554114338
+      },
+      "L5i": {
+        "peak_spikes": 1.2182365023474178,
+        "peak_ms": 9.25,
+        "extra_spikes": 6.509976525821596,
+        "extra_per_100_neurons": 26.039906103286384,
+        "extra_per_100_neurons_half_width_95": 7.642108860452382,
+        "gain": 4.414645826984197,
+        "correlation_with_figure": 0.7561033799220179
+      },
+      "L6e": {
+        "peak_spikes": 2.0358679228898926,
+        "peak_ms": 6.75,
+        "extra_spikes": 7.513713094824593,
+        "extra_per_100_neurons": 2.165335185828413,
+        "extra_per_100_neurons_half_width_95": 0.5715736112558678,
+        "gain": 3.546529723000311,
+        "correlation_with_figure": 0.8047077279324228
+      },
+      "L6i": {
+        "peak_spikes": 2.2747455902306646,
+        "peak_ms": 7.25,
+        "extra_spikes": 11.137703527815471,
+        "extra_per_100_neurons": 15.68690637720489,
+        "extra_per_100_neurons_half_width_95": 3.658330805240041,
+        "gain": 3.132045262770722,
+        "correlation_with_figure": 0.5939909082649643
+      }
+    }
+  },
+  "thalamic_scale1_seed3_connectivity_4_decimals_authors_parameters_thalamic_120_hz_l4e_to_l23e_sd_2014": {
+    "thalamic_rate_hz": 120.0,
+    "populations": {
+      "L2/3e": {
+        "peak_spikes": 16.35234854711599,
+        "peak_ms": 6.25,
+        "extra_spikes": 65.29396122419378,
+        "extra_per_100_neurons": 13.058792244838756,
+        "extra_per_100_neurons_half_width_95": 4.073610696818621,
+        "gain": 16.34035980769649,
+        "correlation_with_figure": 0.35070782286507934
+      },
+      "L2/3i": {
+        "peak_spikes": 8.66250321391841,
+        "peak_ms": 8.25,
+        "extra_spikes": 40.991266712375726,
+        "extra_per_100_neurons": 29.07182036338704,
+        "extra_per_100_neurons_half_width_95": 8.998718414484017,
+        "gain": 11.175893321018298,
+        "correlation_with_figure": 0.7186252033126725
+      },
+      "L4e": {
+        "peak_spikes": 6.7319112194843695,
+        "peak_ms": 4.25,
+        "extra_spikes": 25.89661989504905,
+        "extra_per_100_neurons": 4.895391284508326,
+        "extra_per_100_neurons_half_width_95": 1.0640039794296026,
+        "gain": 2.7105021957946325,
+        "correlation_with_figure": 0.7537090178461997
+      },
+      "L4i": {
+        "peak_spikes": 4.198179412301515,
+        "peak_ms": 7.75,
+        "extra_spikes": 22.866910020076652,
+        "extra_per_100_neurons": 17.323416681876253,
+        "extra_per_100_neurons_half_width_95": 4.83747303457133,
+        "gain": 4.473126762663221,
+        "correlation_with_figure": 0.8382190331220383
+      },
+      "L5e": {
+        "peak_spikes": 10.197997422680414,
+        "peak_ms": 6.75,
+        "extra_spikes": 72.92959793814433,
+        "extra_per_100_neurons": 62.33298969072165,
+        "extra_per_100_neurons_half_width_95": 13.738864097731259,
+        "gain": 9.023838981099132,
+        "correlation_with_figure": 0.7881574196442351
+      },
+      "L5i": {
+        "peak_spikes": 0.9513644366197185,
+        "peak_ms": 7.25,
+        "extra_spikes": 4.776408450704226,
+        "extra_per_100_neurons": 19.105633802816904,
+        "extra_per_100_neurons_half_width_95": 5.680917977275455,
+        "gain": 3.544009221601166,
+        "correlation_with_figure": 0.6660160716450141
+      },
+      "L6e": {
+        "peak_spikes": 2.278656434525877,
+        "peak_ms": 5.75,
+        "extra_spikes": 6.745347342827371,
+        "extra_per_100_neurons": 1.9439041333796458,
+        "extra_per_100_neurons_half_width_95": 0.5399295218242326,
+        "gain": 3.2847868373124522,
+        "correlation_with_figure": 0.5774687551742346
+      },
+      "L6i": {
+        "peak_spikes": 1.6337315552917233,
+        "peak_ms": 6.75,
+        "extra_spikes": 9.655927747625512,
+        "extra_per_100_neurons": 13.59989823609227,
+        "extra_per_100_neurons_half_width_95": 3.9284545886331155,
+        "gain": 2.9110989025250142,
+        "correlation_with_figure": 0.5777532631301423
+      }
+    }
+  },
+  "thalamic_scale1_seed4_connectivity_4_decimals_authors_parameters_thalamic_120_hz_l4e_to_l23e_sd_2014": {
+    "thalamic_rate_hz": 120.0,
+    "populations": {
+      "L2/3e": {
+        "peak_spikes": 14.236329352608424,
+        "peak_ms": 7.25,
+        "extra_spikes": 61.13958323260649,
+        "extra_per_100_neurons": 12.2279166465213,
+        "extra_per_100_neurons_half_width_95": 5.171109955125428,
+        "gain": 15.420034486474837,
+        "correlation_with_figure": 0.6123949896317431
+      },
+      "L2/3i": {
+        "peak_spikes": 6.340045423380187,
+        "peak_ms": 9.75,
+        "extra_spikes": 36.85600788481317,
+        "extra_per_100_neurons": 26.139012684264657,
+        "extra_per_100_neurons_half_width_95": 10.987136522053639,
+        "gain": 10.286201198694217,
+        "correlation_with_figure": 0.6692897208080059
+      },
+      "L4e": {
+        "peak_spikes": 7.627005047912388,
+        "peak_ms": 5.25,
+        "extra_spikes": 25.99558863791924,
+        "extra_per_100_neurons": 4.914099931553731,
+        "extra_per_100_neurons_half_width_95": 1.4017643678800158,
+        "gain": 2.635834914315927,
+        "correlation_with_figure": 0.7851589409264538
+      },
+      "L4i": {
+        "peak_spikes": 6.2874064610330365,
+        "peak_ms": 7.75,
+        "extra_spikes": 21.770724584778243,
+        "extra_per_100_neurons": 16.49297317028655,
+        "extra_per_100_neurons_half_width_95": 4.487685596091469,
+        "gain": 4.271267065972384,
+        "correlation_with_figure": 0.7043857981851863
+      },
+      "L5e": {
+        "peak_spikes": 10.848734536082473,
+        "peak_ms": 6.75,
+        "extra_spikes": 65.49346391752577,
+        "extra_per_100_neurons": 55.97731958762886,
+        "extra_per_100_neurons_half_width_95": 14.864876695816276,
+        "gain": 8.655965507150663,
+        "correlation_with_figure": 0.7482183601727379
+      },
+      "L5i": {
+        "peak_spikes": 0.9198210093896714,
+        "peak_ms": 9.75,
+        "extra_spikes": 4.45481220657277,
+        "extra_per_100_neurons": 17.81924882629108,
+        "extra_per_100_neurons_half_width_95": 6.823771066123707,
+        "gain": 3.384872999304106,
+        "correlation_with_figure": 0.6969342038500995
+      },
+      "L6e": {
+        "peak_spikes": 1.3908926710663425,
+        "peak_ms": 5.75,
+        "extra_spikes": 6.547078846821813,
+        "extra_per_100_neurons": 1.8867662382771795,
+        "extra_per_100_neurons_half_width_95": 0.5050946480270744,
+        "gain": 3.1668738346799254,
+        "correlation_with_figure": 0.8005076803618084
+      },
+      "L6i": {
+        "peak_spikes": 1.8003635939620084,
+        "peak_ms": 8.25,
+        "extra_spikes": 8.917749321573949,
+        "extra_per_100_neurons": 12.560210312075982,
+        "extra_per_100_neurons_half_width_95": 3.923612165939591,
+        "gain": 2.8107782928022087,
+        "correlation_with_figure": 0.6614262351820941
+      }
+    }
+  }
+}
