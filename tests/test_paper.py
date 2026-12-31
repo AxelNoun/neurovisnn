@@ -8,6 +8,8 @@ from pathlib import Path
 
 import pytest
 
+from neurovisnn.core import notation
+
 PAPER = Path(__file__).resolve().parents[1] / "paper"
 if not PAPER.is_dir():
     pytest.skip("paper/ is not in this copy of the repository", allow_module_level=True)
@@ -57,3 +59,11 @@ def test_a_typed_number_must_still_be_in_its_source(monkeypatch):
     monkeypatch.setitem(paper_build.TYPED, "83.2 ± 1.3 %", ("references/order/README.md", "83.3"))
     with pytest.raises(SystemExit, match=r"83\.2"):
         paper_build.build()
+
+
+def test_every_figure_of_the_article_is_there_and_the_legend_is_the_current_one():
+    named = re.findall(r"!\[Figure \d\]\((figures/figure_\d\.png)\)", paper_build.build())
+    assert len(named) == 5
+    for name in named:
+        assert (PAPER / name).is_file() and (PAPER / name).with_suffix(".svg").is_file()
+    assert (PAPER / "figures/figure_1.svg").read_text(encoding="utf-8") == notation.legend_svg()

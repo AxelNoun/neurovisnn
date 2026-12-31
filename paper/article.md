@@ -68,7 +68,7 @@ The three networks are kept outside the package, with their scripts and results.
 
 **Result.** The mean is 69.3 % (standard deviation 2.0 points, 95 % Student interval of the mean 67.9 to 70.7 %, n = 10). The criterion is met. The mean is nevertheless 2.1 points below the published one, which lies outside our interval, and we did not look for the cause. The article leaves several settings open that we had to choose.
 
-**What is shown.** Figure 2 follows one training run epoch by epoch. Figure 3 shows a trained network, then the same network with its recurrent weights set to zero, then with its input strengthened until the mean hidden rate comes back. Over the ten networks, cutting the recurrence lowers the mean accuracy from 69.3 to 9.4 %. Restoring the mean rate (36.2 Hz intact, 13.5 Hz cut, 35.9 Hz restored) leaves it at 9.4 %, where chance is 5 %. Within a network, the stronger input changes the accuracy of the cut network by +0.0 points on average (95 % Student interval -0.7 to +0.8, n = 10). The mean rate that a picture shows most readily is therefore not what these networks lost. They were trained with their recurrence and the readout was not retrained, so this does not say that a network without recurrence could not learn the task.
+**What is shown.** Figure 2 is a still of a video that follows one training run epoch by epoch. Figure 3 shows a trained network, then the same network with its recurrent weights set to zero, then with its input strengthened until the mean hidden rate comes back. Over the ten networks, cutting the recurrence lowers the mean accuracy from 69.3 to 9.4 %. Restoring the mean rate (36.2 Hz intact, 13.5 Hz cut, 35.9 Hz restored) leaves it at 9.4 %, where chance is 5 %. Within a network, the stronger input changes the accuracy of the cut network by +0.0 points on average (95 % Student interval -0.7 to +0.8, n = 10). The mean rate that a picture shows most readily is therefore not what these networks lost. They were trained with their recurrence and the readout was not retrained, so this does not say that a network without recurrence could not learn the task.
 
 ### 3.2 How does the network compute? A cortical microcircuit
 
@@ -141,11 +141,27 @@ TODO by the author: funding, competing interests, acknowledgements, and the stat
 
 ## Figures
 
-1. Legend of the notation (`neurovisnn legend`).
-2. Training of the first network, seed 0, narrative R5 (`references/shd/make_training_video.py`).
-3. Recurrence cut, then mean rate restored, seed 0, narrative R3 (`references/shd/make_rescue_video.py`).
-4. Cortical microcircuit during a thalamic pulse at 15 Hz, the rate given in the article, narrative R1 (`references/pd14/draw_activity.py`).
-5. The two orders side by side, seed 0, narrative R2 (`references/order/make_videos.py`).
+Figure 1 is the legend that the package draws, Figures 2 to 5 are stills of its videos. They are gathered by `paper/make_figures.py` and not retouched. The videos are written by the scripts named in the captions.
+
+![Figure 1](figures/figure_1.png)
+
+**Figure 1. Legend of the notation.** The first four rows follow Fig 8 of Senk et al. (2022). The fifth holds the elements added by Neurovisnn. Colour repeats what the shape and the tip already say. Drawn by `neurovisnn legend`.
+
+![Figure 2](figures/figure_2.png)
+
+**Figure 2. Training of the first network, seed 0 (narrative R5).** Still at the epoch whose weights were kept, the one of best validation accuracy. The fill of the hidden population is its mean rate, scaled to its maximum over the run. Left: accuracies; the training one is the running accuracy over the batches of an epoch. Right: share of the hidden units that fire below 20 Hz, and share of those that never fire. All but the training accuracy are measured on the validation recordings. Written by `references/shd/make_training_video.py`.
+
+![Figure 3](figures/figure_3.png)
+
+**Figure 3. Recurrence cut, then mean rate restored, seed 0 (narrative R3).** The same 20 test recordings, one per class, in the three panels. The rates are those of one bin of 10 ms, hence higher than the means over whole recordings given in the text; ± is the half width of the 95 % Student interval of the mean over the recordings. The beads show a proxy of the drive, not a current. The accuracies of the footer are those of this seed. Written by `references/shd/make_rescue_video.py`.
+
+![Figure 4](figures/figure_4.png)
+
+**Figure 4. Cortical microcircuit during a thalamic pulse at 15 Hz, the rate given in the article (narrative R1).** Still 7 ms after the onset, mean over 20 pulses given to one network. One frame per layer; the order of the frames is that of the layers and not a measured depth. Dashed lines are probabilistic connections. A short line that carries a name comes from the population of that name. The beads show the mean synaptic input of one target cell. Written by `references/pd14/draw_activity.py`.
+
+![Figure 5](figures/figure_5.png)
+
+**Figure 5. The two orders side by side, seed 0 (narrative R2).** The first 200 test recordings of each order. The time of the still was chosen after a first rendering had been seen (section 3.3). Time is abstract: one step is drawn as 1 ms, so a rate in hertz only means spikes per step. ± as in Figure 3, over the recordings. Written by `references/order/make_videos.py`.
 
 ## References
 

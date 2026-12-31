@@ -7,6 +7,7 @@ All notable changes are listed here. The format follows [Keep a Changelog](https
 ### Added
 
 - Second draft of the article, after a check of its numbers and references against their sources: the two series of runs that show the effect of rounded connection probabilities now last the same time, the reference data published by the authors of the microcircuit are reported, the public recordings are cited, and the criterion missed by the synaptic input of a small random network is stated. Not reviewed by anyone else, not submitted.
+- The article shows its five figures (`paper/figures/`), stills of the package gathered by `paper/make_figures.py`, with full captions.
 - `references/order/first_spikes.py` counts, for the ten seeds, the recordings answered before the second event: all but 2 of 97,729.
 - The `anatomy` layout and the current legend are now compared on macOS too (`docs/reproducibility.md`).
 - The README states how the project was written.
