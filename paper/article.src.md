@@ -151,7 +151,7 @@ The checks proved useful in ways that differ from their purpose. The audit passe
 
 ## 5. Information Sharing Statement
 
-- Software: Neurovisnn, version TODO, MIT licence, Python 3.11 or later, Linux, Windows and macOS. Source: <https://github.com/AxelNoun/neurovisnn>. TODO: archived DOI of the version.
+- Software: Neurovisnn, version 0.1.0, MIT licence, Python 3.11 or later, Linux, Windows and macOS. Source: <https://github.com/AxelNoun/neurovisnn>. Archived version: doi:10.5281/zenodo.25842177.
 - Networks: `references/shd`, `references/pd14` and `references/order` hold scripts, settings and results.
 - Data: Spiking Heidelberg Digits, CC BY 4.0, from its authors. The recordings of section 3.4 are public; their addresses and licences are in `references/recordings` and `references/published`. The simulated spikes from which Figures 3 and 4 are drawn are deposited on Zenodo under CC BY 4.0 (doi:10.5281/zenodo.25827397).
 - The results quoted in section 3 are inserted in this text from the result files by `python paper/build.py`.

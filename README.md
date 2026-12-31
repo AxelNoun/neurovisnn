@@ -7,7 +7,7 @@ Give it a network and its spikes; get a video, figures and the numbers behind th
 
 *Synthetic demo data. This picture is produced by `neurovisnn demo`, not drawn by hand.*
 
-> **Status: pre-alpha (v0.0.1).** The foundations work end to end on a synthetic example. The two scientific modules are not finished. See [what works today](#what-works-today) before relying on anything.
+> **Status: pre-alpha (v0.1.0).** The foundations work end to end on a synthetic example. The two scientific modules are not finished. See [what works today](#what-works-today) before relying on anything.
 
 ## Why
 

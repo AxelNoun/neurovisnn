@@ -4,6 +4,8 @@ All notable changes are listed here. The format follows [Keep a Changelog](https
 
 ## [Unreleased]
 
+## [0.1.0] - 2026-12-31
+
 ### Added
 
 - `references/comparison`: the rates of the still of the cortical microcircuit counted again with Elephant (the eight cortical populations agree to the sixth decimal), and the time of that rendering. The article compares the package with four existing tools, from their source code.

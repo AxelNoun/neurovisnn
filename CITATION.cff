@@ -6,8 +6,9 @@ authors:
   - family-names: Coiffard-Donaty
     given-names: Axel
     orcid: "https://orcid.org/0009-0006-4453-0582"
-version: 0.0.1
-date-released: "2026-12-03"
+version: 0.1.0
+doi: 10.5281/zenodo.25842177
+date-released: "2026-12-31"
 license: MIT
 repository-code: "https://github.com/AxelNoun/neurovisnn"
 keywords:
